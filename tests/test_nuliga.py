@@ -391,7 +391,14 @@ class TestCalendar:
         assert cals[0]["team"] == team.name and cals[0]["own"]
         assert cals[0]["webcal"].startswith("webcal://") and len(cals) == 3  # 2 teams + all
         overview = inertia_props(captain_client.get(reverse("overview")))
-        assert overview["calendars"][0]["url"] == cals[0]["url"]
+        # The signed token carries a timestamp: compare the team it opens, not
+        # the text (two requests may fall into different seconds).
+        from app.matchdays.calendar import team_for_token
+
+        def team_of(url):
+            return team_for_token(url.rsplit("/", 1)[-1].removesuffix(".ics"))
+
+        assert team_of(overview["calendars"][0]["url"]) == team_of(cals[0]["url"]) == team.pk
 
 
 @pytest.mark.django_db
