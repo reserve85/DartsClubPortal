@@ -44,6 +44,7 @@ from django.utils.translation import gettext_lazy as _
 from app.core.choices import PenaltyNotifyChoice
 from app.core.services import log_email_outcome
 from app.notifications.models import NotificationOutbox
+from app.notifications.unsubscribe import mail_context
 
 if TYPE_CHECKING:  # pragma: no cover — typing only
     from django.contrib.auth.models import AbstractBaseUser
@@ -649,7 +650,9 @@ class NotificationService:
 
         admin_emails = [
             u.email
-            for u in User.objects.filter(groups__name=GROUP_ADMIN, is_active=True).exclude(email="")
+            for u in User.objects.filter(
+                groups__name=GROUP_ADMIN, is_active=True, admin_notify=True
+            ).exclude(email="")
             if user_is_portal_admin(u)
         ]
         if settings.SUPPORT_EMAIL:
@@ -741,7 +744,9 @@ class NotificationService:
 
         admin_emails = [
             u.email
-            for u in User.objects.filter(groups__name=GROUP_ADMIN, is_active=True).exclude(email="")
+            for u in User.objects.filter(
+                groups__name=GROUP_ADMIN, is_active=True, admin_notify=True
+            ).exclude(email="")
             if user_is_portal_admin(u)
         ]
         if settings.SUPPORT_EMAIL:
@@ -791,6 +796,7 @@ class NotificationService:
             subject=_("New penalty: {amount} €").format(amount=f"{penalty.amount_eur:.2f}"),
             context={
                 "recipient_user": user,
+                **mail_context(user, "penalty"),
                 "penalty": penalty,
                 "player": penalty.player,
                 "amount": penalty.amount_eur,
@@ -836,6 +842,7 @@ class NotificationService:
             ),
             context={
                 "recipient_user": user,
+                **mail_context(user, "repayment"),
                 "repayment": repayment,
                 "player": repayment.player,
                 "amount": repayment.amount_eur,
@@ -884,6 +891,7 @@ class NotificationService:
             subject=_("Payout confirmation: {amount} €").format(amount=f"{-payout.amount_eur:.2f}"),
             context={
                 "recipient_user": user,
+                **mail_context(user, "repayment"),
                 "payout": payout,
                 "player": payout.player,
                 "amount": -payout.amount_eur,
@@ -987,6 +995,7 @@ class NotificationService:
             ),
             context={
                 "recipient_user": user,
+                **mail_context(user, "penalty"),
                 "player": rows[0].player,
                 "penalties": rows,
                 "count": len(rows),

@@ -120,6 +120,25 @@ class User(AbstractUser):
         default=True,
         help_text=_("One e-mail per recorded repayment (receipt)."),
     )
+    # Mails only some accounts get (captains, admins, the system account).
+    schedule_notify = models.BooleanField(
+        _("schedule changes from nuLiga"),
+        default=True,
+        db_default=True,
+        help_text=_("E-mail when nuLiga changes the schedule of your team (captains, admins)."),
+    )
+    admin_notify = models.BooleanField(
+        _("new registrations"),
+        default=True,
+        db_default=True,
+        help_text=_("E-mail to the admins about registrations and accepted invitations."),
+    )
+    system_notify = models.BooleanField(
+        _("nuLiga import problems"),
+        default=True,
+        db_default=True,
+        help_text=_("E-mail to the system account when the nuLiga import keeps failing."),
+    )
     elo_match_notify = models.BooleanField(
         _("Elo match results"),
         default=True,

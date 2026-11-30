@@ -3918,3 +3918,39 @@ msgstr ""
 
 msgid "Please paste the address of a matchday on darthelfer.de."
 msgstr ""
+
+msgid "Schedule changes from nuLiga"
+msgstr ""
+
+msgid "New registrations"
+msgstr ""
+
+msgid "nuLiga import problems"
+msgstr ""
+
+msgid "When nuLiga adds, moves or removes a matchday of your team (captains and admins). The message in the app always comes."
+msgstr ""
+
+msgid "When somebody registers or accepts an invitation and waits for approval (admins). The support address always gets it."
+msgstr ""
+
+msgid "When the nuLiga import keeps failing (system account). The message in the app always comes."
+msgstr ""
+
+msgid "Invitations, approval decisions, password and verification mails are always sent. Everything else can be switched off here - and with the link at the end of each mail."
+msgstr ""
+
+msgid "schedule changes from nuLiga"
+msgstr ""
+
+msgid "new registrations"
+msgstr ""
+
+msgid "E-mail when nuLiga changes the schedule of your team (captains, admins)."
+msgstr ""
+
+msgid "E-mail to the admins about registrations and accepted invitations."
+msgstr ""
+
+msgid "E-mail to the system account when the nuLiga import keeps failing."
+msgstr ""

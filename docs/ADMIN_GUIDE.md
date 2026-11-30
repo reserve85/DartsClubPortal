@@ -115,6 +115,9 @@ name on the right side and the same opponent. Nothing has to be set up.
 - **Name of the team:** the portal compares the team name, the name nuLiga
   shows and - if set - *Teams → Edit → Name in nuLiga / Darthelfer*. Fill
   that in only when the team is called differently there.
+- **Link by hand:** when the event on Darthelfer is not up to date (another
+  day, home/away swapped), paste its address into *Edit matchday →
+  Darthelfer link*. Empty the field to let the portal link it again.
 - **Schedule and overview:** every linked matchday has a *Darthelfer* link;
   played ones show the final score (green won, red lost).
 - **Live ticker** (menu *Penalty & league play → Live ticker*): every
@@ -127,6 +130,17 @@ name on the right side and the same opponent. Nothing has to be set up.
   sparingly (once a day for the links, every few minutes - or every 10
   seconds while somebody watches the ticker - for running matchdays).
   `DARTHELFER_SYNC=False` switches it off.
+
+## E-mails
+
+Invitations, approval decisions, password and e-mail confirmation mails
+always go out. Every other mail can be switched off under *Settings →
+E-mail notifications* and with the link at the end of the mail: Elo
+results and monthly summary, penalties, payment confirmations, club news,
+nuLiga schedule changes (captains, admins), new registrations (admins; the
+`SUPPORT_EMAIL` mailbox always gets them) and nuLiga import problems (the
+system account). Each account only sees the mails it can get. Messages in
+the app are not switched off.
 
 ## Everyday tasks
 

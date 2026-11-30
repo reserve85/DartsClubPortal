@@ -21,6 +21,9 @@ KINDS = {
     "news": (_("Club news / round mails"), "club_news_optin", False),
     "elo_match": (_("Elo match results"), "elo_match_notify", False),
     "elo_monthly": (_("Monthly Elo summary"), "elo_monthly_summary", False),
+    "schedule": (_("Schedule changes from nuLiga"), "schedule_notify", False),
+    "admin": (_("New registrations"), "admin_notify", False),
+    "system": (_("nuLiga import problems"), "system_notify", False),
 }
 
 

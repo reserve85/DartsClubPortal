@@ -33,6 +33,7 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from app.matchdays.models import Matchday, NuligaLink, Season, VenueChoice
+from app.notifications.unsubscribe import mail_context
 
 logger = logging.getLogger("app.matchdays")
 
@@ -371,7 +372,7 @@ def notify_system_admins(link: NuligaLink) -> None:
             description=link.last_error,
             url=reverse("season_update", args=[link.season_id]),
         )
-        if not user.email or not email_configured():
+        if not user.email or not email_configured() or not user.system_notify:
             continue
         with translation.override(lang):
             subject = str(verb())
@@ -380,7 +381,13 @@ def notify_system_admins(link: NuligaLink) -> None:
             template_base="emails/nuliga_failed",
             subject=subject,
             language=lang,
-            context={"link": link, "team": link.team, "error": link.last_error, "url": url},
+            context={
+                "link": link,
+                "team": link.team,
+                "error": link.last_error,
+                "url": url,
+                **mail_context(user, "system"),
+            },
         )
 
 
@@ -606,7 +613,7 @@ def notify_captains(link: NuligaLink, result: SyncResult) -> None:
             description=lambda r=result: chr(10).join(summary_lines(r)),
             url=reverse("schedule") + f"?team={link.team_id}",
         )
-        if not user.email or not email_configured():
+        if not user.email or not email_configured() or not user.schedule_notify:
             continue
         with translation.override(lang):
             subject = str(verb())
@@ -616,7 +623,13 @@ def notify_captains(link: NuligaLink, result: SyncResult) -> None:
             template_base="emails/nuliga_changes",
             subject=subject,
             language=lang,
-            context={"team": link.team, "items": items, "url": url, "first": result.first},
+            context={
+                "team": link.team,
+                "items": items,
+                "url": url,
+                "first": result.first,
+                **mail_context(user, "schedule"),
+            },
         )
 
 

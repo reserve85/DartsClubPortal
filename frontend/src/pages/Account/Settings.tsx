@@ -45,9 +45,20 @@ export default function Settings({ values, fields, choices, player, passwordUrl,
     elo_match_notify: on(values.elo_match_notify),
     elo_match_digest: on(values.elo_match_digest),
     elo_monthly_summary: on(values.elo_monthly_summary),
+    schedule_notify: on(values.schedule_notify),
+    admin_notify: on(values.admin_notify),
+    system_notify: on(values.system_notify),
   });
   const d = form.data;
-  const mail = (key: "repayment_notify" | "club_news_optin" | "elo_match_notify" | "elo_monthly_summary", label: string, help: string) =>
+  type MailKey =
+    | "repayment_notify"
+    | "club_news_optin"
+    | "elo_match_notify"
+    | "elo_monthly_summary"
+    | "schedule_notify"
+    | "admin_notify"
+    | "system_notify";
+  const mail = (key: MailKey, label: string, help: string) =>
     has(key) && (
       <Switch
         checked={d[key]}
@@ -117,7 +128,7 @@ export default function Settings({ values, fields, choices, player, passwordUrl,
               </Paper>
               <Paper withBorder p="md">
                 <Text size="xs" fw={800} tt="uppercase" c="dimmed" mb="xs">{t("E-mail notifications")}</Text>
-                <Text size="sm" c="dimmed" mb="md">{t("Invitations, approval decisions, password and verification mails are always sent. Every other mail has an unsubscribe link.")}</Text>
+                <Text size="sm" c="dimmed" mb="md">{t("Invitations, approval decisions, password and verification mails are always sent. Everything else can be switched off here - and with the link at the end of each mail.")}</Text>
                 <Stack gap="md">
                   {mail("elo_match_notify", `🎯 ${t("Elo match results")}`, t("When a match of yours is entered, corrected or deleted."))}
                   {has("elo_match_digest") && d.elo_match_notify &&
@@ -148,6 +159,9 @@ export default function Settings({ values, fields, choices, player, passwordUrl,
                   )}
                   {mail("repayment_notify", `💶 ${t("Payment confirmations")}`, t("One e-mail per recorded payment or payout — the confirmation for the money movement."))}
                   {mail("club_news_optin", `📣 ${t("Club news / round mails")}`, t("Round mails and information from your club."))}
+                  {mail("schedule_notify", `📅 ${t("Schedule changes from nuLiga")}`, t("When nuLiga adds, moves or removes a matchday of your team (captains and admins). The message in the app always comes."))}
+                  {mail("admin_notify", `🛡️ ${t("New registrations")}`, t("When somebody registers or accepts an invitation and waits for approval (admins). The support address always gets it."))}
+                  {mail("system_notify", `⚙️ ${t("nuLiga import problems")}`, t("When the nuLiga import keeps failing (system account). The message in the app always comes."))}
                 </Stack>
               </Paper>
               <Button type="submit" size="md" loading={form.processing} style={{ alignSelf: "flex-start" }}>{t("Save preferences")}</Button>

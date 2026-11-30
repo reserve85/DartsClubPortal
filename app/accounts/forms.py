@@ -550,6 +550,21 @@ class SettingsForm(forms.ModelForm):
             choices=((True, _("Abonnieren")), (False, _("Off"))),
         ),
     )
+    schedule_notify = forms.BooleanField(
+        required=False,
+        label=_("Schedule changes from nuLiga"),
+        widget=forms.RadioSelect(choices=((True, _("Abonnieren")), (False, _("Off")))),
+    )
+    admin_notify = forms.BooleanField(
+        required=False,
+        label=_("New registrations"),
+        widget=forms.RadioSelect(choices=((True, _("Abonnieren")), (False, _("Off")))),
+    )
+    system_notify = forms.BooleanField(
+        required=False,
+        label=_("nuLiga import problems"),
+        widget=forms.RadioSelect(choices=((True, _("Abonnieren")), (False, _("Off")))),
+    )
     elo_match_notify = forms.BooleanField(
         required=False,
         label=_("Elo match results"),
@@ -576,6 +591,9 @@ class SettingsForm(forms.ModelForm):
             "penalty_notify_time",
             "repayment_notify",
             "club_news_optin",
+            "schedule_notify",
+            "admin_notify",
+            "system_notify",
             "elo_match_notify",
             "elo_match_digest",
             "elo_monthly_summary",
@@ -621,7 +639,29 @@ class SettingsForm(forms.ModelForm):
         ]
         # Optional in the POST: an old client without the field keeps the value.
         self.fields["start_page"].required = False
-        for name in ("elo_match_notify", "elo_match_digest", "elo_monthly_summary"):
+        # Mails only some accounts get: shown only to them.
+        from app.core.modules import PENALTY, is_enabled
+        from app.core.permissions import user_is_admin, user_is_captain, user_is_penalty_admin
+
+        user = self.instance
+        if not (
+            is_enabled(PENALTY)
+            and user.pk
+            and (user_is_captain(user) or user_is_penalty_admin(user))
+        ):
+            self.fields.pop("schedule_notify", None)
+        if not (user.pk and user_is_admin(user)):
+            self.fields.pop("admin_notify", None)
+        if not (user.pk and user.is_superuser):
+            self.fields.pop("system_notify", None)
+        for name in (
+            "elo_match_notify",
+            "elo_match_digest",
+            "elo_monthly_summary",
+            "schedule_notify",
+            "admin_notify",
+            "system_notify",
+        ):
             if name in self.fields and self.is_bound and name not in self.data:
                 self.fields[name].disabled = True  # not sent -> keep the stored value
 

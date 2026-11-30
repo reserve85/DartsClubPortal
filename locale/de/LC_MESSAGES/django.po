@@ -5344,3 +5344,39 @@ msgstr "Füllt sich von selbst. Füge die Adresse des Spieltags bei Darthelfer e
 
 msgid "Please paste the address of a matchday on darthelfer.de."
 msgstr "Bitte die Adresse eines Spieltags auf darthelfer.de einfügen."
+
+msgid "Schedule changes from nuLiga"
+msgstr "Spielplan-Änderungen aus nuLiga"
+
+msgid "New registrations"
+msgstr "Neue Registrierungen"
+
+msgid "nuLiga import problems"
+msgstr "Probleme beim nuLiga-Abgleich"
+
+msgid "When nuLiga adds, moves or removes a matchday of your team (captains and admins). The message in the app always comes."
+msgstr "Wenn nuLiga einen Spieltag deiner Mannschaft hinzufügt, verschiebt oder streicht (Kapitäne und Admins). Die Nachricht in der App kommt immer."
+
+msgid "When somebody registers or accepts an invitation and waits for approval (admins). The support address always gets it."
+msgstr "Wenn sich jemand registriert oder eine Einladung annimmt und auf Freigabe wartet (Admins). Die Support-Adresse bekommt sie immer."
+
+msgid "When the nuLiga import keeps failing (system account). The message in the app always comes."
+msgstr "Wenn der nuLiga-Abgleich wiederholt fehlschlägt (System-Konto). Die Nachricht in der App kommt immer."
+
+msgid "Invitations, approval decisions, password and verification mails are always sent. Everything else can be switched off here - and with the link at the end of each mail."
+msgstr "Einladungen, Freigabe-Entscheidungen, Passwort- und Bestätigungsmails kommen immer. Alles andere lässt sich hier abschalten - und mit dem Link am Ende jeder Mail."
+
+msgid "schedule changes from nuLiga"
+msgstr "Spielplan-Änderungen aus nuLiga"
+
+msgid "new registrations"
+msgstr "neue Registrierungen"
+
+msgid "E-mail when nuLiga changes the schedule of your team (captains, admins)."
+msgstr "E-Mail, wenn nuLiga den Spielplan deiner Mannschaft ändert (Kapitäne, Admins)."
+
+msgid "E-mail to the admins about registrations and accepted invitations."
+msgstr "E-Mail an die Admins zu Registrierungen und angenommenen Einladungen."
+
+msgid "E-mail to the system account when the nuLiga import keeps failing."
+msgstr "E-Mail an das System-Konto, wenn der nuLiga-Abgleich wiederholt fehlschlägt."
