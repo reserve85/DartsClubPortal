@@ -1,7 +1,6 @@
 """Accounts tests — email login, group roles, is_staff derivation, user mgmt, settings."""
 
 import re
-from datetime import time as dt_time
 from pathlib import Path
 
 import pytest
@@ -469,35 +468,19 @@ def test_settings_preferences_persist(captain_client, captain_user):
     assert captain_user.club_news_optin is False
 
 
-def test_settings_notification_defaults_and_digest_time(captain_client, captain_user):
-    """New accounts default to the 08:00 digest; a digest needs a time."""
-    captain_user.penalty_notify_mode = "daily"
-    captain_user.penalty_notify_time = dt_time(8, 0)
-    captain_user.save(update_fields=["penalty_notify_mode", "penalty_notify_time"])
-
-    # Digest without a time is rejected instead of silently guessed …
+def test_settings_digest_without_a_time_of_its_own(settings, captain_client, captain_user):
+    """The daily summary time is one setting for the club (NOTIFICATION_DIGEST_TIME);
+    the settings page only offers "each one" or "once a day"."""
+    settings.NOTIFICATION_DIGEST_TIME = "06:30"
+    props = inertia_props(captain_client.get(reverse("accounts:settings")))
+    assert "penalty_notify_time" not in props["fields"]
+    assert props["digestTime"] == "06:30"
     response = captain_client.post(
         reverse("accounts:settings"),
         {
             "preferred_language": "de",
             "preferred_theme": "auto",
             "penalty_notify_mode": "daily",
-            "penalty_notify_time": "",
-            "repayment_notify": "True",
-            "club_news_optin": "True",
-        },
-    )
-    assert response.status_code == 200
-    assert inertia_props(response)["errors"]["penalty_notify_time"]
-
-    # … and the digest time is stored when it is supplied.
-    response = captain_client.post(
-        reverse("accounts:settings"),
-        {
-            "preferred_language": "de",
-            "preferred_theme": "auto",
-            "penalty_notify_mode": "daily",
-            "penalty_notify_time": "06:30",
             "repayment_notify": "True",
             "club_news_optin": "True",
         },
@@ -505,9 +488,16 @@ def test_settings_notification_defaults_and_digest_time(captain_client, captain_
     assert response.status_code == 302
     captain_user.refresh_from_db()
     assert captain_user.penalty_notify_mode == "daily"
-    assert captain_user.penalty_notify_time == dt_time(6, 30)
-    assert captain_user.repayment_notify is True
-    assert captain_user.club_news_optin is True
+    assert captain_user.repayment_notify is True and captain_user.club_news_optin is True
+
+
+def test_start_page_shows_the_real_page_not_club_default(captain_client, captain_user):
+    """No abstract "club default": the page the account lands on is selected."""
+    props = inertia_props(captain_client.get(reverse("accounts:settings")))
+    values = [c["value"] for c in props["choices"]["start_page"]]
+    assert "auto" not in values
+    assert props["values"]["start_page"] in values
+    assert captain_user.start_page == "auto"  # nothing stored until saved
 
 
 def test_settings_password_change(captain_client, captain_user):

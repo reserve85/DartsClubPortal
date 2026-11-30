@@ -142,12 +142,13 @@ def test_digest_mode_queues_and_sends_one_mail_for_several_penalties(
     assert NotificationOutbox.objects.filter(sent_at__isnull=True).count() == 0
 
 
-def test_digest_mode_uses_the_users_configured_time(
-    matchday_with_players, catalog_normal, admin_user
+def test_digest_mode_uses_the_club_digest_time(
+    settings, matchday_with_players, catalog_normal, admin_user
 ):
+    settings.NOTIFICATION_DIGEST_TIME = "06:30"
     md, players = matchday_with_players(2)
     user = _link(players[0], mode="daily")
-    user.penalty_notify_time = dt_time(6, 30)
+    user.penalty_notify_time = dt_time(21, 0)  # an old personal time is ignored
     user.save(update_fields=["penalty_notify_time"])
 
     _assign(md, players[0], catalog_normal, admin_user)
@@ -430,13 +431,9 @@ def test_club_news_recipients_follow_the_subscription(db):
 # ---------------------------------------------------------------------------
 def test_settings_page_renders_the_notification_card(admin_client):
     fields = inertia_props(admin_client.get(reverse("accounts:settings")))["fields"]
-    for name in (
-        "penalty_notify_mode",
-        "penalty_notify_time",
-        "repayment_notify",
-        "club_news_optin",
-    ):
+    for name in ("penalty_notify_mode", "repayment_notify", "club_news_optin"):
         assert name in fields
+    assert "penalty_notify_time" not in fields  # one digest time for the club
 
 
 # ---------------------------------------------------------------------------
@@ -495,33 +492,6 @@ def test_switching_to_quick_reschedules_the_pending_rows(
     assert row.send_after <= timezone.now() + timedelta(seconds=95)
     assert flush_outbox(now=row.send_after) == 1
     assert len(mail.outbox) == 1  # … and the batch is actually delivered
-
-
-def test_moving_the_digest_time_reschedules_the_pending_rows(
-    matchday_with_players, catalog_normal, admin_user
-):
-    """Already-queued rows follow a moved digest time — same live report.
-
-    "I pushed the digest one minute further" used to affect only FUTURE
-    queues; the pending rows kept the old (already passed) slot until the
-    next day.
-    """
-    md, players = matchday_with_players(2)
-    user = _link(players[0], mode="daily")  # default digest: 08:00
-    _assign(md, players[0], catalog_normal, admin_user)
-
-    row = NotificationOutbox.objects.get()
-    assert timezone.localtime(row.send_after).time() == dt_time(8, 0)
-
-    response = _logged_in_client(user).post(
-        reverse("accounts:settings"), _settings_payload("daily", "23:30")
-    )
-    assert response.status_code == 302
-
-    row.refresh_from_db()
-    # Today or tomorrow — either way the NEW time-of-day, never the old 08:00.
-    assert timezone.localtime(row.send_after).time() == dt_time(23, 30)
-    assert row.send_after > timezone.now()
 
 
 def test_switching_off_keeps_rows_queued_and_skips_them_audited(

@@ -1,6 +1,5 @@
 import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
-import { Alert, Anchor, Button, Grid, Group, type MantineColorScheme, Paper, PasswordInput, SegmentedControl, Select, Stack, Switch, Text, TextInput, useMantineColorScheme } from "@mantine/core";
-import { TimePicker } from "@mantine/dates";
+import { Alert, Anchor, Button, Divider, Grid, Group, type MantineColorScheme, Paper, PasswordInput, SegmentedControl, Select, Stack, Switch, Text, TextInput, useMantineColorScheme } from "@mantine/core";
 import { IconAlertTriangle, IconInfoCircle, IconKey, IconMail, IconMailForward } from "@tabler/icons-react";
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { AvatarUpload } from "../../components/AvatarUpload";
@@ -24,11 +23,13 @@ interface Props {
   rightsUrl: string;
   errors: Record<string, string>;
   emailErrors: Record<string, string>;
+  /** Daily summaries go out at this time - one setting for the whole club. */
+  digestTime: string;
 }
 
 const on = (v: unknown) => v === true || v === "True" || v === "true";
 
-export default function Settings({ values, fields, choices, player, passwordUrl, email, pendingEmail, emailUrl, managed = false, rightsUrl, errors, emailErrors }: Props) {
+export default function Settings({ values, fields, choices, player, passwordUrl, email, pendingEmail, emailUrl, managed = false, rightsUrl, errors, emailErrors, digestTime }: Props) {
   const t = useT();
   const { auth } = usePage<SharedProps>().props;
   const { setColorScheme } = useMantineColorScheme();
@@ -37,9 +38,8 @@ export default function Settings({ values, fields, choices, player, passwordUrl,
     full_name: String(values.full_name ?? ""),
     preferred_language: String(values.preferred_language ?? "de"),
     preferred_theme: String(values.preferred_theme ?? "auto"),
-    start_page: String(values.start_page ?? "auto"),
+    start_page: String(values.start_page ?? ""),
     penalty_notify_mode: String(values.penalty_notify_mode ?? "daily"),
-    penalty_notify_time: String(values.penalty_notify_time ?? "08:00"),
     repayment_notify: on(values.repayment_notify),
     club_news_optin: on(values.club_news_optin),
     elo_match_notify: on(values.elo_match_notify),
@@ -123,17 +123,14 @@ export default function Settings({ values, fields, choices, player, passwordUrl,
                     <Text size="sm" fw={500} mb={4}>{t("Colour scheme")}</Text>
                     <SegmentedControl fullWidth data={choices.preferred_theme} value={d.preferred_theme} onChange={(v) => form.setData("preferred_theme", v)} />
                   </div>
-                  <Select label={t("start page")} description={t("Where you land after login.")} data={choices.start_page} value={d.start_page} onChange={(v) => form.setData("start_page", v ?? "auto")} />
+                  <Select label={t("Start page")} description={t("Where you land after login.")} data={choices.start_page} value={d.start_page} onChange={(v) => v && form.setData("start_page", v)} />
                 </Stack>
               </Paper>
               <Paper withBorder p="md">
                 <Text size="xs" fw={800} tt="uppercase" c="dimmed" mb="xs">{t("E-mail notifications")}</Text>
                 <Text size="sm" c="dimmed" mb="md">{t("Invitations, approval decisions, password and verification mails are always sent. Everything else can be switched off here - and with the link at the end of each mail.")}</Text>
                 <Stack gap="md">
-                  {mail("elo_match_notify", `🎯 ${t("Elo match results")}`, t("When a match of yours is entered, corrected or deleted."))}
-                  {has("elo_match_digest") && d.elo_match_notify &&
-                    frequency(t("Each match"), d.elo_match_digest, (daily) => form.setData("elo_match_digest", daily))}
-                  {mail("elo_monthly_summary", `🎯 ${t("Monthly Elo summary")}`, t("On the 1st of each month: your position and Elo change, the highlights and the complete table with every player's movement."))}
+                  {/* Mails that can come one by one or as a daily summary. */}
                   {has("penalty_notify_mode") && (
                     <Switch
                       checked={penaltyOn}
@@ -146,17 +143,16 @@ export default function Settings({ values, fields, choices, player, passwordUrl,
                     frequency(t("Each penalty"), d.penalty_notify_mode === "daily", (daily) =>
                       form.setData("penalty_notify_mode", daily ? "daily" : "immediate"),
                     )}
-                  {has("penalty_notify_time") && ((has("penalty_notify_mode") && d.penalty_notify_mode === "daily") || (d.elo_match_notify && d.elo_match_digest)) && (
-                    <TimePicker
-                      format="24h"
-                      label={t("Digest time")}
-                      description={t("Daily summaries (penalties and Elo matches) arrive at this time.")}
-                      value={String(d.penalty_notify_time ?? "").slice(0, 5)}
-                      onChange={(v) => form.setData("penalty_notify_time", v ? v.slice(0, 5) : "")}
-                      error={errors.penalty_notify_time}
-                      maw={260}
-                    />
+                  {mail("elo_match_notify", `🎯 ${t("Elo match results")}`, t("When a match of yours is entered, corrected or deleted."))}
+                  {has("elo_match_digest") && d.elo_match_notify &&
+                    frequency(t("Each match"), d.elo_match_digest, (daily) => form.setData("elo_match_digest", daily))}
+                  {(has("penalty_notify_mode") || has("elo_match_digest")) && (
+                    <Text size="xs" c="dimmed" ml={54}>
+                      {t("Daily summaries arrive every day at %(time)s.", { time: digestTime })}
+                    </Text>
                   )}
+                  <Divider />
+                  {mail("elo_monthly_summary", `🎯 ${t("Monthly Elo summary")}`, t("On the 1st of each month: your position and Elo change, the highlights and the complete table with every player's movement."))}
                   {mail("repayment_notify", `💶 ${t("Payment confirmations")}`, t("One e-mail per recorded payment or payout — the confirmation for the money movement."))}
                   {mail("club_news_optin", `📣 ${t("Club news / round mails")}`, t("Round mails and information from your club."))}
                   {mail("schedule_notify", `📅 ${t("Schedule changes from nuLiga")}`, t("When nuLiga adds, moves or removes a matchday of your team (captains and admins). The message in the app always comes."))}

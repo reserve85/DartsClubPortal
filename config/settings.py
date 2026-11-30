@@ -171,6 +171,8 @@ CALENDAR_REMINDERS = env("CALENDAR_REMINDERS", "240,90")
 # mode message that becomes due inside it is delayed until the window ends;
 # the daily digest is unaffected (its time is chosen by the user anyway).
 NOTIFICATION_QUIET_HOURS = env("NOTIFICATION_QUIET_HOURS", "")
+# Daily summaries (penalties, Elo matches) go out at this time - for everybody.
+NOTIFICATION_DIGEST_TIME = env("NOTIFICATION_DIGEST_TIME", "08:00")
 
 # ---------------------------------------------------------------------------
 # Invitations (admin-sent account invitations, see app.accounts.services)

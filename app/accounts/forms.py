@@ -23,7 +23,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from app.accounts.models import ApprovalStatus
-from app.core.choices import PenaltyNotifyChoice, RoleChoice, ThemeChoice
+from app.core.choices import RoleChoice, ThemeChoice
 from app.core.permissions import GROUP_ADMIN, GROUP_CAPTAIN, GROUP_PLAYER
 from app.players.models import Player
 
@@ -519,8 +519,8 @@ class SettingsForm(forms.ModelForm):
 
     The notification block mirrors the mail types a user may switch off:
 
-    * ``penalty_notify_mode``/``penalty_notify_time`` — Off / Quick (collected
-      after the coalescing window) / Daily digest at the chosen time,
+    * ``penalty_notify_mode`` — Off / Quick (collected after the coalescing
+      window) / Daily digest (at ``NOTIFICATION_DIGEST_TIME`` for everybody),
     * ``repayment_notify``    — a receipt per recorded payment,
     * ``club_news_optin``     — round mails / club information.
 
@@ -530,12 +530,6 @@ class SettingsForm(forms.ModelForm):
     verification) are deliberately NOT part of this form: they always go out.
     """
 
-    penalty_notify_time = forms.TimeField(
-        label=_("Digest time"),
-        help_text=_("Only used by the daily digest."),
-        input_formats=["%H:%M", "%H:%M:%S"],
-        widget=forms.TimeInput(attrs={"type": "time", "step": "300"}, format="%H:%M"),
-    )
     repayment_notify = forms.BooleanField(
         required=False,
         label=_("Payment confirmation"),
@@ -588,7 +582,6 @@ class SettingsForm(forms.ModelForm):
             "preferred_theme",
             "start_page",
             "penalty_notify_mode",
-            "penalty_notify_time",
             "repayment_notify",
             "club_news_optin",
             "schedule_notify",
@@ -624,10 +617,9 @@ class SettingsForm(forms.ModelForm):
         if not mods.get("elo"):
             for name in self.ELO_FIELDS:
                 self.fields.pop(name, None)
-        if not mods.get("penalty") and not mods.get("elo"):
-            # The digest time serves the penalty AND the Elo daily summary.
-            self.fields.pop("penalty_notify_time", None)
-        allowed = {"auto"}
+        # The start page is always a real page - the one the account lands on
+        # today is preselected (no abstract "club default").
+        allowed = set()
         if mods.get("elo"):
             allowed.add("elo")
         if mods.get("penalty"):
@@ -637,6 +629,11 @@ class SettingsForm(forms.ModelForm):
         self.fields["start_page"].choices = [
             c for c in self.fields["start_page"].choices if c[0] in allowed
         ]
+        from app.core.access import effective_start_page
+
+        self.start_page_now = effective_start_page(self.instance, allowed)
+        if not self.is_bound:
+            self.initial["start_page"] = self.start_page_now
         # Optional in the POST: an old client without the field keeps the value.
         self.fields["start_page"].required = False
         # Mails only some accounts get: shown only to them.
@@ -666,6 +663,7 @@ class SettingsForm(forms.ModelForm):
                 self.fields[name].disabled = True  # not sent -> keep the stored value
 
     def clean_start_page(self):
+        # Not sent (older client): keep what the account has.
         return self.cleaned_data.get("start_page") or self.instance.start_page or "auto"
 
     def clean_full_name(self):
@@ -673,17 +671,6 @@ class SettingsForm(forms.ModelForm):
         if "full_name" not in self.data:
             return self.instance.full_name
         return (self.cleaned_data.get("full_name") or "").strip()
-
-    def clean(self):
-        """A digest without a time is a contradiction — say so, don't guess."""
-        cleaned = super().clean()
-        mode = cleaned.get("penalty_notify_mode")
-        if mode == PenaltyNotifyChoice.DAILY and not cleaned.get("penalty_notify_time"):
-            self.add_error(
-                "penalty_notify_time",
-                _("Choose the time of day for the daily digest."),
-            )
-        return cleaned
 
 
 def drop_disabled_module_fields(form) -> None:

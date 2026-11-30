@@ -120,6 +120,7 @@ Every option is also documented inline in
 | `DEFAULT_FROM_EMAIL`, `SUPPORT_EMAIL` | – | Sender and support address |
 | `ACCOUNT_EMAIL_VERIFICATION` | `mandatory` | `mandatory`, `optional`, `none` |
 | `NOTIFICATION_QUIET_HOURS` | – | e.g. `22:00-07:00`: no single mails at night |
+| `NOTIFICATION_DIGEST_TIME` | `08:00` | Daily summaries (penalties, Elo matches) go out at this time, for everybody |
 | `INVITE_EXPIRE_DAYS` | `14` | Validity of invitation links |
 
 ### League play (nuLiga, Darthelfer, calendar)

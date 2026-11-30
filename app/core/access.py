@@ -84,6 +84,24 @@ START_URLS = {
 }
 
 
+def effective_start_page(user, allowed=None) -> str:
+    """The page "auto" stands for today: a person (linked player) starts on
+    "My overview", other accounts (club account) on the club default - or the
+    first page the account may open."""
+    choice = getattr(user, "start_page", "auto") or "auto"
+    if choice == "auto":
+        choice = (
+            "overview"
+            if getattr(user, "player_link_id", None)
+            else getattr(settings, "DEFAULT_START_PAGE", ELO)
+        )
+    if allowed is not None and choice not in allowed:
+        for name in ("overview", ELO, PENALTY):
+            if name in allowed:
+                return name
+    return choice
+
+
 def start_url(user) -> str:
     """URL of the user's start page (user choice -> club default -> first module)."""
     mods = user_modules(user)

@@ -3957,3 +3957,9 @@ msgstr ""
 
 msgid "Every matchday of the club today. The scores update in the background every %(n)s seconds - the page is not reloaded."
 msgstr ""
+
+msgid "Daily summaries arrive every day at %(time)s."
+msgstr ""
+
+msgid "Start page"
+msgstr ""

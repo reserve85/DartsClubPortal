@@ -172,10 +172,22 @@ def _quiet_window_end(now: datetime | None = None) -> datetime | None:
     return window_end
 
 
+def digest_time() -> dt_time:
+    """When the daily summaries go out - the same for everybody
+    (``NOTIFICATION_DIGEST_TIME``, default 08:00)."""
+    raw = str(getattr(settings, "NOTIFICATION_DIGEST_TIME", "08:00") or "08:00")
+    try:
+        hour, minute = (int(x) for x in raw.strip().split(":")[:2])
+        return dt_time(hour, minute)
+    except ValueError:
+        logger.warning("NOTIFICATION_DIGEST_TIME=%r is no HH:MM time - using 08:00.", raw)
+        return dt_time(8, 0)
+
+
 def _next_digest_send_after(user, now: datetime | None = None) -> datetime:
-    """Next occurrence of the user's digest time (local, aware)."""
+    """Next daily summary slot (local, aware)."""
     local = timezone.localtime(now or timezone.now())
-    digest_at = getattr(user, "penalty_notify_time", None) or dt_time(8, 0)
+    digest_at = digest_time()
     target = local.replace(hour=digest_at.hour, minute=digest_at.minute, second=0, microsecond=0)
     if target <= local:  # today's slot has passed -> tomorrow
         target += timedelta(days=1)

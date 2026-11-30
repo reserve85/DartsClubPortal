@@ -56,7 +56,7 @@ from app.notifications.inapp import (
     notify_approval_decided,
     notify_invitation_completed,
 )
-from app.notifications.services import notification_service, reschedule_pending
+from app.notifications.services import digest_time, notification_service, reschedule_pending
 from app.players.models import Player
 
 
@@ -777,6 +777,8 @@ class SettingsView(LoginRequiredMixin, View):
         return {
             "values": values,
             "fields": list(fields),
+            # Daily summaries: one time for the whole club (NOTIFICATION_DIGEST_TIME).
+            "digestTime": digest_time().strftime("%H:%M"),
             "choices": {
                 "preferred_language": choice("preferred_language"),
                 "preferred_theme": choice("preferred_theme"),
@@ -821,7 +823,7 @@ class SettingsView(LoginRequiredMixin, View):
 
             changes = form_changes(form)
             form.save()
-            if {"penalty_notify_mode", "penalty_notify_time"} & set(form.changed_data):
+            if {"penalty_notify_mode"} & set(form.changed_data):
                 reschedule_pending(request.user)
             log_action(
                 AuditAction.USER_UPDATED,

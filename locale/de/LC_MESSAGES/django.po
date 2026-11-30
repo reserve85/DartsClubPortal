@@ -5383,3 +5383,9 @@ msgstr "E-Mail an das System-Konto, wenn der nuLiga-Abgleich wiederholt fehlschl
 
 msgid "Every matchday of the club today. The scores update in the background every %(n)s seconds - the page is not reloaded."
 msgstr "Alle Spieltage des Vereins von heute. Die Stände aktualisieren sich alle %(n)s Sekunden im Hintergrund - die Seite wird nicht neu geladen."
+
+msgid "Daily summaries arrive every day at %(time)s."
+msgstr "Tägliche Zusammenfassungen kommen jeden Tag um %(time)s Uhr."
+
+msgid "Start page"
+msgstr "Startseite"

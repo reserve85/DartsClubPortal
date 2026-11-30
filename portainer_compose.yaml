@@ -104,6 +104,7 @@ services:
       # - NOTIFICATIONS_SCHEDULER=True                 # in-process outbox flusher (no cron) | Default: True
       # - NOTIFICATIONS_SCHEDULER_INTERVAL=30          # flusher tick (s): penalty outbox, Elo daily summary, monthly Elo report | Default: 30
       # - NOTIFICATION_QUIET_HOURS=22:00-07:00         # Quick-mode night window, empty = off | Default: (empty)
+      # - NOTIFICATION_DIGEST_TIME=08:00               # daily summaries go out at this time (for everybody) | Default: 08:00
 
       # ── nuLiga import of the matchdays (links: Seasons → Edit) ──────────
       # - NULIGA_SYNC=True                             # daily import on/off ("sync now" always works) | Default: True

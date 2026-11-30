@@ -169,7 +169,8 @@ the app are not switched off.
   members get a receipt by mail if they want.
 - **Elo corrections:** edit or delete a match; the history is recalculated.
 - **Mails:** members choose per mail type (each one, a daily summary or
-  off) in *Settings*; the monthly Elo report goes out on the 1st.
+  off) in *Settings*; daily summaries go out at `NOTIFICATION_DIGEST_TIME`
+  (08:00) for everybody, the monthly Elo report on the 1st.
 
 ## Backup and restore
 
