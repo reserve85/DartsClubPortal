@@ -44,7 +44,7 @@ function Standings({ rows }: { rows: Standing[] }) {
       <Stack gap="xs">
         {rows.map((r) => (
           <UnstyledButton key={r.teamId} component={Link} href="/table/" className="standing-row">
-            <Box className={`standing-rank${r.mark === "up" ? " is-up" : r.mark === "down" ? " is-down" : ""}`}>
+            <Box className="standing-rank">
               <Text fw={900} fz={22} lh={1} className="num">{r.rank}.</Text>
               <Text size="xs" c="dimmed" lh={1.2}>{t("of %(n)s", { n: r.of })}</Text>
             </Box>

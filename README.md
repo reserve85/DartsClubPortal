@@ -10,7 +10,7 @@ English, light and dark, made for the phone at the board.
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Donate with PayPal](https://img.shields.io/badge/donate-PayPal-00457C?logo=paypal&logoColor=white)](https://paypal.me/TobiasWKraft/5)
 
-![Darts Club Portal: Elo ranking](docs/screenshots/elo-ranking.png)
+![Darts Club Portal: My overview with a matchday running live](docs/screenshots/my-overview.png)
 
 ## Goal
 
@@ -38,8 +38,8 @@ cashier.
   captain; a matchday agreed differently can be managed by hand.
 - **Calendar subscription** per team or for the whole club, with or without
   reminders - moved and cancelled matchdays update by themselves.
-- **League tables** of every team from nuLiga, own row highlighted,
-  promotion and relegation places marked; results as final scores.
+- **League tables** of every team from nuLiga, own row highlighted;
+  results as final scores.
 - **Darthelfer** (live scoring): every matchday linked to its event -
   automatically, or by hand when the event there is not up to date - with
   the final score in the schedule.
@@ -88,6 +88,14 @@ cashier.
 
 ## Screenshots
 
+| Live ticker | My overview |
+|---|---|
+| ![Live ticker](docs/screenshots/live-ticker.png) | ![My overview](docs/screenshots/my-overview.png) |
+
+| Schedule | League table |
+|---|---|
+| ![Schedule](docs/screenshots/schedule.png) | ![League table](docs/screenshots/league-table.png) |
+
 | Elo ranking | Head-to-head |
 |---|---|
 | ![Elo ranking](docs/screenshots/elo-ranking.png) | ![Head-to-head](docs/screenshots/head-to-head.png) |
@@ -96,15 +104,19 @@ cashier.
 |---|---|
 | ![Financial overview](docs/screenshots/financial-overview.png) | ![Members](docs/screenshots/members.png) |
 
-| Match entry | Members | Member | Import & Export |
+| Live ticker | Overview | League table | Match entry |
 |---|---|---|---|
-| ![Match entry](docs/screenshots/phone-match-entry.png) | ![Members](docs/screenshots/phone-members.png) | ![Member](docs/screenshots/phone-member.png) | ![Import & Export](docs/screenshots/phone-import-export.png) |
+| ![Live ticker](docs/screenshots/phone-live-ticker.png) | ![Overview](docs/screenshots/phone-overview.png) | ![League table](docs/screenshots/phone-league-table.png) | ![Match entry](docs/screenshots/phone-match-entry.png) |
 
-| Matchday | Penalty | Settings | Login |
+| Matchday | Financial overview | Members | Member |
 |---|---|---|---|
-| ![Matchday](docs/screenshots/phone-matchday.png) | ![Penalty](docs/screenshots/phone-penalty.png) | ![Settings](docs/screenshots/phone-settings.png) | ![Login](docs/screenshots/phone-login.png) |
+| ![Matchday](docs/screenshots/phone-matchday.png) | ![Financial overview](docs/screenshots/phone-penalty.png) | ![Members](docs/screenshots/phone-members.png) | ![Member](docs/screenshots/phone-member.png) |
 
-<sub>Demo data with invented names.</sub>
+| Settings | Import & Export | Login |
+|---|---|---|
+| ![Settings](docs/screenshots/phone-settings.png) | ![Import & Export](docs/screenshots/phone-import-export.png) | ![Login](docs/screenshots/phone-login.png) |
+
+<sub>Demo data with invented names (`python manage.py seed_demo`).</sub>
 
 ## Installation
 

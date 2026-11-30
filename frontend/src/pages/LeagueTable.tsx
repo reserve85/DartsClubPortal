@@ -1,6 +1,6 @@
 import { Head } from "@inertiajs/react";
 import { Anchor, Badge, Box, Group, Paper, Stack, Table, Text } from "@mantine/core";
-import { IconArrowDownRight, IconArrowUpRight, IconExternalLink, IconListNumbers } from "@tabler/icons-react";
+import { IconExternalLink, IconListNumbers } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { EmptyState, PageHeader } from "../components/ui";
 import { useT } from "../i18n";
@@ -68,11 +68,7 @@ function TableCard({ table }: { table: TeamTable }) {
         </Box>
         {own && (
           <Box ta="right" style={{ flexShrink: 0 }}>
-            <Group gap={4} justify="flex-end" wrap="nowrap">
-              {own.mark === "up" && <IconArrowUpRight size={20} color="var(--mantine-color-teal-6)" />}
-              {own.mark === "down" && <IconArrowDownRight size={20} color="var(--mantine-color-red-6)" />}
-              <Text fw={900} fz={30} lh={1} className="num">{own.rank}.</Text>
-            </Group>
+            <Text fw={900} fz={30} lh={1} className="num">{own.rank}.</Text>
             <Text size="xs" c="dimmed">{t("of %(n)s · %(points)s points", { n: table.rows.length, points: own.points ?? "" })}</Text>
           </Box>
         )}
@@ -94,7 +90,7 @@ function TableCard({ table }: { table: TeamTable }) {
           </Table.Thead>
           <Table.Tbody>
             {table.rows.map((r, i) => (
-              <Table.Tr key={i} className={[r.own ? "is-own" : "", r.mark ? `is-${r.mark}` : ""].join(" ")}>
+              <Table.Tr key={i} className={r.own ? "is-own" : undefined}>
                 <Table.Td ta="center" fw={800} className="num">{r.rank}</Table.Td>
                 <Table.Td fw={r.own ? 800 : 500} style={{ maxWidth: 0, width: "100%" }}>
                   <Group gap={6} wrap="nowrap">

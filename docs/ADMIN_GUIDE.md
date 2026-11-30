@@ -115,8 +115,7 @@ page* changes it; the club logo always leads there):
 ## League table (nuLiga)
 
 With the nuLiga team page of a team (see above) the portal also reads its
-group page: the league, the **table** (promotion and relegation places
-marked) and the results. *Penalty & league play → League table* shows the
+group page: the league, the **table** and the results. *Penalty & league play → League table* shows the
 table of every team with the own row highlighted; *My overview* shows place
 and points of every team. Results entered in nuLiga appear as the final
 score of a matchday that is not on Darthelfer. The table is read with the
