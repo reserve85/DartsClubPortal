@@ -15,6 +15,8 @@ TypeScript · SQLite · pytest · ruff.
 ```
 app/          Django apps: accounts, players, teams, matchdays, penalties,
               elo, notifications, dashboard, backup, core
+              (matchdays: nuliga.py, nuliga_table.py, darthelfer.py, calendar.py
+              - the league play imports and the calendar feed)
 frontend/     React pages (frontend/src/pages) and components
 locale/       German and English translations (.po)
 tests/        pytest suite

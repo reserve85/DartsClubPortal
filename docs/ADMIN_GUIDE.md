@@ -9,8 +9,8 @@ menu - it explains the rights in plain words.
 | Role / assignment | What it means |
 |---|---|
 | **System** | The operator account from `DJANGO_SUPERUSER_EMAIL`; can do everything. |
-| **Admin** | Rights in one or more *admin areas*: **Elo** (matches, Elo players, recalculation, CSV), **Penalty** (seasons, teams, matchdays and penalties of every team, catalog, cash box), **Portal** (accounts, invitations, approvals, rights, audit log, backup, club logo). |
-| **User** | Enters Elo matches, sees the financial overview, own penalties and settings. |
+| **Admin** | Rights in one or more *admin areas*: **Elo** (matches, Elo players, recalculation, CSV), **Penalty** (seasons, nuLiga links, teams, matchdays and penalties of every team, catalog, cash box), **Portal** (accounts, invitations, approvals, rights, audit log, backup, club logo). |
+| **User** | Enters Elo matches, sees the schedule, live ticker, tables, the financial overview, own penalties and settings. |
 | **Club account** | A shared login (e.g. the tablet at the board). The only kind of account a QR code can log in. Never an admin, never linked to a player. |
 | **Captain** *(assignment)* | Manages matchdays and penalties of their own team. |
 | **Cashier** *(assignment)* | Records payments and payouts of their team. |
@@ -22,10 +22,13 @@ Elo ranking only, for example.
 
 1. Log in with the admin from `DJANGO_SUPERUSER_EMAIL`.
 2. *Administration → Seasons*: create the current season.
-3. *Penalty → Teams & Players*: create the teams, assign captain and cashier.
-4. *Penalty → Penalty catalog*: penalty types and fees per team.
-5. *Administration → Club logo*: upload the logo (light and dark version).
-6. *Administration → Members*: add the people (next section).
+3. *Penalty & league play → Teams & Players*: create the teams, assign
+   captain and cashier.
+4. *Administration → Seasons → Edit*: paste the nuLiga page of every team
+   (see "nuLiga" below) - the schedule fills itself.
+5. *Penalty & league play → Penalty catalog*: penalty types and fees per team.
+6. *Administration → Club logo*: upload the logo (light and dark version).
+7. *Administration → Members*: add the people (next section).
 
 ## Members
 
@@ -43,20 +46,20 @@ a login, and is the quickest way to manage them:
 - Filters show who still needs an account or the Elo ranking.
 
 Members can also register themselves; they then wait for approval under
-*Konten & Rechte → Approvals*.
+*Administration → Users → Approvals*.
 
 **Forgotten password:** members reset it themselves with *Forgot password*
 on the login page (needs SMTP). When that is not possible, a portal admin
-sets a new one under *Konten & Rechte → Edit → Set password* - the page asks
+sets a new one under *Administration → Users → Edit → Set password* - the page asks
 before it changes anything, and the account is signed out everywhere.
 
 ## Club account and QR poster
 
-1. *Konten & Rechte → Edit*: tick **Club account** for the shared login.
+1. *Administration → Users → Edit*: tick **Club account** for the shared login.
 2. Use **QR** in the account list: the page is an A4 poster with logo,
    headline, a large QR code and the portal address - print it for the board.
-3. Only portal admins set the club account's password: *Konten & Rechte →
-   Edit → Set password*. The club account cannot change its own password or
+3. Only portal admins set the club account's password: *Administration →
+   Users → Edit → Set password*. The club account cannot change its own password or
    e-mail, and "forgot password" skips it - nobody at the tablet can lock
    the club out.
 4. A new password makes every printed code invalid and signs the tablet
@@ -66,7 +69,7 @@ before it changes anything, and the account is signed out everywhere.
 
 1. Open the team in nuLiga (league → group → click the team) and copy the
    address of that page.
-2. *Penalty → Seasons → Edit*: paste it next to the team under **nuLiga** and
+2. *Administration → Seasons → Edit*: paste it next to the team under **nuLiga** and
    save. The matchdays of the season are imported right away - date, time,
    home or away, opponent and the venue address. Matchdays you entered by
    hand are linked instead of doubled (same day, or same opponent when the
@@ -76,23 +79,38 @@ before it changes anything, and the account is signed out everywhere.
    changes home/away or the venue, or leaves the schedule. A matchday that
    left the schedule is only marked - delete it yourself if it is cancelled.
    If nuLiga cannot be reached, the import tries again every hour (the
-   matchday page shows it); after 24 failures in a row the system account
+   schedule shows it); after 24 failures in a row the system account
    gets a message, and the import goes back to once a day.
 4. *Schedule → Sync with nuLiga now* imports at once (admins: every team,
-   captains: their team). The link belongs to the season: paste the new
-   team page when the next season starts.
+   captains: their team) and links new matchdays to Darthelfer right after.
+   The link belongs to the season: paste the new team page when the next
+   season starts.
 5. **Different agreement with the opponent** (another time, a day earlier):
    edit the matchday and tick **Manage by hand**. nuLiga no longer changes
    it; when nuLiga changes something there, the captain is told once.
    Untick it to follow nuLiga again. A deleted matchday is not imported
    again.
-6. **Subscribe to calendar** (matchdays page and overview): the matchdays of
+6. **Subscribe to calendar** (schedule and overview): the matchdays of
    a team - or of every team - in the phone's calendar, kept up to date by
    the portal (hand-made changes and cancellations included).
 
-The overview shows the **next matchdays** by date: every matchday of the
-next two weeks, and always the next one of every team (even when it is
-further away). Today is marked green, the own teams blue.
+**Schedule** (*Penalty & league play → Schedule*; accounts without the
+penalty module find it under *League play*): every team's matchdays for
+everybody, filtered by team, upcoming or the whole season. Admins and
+captains create matchdays there (*New matchday*) and open them to add
+participants and penalties.
+
+## My overview
+
+The start page of every account linked to a player (*Settings → start
+page* changes it; the club logo always leads there):
+
+- **Next matchdays** by date: every matchday of the next two weeks, and
+  always the next one of every team (even when it is further away). Today
+  is marked green, the own teams blue, running ones show the live score.
+- **Live now** banner while a matchday runs, leading to the live ticker.
+- **League table:** place and points of every team.
+- Own Elo, rank and recent matches; own penalties and balance.
 
 ## League table (nuLiga)
 
@@ -122,9 +140,10 @@ name on the right side and the same opponent. Nothing has to be set up.
   played ones show the final score (green won, red lost).
 - **Live ticker** (menu *Penalty & league play → Live ticker*): every
   matchday of the club today - with several teams at once a quick overview
-  on top - the score, the games on the boards (who is throwing, legs, rest)
-  and every finished game. It updates itself every 10 seconds while a
-  matchday is running. While one runs, *My overview* shows a "Live now"
+  on top - the score, the games on the boards (who is throwing, last throw,
+  legs, rest) and every finished game. While a matchday runs the data is
+  refreshed in the background every 10 seconds (the page is not reloaded)
+  and changed values light up briefly. *My overview* shows a "Live now"
   banner that leads to it.
 - Darthelfer has no official interface; the portal reads its public pages
   sparingly (once a day for the links, every few minutes - or every 10
@@ -144,13 +163,14 @@ the app are not switched off.
 
 ## Everyday tasks
 
-- **Matchday:** *Penalty → Matchdays → New*, choose the participants, add
+- **Matchday:** usually already there from nuLiga; otherwise *Schedule →
+  New matchday*. Open it from the schedule, choose the participants, add
   penalties (group penalties such as "180 → everybody else pays" included).
 - **Payments:** the cashier records payments and payouts under *Cash box*;
   members get a receipt by mail if they want.
 - **Elo corrections:** edit or delete a match; the history is recalculated.
-- **Mails:** members choose per mail type (each one or a daily summary) in
-  *Settings*; the monthly Elo report goes out on the 1st.
+- **Mails:** members choose per mail type (each one, a daily summary or
+  off) in *Settings*; the monthly Elo report goes out on the 1st.
 
 ## Backup and restore
 

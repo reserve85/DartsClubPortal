@@ -120,14 +120,23 @@ Every option is also documented inline in
 | `DEFAULT_FROM_EMAIL`, `SUPPORT_EMAIL` | – | Sender and support address |
 | `ACCOUNT_EMAIL_VERIFICATION` | `mandatory` | `mandatory`, `optional`, `none` |
 | `NOTIFICATION_QUIET_HOURS` | – | e.g. `22:00-07:00`: no single mails at night |
-| `NULIGA_SYNC` | `True` | daily nuLiga import of the matchdays ("sync now" always works) |
-| `NULIGA_SYNC_TIME` | `06:00` | the daily import runs from this time |
-| `NULIGA_RETRY_MINUTES` | `60` | after a failed import: next try in N minutes |
-| `NULIGA_MAX_RETRIES` | `24` | failures in a row before the system account is told |
-| `DARTHELFER_SYNC` | `True` | link the matchdays to their Darthelfer event (score, live ticker) |
-| `DARTHELFER_LIVE_MINUTES` | `2` | running matchdays: read the score every N minutes in the background |
-| `CALENDAR_REMINDERS` | `240,90` | reminders in the subscribed calendar, minutes before the start (empty = none) |
 | `INVITE_EXPIRE_DAYS` | `14` | Validity of invitation links |
+
+### League play (nuLiga, Darthelfer, calendar)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `NULIGA_SYNC` | `True` | Daily nuLiga import of the matchdays and tables ("sync now" always works) |
+| `NULIGA_SYNC_TIME` | `06:00` | The daily import runs from this time |
+| `NULIGA_RETRY_MINUTES` | `60` | After a failed import: next try in N minutes |
+| `NULIGA_MAX_RETRIES` | `24` | Failures in a row before the system account is told |
+| `DARTHELFER_SYNC` | `True` | Link the matchdays to their Darthelfer event (score, live ticker) |
+| `DARTHELFER_LIVE_MINUTES` | `2` | Running matchdays: read the score every N minutes in the background |
+| `CALENDAR_REMINDERS` | `240,90` | Reminders in the subscribed calendar, minutes before the start (empty = none) |
+
+The server reads the public pages of nuLiga (`*.liga.nu`) and Darthelfer
+(`www.darthelfer.de`); allow outgoing HTTPS to them if a firewall is in
+place.
 
 ### Imprint and privacy policy
 

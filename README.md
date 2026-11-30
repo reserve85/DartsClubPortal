@@ -1,8 +1,9 @@
-# 🎯 Darts Club Portal
+# Darts Club Portal
 
 **One web app for the whole darts club:** an Elo ranking for every match you
-play and a transparent penalty cash box for league matchdays. One login, one
-design, German and English, light and dark, made for the phone at the board.
+play, the league schedule with live scores and tables, and a transparent
+penalty cash box for the matchdays. One login, one design, German and
+English, light and dark, made for the phone at the board.
 
 [![Tests](https://github.com/reserve85/DartsClubPortal/actions/workflows/test.yml/badge.svg)](https://github.com/reserve85/DartsClubPortal/actions/workflows/test.yml)
 [![Docker](https://github.com/reserve85/DartsClubPortal/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/reserve85/DartsClubPortal/pkgs/container/darts_club_portal)
@@ -13,10 +14,11 @@ design, German and English, light and dark, made for the phone at the board.
 
 ## Goal
 
-Club life produces two kinds of numbers: *who plays how well* and *who owes
-the cash box how much*. Spreadsheets and chat groups lose both. The portal
-keeps them in one place, fair and visible for every member, and takes the
-work off the captain and the cashier.
+Club life produces three kinds of numbers: *who plays how well*, *when and
+how the teams play* and *who owes the cash box how much*. Spreadsheets and
+chat groups lose all of them. The portal keeps them in one place, fair and
+visible for every member, and takes the work off the captain and the
+cashier.
 
 ## Features
 
@@ -29,6 +31,28 @@ work off the captain and the cashier.
 - Corrections recalculate the history automatically.
 - Mails: each match or a daily summary, plus a **monthly report** with the
   full table, rank changes and highlights.
+
+**League play** (with the module `penalty`)
+- **Schedule** of every team for every member: imported from **nuLiga** once
+  a day (date, time, home/away, opponent, venue), changes reported to the
+  captain; a matchday agreed differently can be managed by hand.
+- **Calendar subscription** per team or for the whole club, with or without
+  reminders - moved and cancelled matchdays update by themselves.
+- **League tables** of every team from nuLiga, own row highlighted,
+  promotion and relegation places marked; results as final scores.
+- **Darthelfer** (live scoring): every matchday linked to its event -
+  automatically, or by hand when the event there is not up to date - with
+  the final score in the schedule.
+- **Live ticker** for the whole club: a quick overview when several teams
+  play at once, the score, the games on the boards (who is throwing, legs,
+  rest) and every finished game; updated in the background, changed values
+  light up. A "Live now" banner leads there.
+
+**My overview** - the start page
+- The next matchdays by date (every one of the next two weeks, always the
+  next one of every team), today and the own team marked, live scores.
+- Place and points of every team, own Elo and recent matches, own penalty
+  balance.
 
 **Penalty cash box** (module `penalty`)
 - Teams, players, seasons; matchdays with participants.
@@ -57,8 +81,10 @@ work off the captain and the cashier.
   a QR login, printed as an A4 poster with club logo and address.
 - **Import & Export:** full backup (database, pictures, club logo) as one ZIP,
   restore with a safety copy taken first, CSV exports.
-- Audit log, unsubscribe link in every optional mail, cookie-free and
-  tracking-free design.
+- **E-mails** switch off one by one (in the settings and with the link in
+  each mail) - only invitations, approvals, password and confirmation mails
+  always go out. Notices in the app as well.
+- Audit log, cookie-free and tracking-free design.
 
 ## Screenshots
 
@@ -101,7 +127,7 @@ docker compose up -d --build
 Every option is documented in [`portainer_compose.yaml`](portainer_compose.yaml)
 and [`.env.example`](.env.example): modules (`MODULES=elo,penalty`), SMTP for
 the mails, imprint / privacy contact, HTTPS behind a reverse proxy, Elo
-parameters. Data (SQLite, logo, pictures) lives in the volume `dart_data`.
+parameters, nuLiga and Darthelfer. Data (SQLite, logo, pictures) lives in the volume `dart_data`.
 Step by step, HTTPS and updates: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 **Backups:** *Administration → Import & Export* downloads a full backup
@@ -113,8 +139,9 @@ copy of the current state is saved to `data/backups` first.
 - Passwords are hashed (Django PBKDF2), forms are CSRF-protected, logins and
   sign-ups are rate limited, sign-up has a honeypot and needs an admin's approval.
 - Every change of money, penalties, users and roles lands in the audit log.
-- Only essential cookies, no tracking, no third-party requests; mails carry
-  one-click unsubscribe links.
+- Only essential cookies, no tracking, no third-party requests from the
+  browser; mails carry one-click unsubscribe links. The server itself reads
+  the public nuLiga and Darthelfer pages (can be switched off).
 - Runs as an unprivileged user in the container; set
   `DJANGO_SECURE_SSL_REDIRECT=true` (+ HSTS) when you serve it over HTTPS.
 - Found a vulnerability? Please report it privately via a
@@ -124,14 +151,15 @@ copy of the current state is saved to `data/backups` first.
 ## Documentation
 
 - [Installation & configuration](docs/INSTALLATION.md) - Docker / Portainer, HTTPS, updates, every option
-- [Admin guide](docs/ADMIN_GUIDE.md) - roles, members, club account and QR poster, backup
+- [Admin guide](docs/ADMIN_GUIDE.md) - roles, members, club account and QR poster, nuLiga,
+  Darthelfer and live ticker, e-mails, backup
 - [Contributing](CONTRIBUTING.md) - local setup, checks, conventions
 - [Security policy](SECURITY.md)
 
 ## Development
 
 Django 5.2 · django-allauth · React 19 + Mantine 9 via Inertia · Vite ·
-TypeScript · SQLite · pytest (870+ tests) · ruff. See [CONTRIBUTING.md](CONTRIBUTING.md).
+TypeScript · SQLite · pytest (980+ tests) · ruff. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Support the project
 
