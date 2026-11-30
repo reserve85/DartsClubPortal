@@ -4,7 +4,6 @@ import { IconAlertTriangle, IconChevronRight, IconExternalLink, IconRefresh } fr
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useT } from "../i18n";
-import { Flash } from "./Flash";
 
 /** The matchday's Darthelfer event (live scoring), score from our side. */
 export interface DarthelferInfo {
@@ -87,7 +86,7 @@ export function MatchdayRow({ row, own }: { row: MatchdayRowData; own: boolean }
         <Group gap={6} mt={4}>
           {dh?.live && (
             <Badge color="red" variant="filled" className="live-badge">
-              <Flash value={dh.score}>{t("Live")}{dh.score ? ` ${dh.score}` : ""}</Flash>
+              {t("Live")}{dh.score ? ` ${dh.score}` : ""}
             </Badge>
           )}
           {dh?.finished && dh.score ? (
