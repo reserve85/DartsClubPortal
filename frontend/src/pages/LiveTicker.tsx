@@ -90,7 +90,7 @@ export default function LiveTicker({ matchdays, now }: Props) {
         }
       >
         <Text size="sm" c="dimmed">
-          {t("Every matchday of the club today. The scores update in the background every %(n)s seconds - the page is not reloaded.", { n: seconds })}
+          {t("Every matchday of the club today. The scores update every %(n)s seconds.", { n: seconds })}
         </Text>
       </PageHeader>
 

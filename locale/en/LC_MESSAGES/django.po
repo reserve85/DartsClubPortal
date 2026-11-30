@@ -3963,3 +3963,6 @@ msgstr ""
 
 msgid "Start page"
 msgstr ""
+
+msgid "Every matchday of the club today. The scores update every %(n)s seconds."
+msgstr ""

@@ -5389,3 +5389,6 @@ msgstr "Tägliche Zusammenfassungen kommen jeden Tag um %(time)s Uhr."
 
 msgid "Start page"
 msgstr "Startseite"
+
+msgid "Every matchday of the club today. The scores update every %(n)s seconds."
+msgstr "Alle Spieltage des Vereins von heute. Die Stände aktualisieren sich alle %(n)s Sekunden."
