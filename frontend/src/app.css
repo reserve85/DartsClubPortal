@@ -99,9 +99,6 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .league-table tr td:first-child { box-shadow: inset 3px 0 0 transparent; }
 .league-table tr.is-up td:first-child { box-shadow: inset 3px 0 0 var(--mantine-color-teal-6); }
 .league-table tr.is-down td:first-child, .league-table tr.is-relegation td:first-child { box-shadow: inset 3px 0 0 var(--mantine-color-red-6); }
-.table-mark { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-.table-mark.is-up { background: var(--mantine-color-teal-6); }
-.table-mark.is-down { background: var(--mantine-color-red-6); }
 .standing-row {
   display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px;
   border: 1px solid var(--mantine-color-default-border);

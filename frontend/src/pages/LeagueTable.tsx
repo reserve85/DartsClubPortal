@@ -42,18 +42,7 @@ export default function LeagueTable({ season, tables }: Props) {
   return (
     <>
       <Head title={t("League table")} />
-      <PageHeader title={t("League table")} subtitle={season} left={<IconListNumbers size={40} stroke={1.5} />}>
-        <Group gap="md">
-          <Group gap={6}>
-            <span className="table-mark is-up" />
-            <Text size="xs" c="dimmed">{t("Promotion place")}</Text>
-          </Group>
-          <Group gap={6}>
-            <span className="table-mark is-down" />
-            <Text size="xs" c="dimmed">{t("Relegation place")}</Text>
-          </Group>
-        </Group>
-      </PageHeader>
+      <PageHeader title={t("League table")} subtitle={season} left={<IconListNumbers size={40} stroke={1.5} />} />
       {shown.length === 0 ? (
         <EmptyState>{t("No table yet - it is read from nuLiga with the daily import.")}</EmptyState>
       ) : (
