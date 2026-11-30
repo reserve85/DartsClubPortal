@@ -5335,3 +5335,12 @@ msgstr "Stand %(when)s"
 
 msgid "MP"
 msgstr "Sp"
+
+msgid "Darthelfer link"
+msgstr "Darthelfer-Link"
+
+msgid "Filled in by itself. Paste the address of the matchday on Darthelfer to link it by hand (e.g. when the date there is not up to date). Empty: linked automatically."
+msgstr "Füllt sich von selbst. Füge die Adresse des Spieltags bei Darthelfer ein, um ihn von Hand zu verknüpfen (z. B. wenn das Datum dort nicht aktuell ist). Leer: automatisch verknüpfen."
+
+msgid "Please paste the address of a matchday on darthelfer.de."
+msgstr "Bitte die Adresse eines Spieltags auf darthelfer.de einfügen."

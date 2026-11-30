@@ -227,6 +227,7 @@ def _matchday_groups():
     return [
         {"title": str(_("Fixture")), "rows": [["team", "season"], ["opponent", "venue"]]},
         {"title": str(_("Date and venue")), "rows": [["date", "start_time"], ["location"]]},
+        {"title": "Darthelfer", "rows": [["darthelfer_url"]]},
         {"title": str(_("More")), "rows": [["description"], ["nuliga_manual"]]},
     ]
 

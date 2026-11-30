@@ -481,6 +481,41 @@ def link_now() -> int:
         return 0
 
 
+# ------------------------------------------------------------------ by hand
+EVENT_ID = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE
+)
+
+
+def id_from_url(url: str) -> str | None:
+    """The event id of a Darthelfer address (``…/public/tournament/<id>``),
+    ``None`` when it is no Darthelfer address with an event id."""
+    from urllib.parse import urlsplit
+
+    url = (url or "").strip()
+    host = (urlsplit(url).hostname or "").lower()
+    if host not in ("darthelfer.de", "www.darthelfer.de"):
+        return None
+    match = EVENT_ID.search(url)
+    return match.group(0).lower() if match else None
+
+
+def set_by_hand(matchday: Matchday, event_id: str) -> None:
+    """Link (or with "" unlink) a matchday by hand; a link is read at once.
+
+    Useful when the event on Darthelfer is not up to date (another day,
+    home/away swapped) - the automatic link only takes clear matches.
+    Empty: linked automatically again (next daily run).
+    """
+    if event_id == matchday.darthelfer_id:
+        return
+    data = {"state": NEW, "manual": True} if event_id else {}
+    Matchday.objects.filter(pk=matchday.pk).update(darthelfer_id=event_id, darthelfer_data=data)
+    matchday.darthelfer_id, matchday.darthelfer_data = event_id, data
+    if event_id:
+        refresh(matchday)
+
+
 # ------------------------------------------------------------------ display
 def row_info(md: Matchday) -> dict | None:
     """What the schedule shows: link, live/finished, score from our side."""

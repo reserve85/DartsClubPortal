@@ -299,3 +299,71 @@ def test_team_league_name_is_used_for_matching(season, team, home_md):
         assert darthelfer.link_season(season) == 1
     home_md.refresh_from_db()
     assert home_md.darthelfer_id == "e9"
+
+
+class TestByHand:
+    EVENT = "1ad2312a-ff0f-48da-b0fe-6ceef187e81a"
+
+    def _post(self, client, md, team, season, url):
+        return client.post(
+            reverse("matchdays:matchday_update", args=[md.pk]),
+            {
+                "team": team.pk,
+                "season": season.pk,
+                "opponent": md.opponent,
+                "venue": md.venue,
+                "date": md.date.strftime("%Y-%m-%d"),
+                "start_time": "",
+                "location": "",
+                "description": "",
+                "darthelfer_url": url,
+            },
+        )
+
+    def test_id_from_url(self):
+        url = f"https://www.darthelfer.de/public/tournament/{self.EVENT}?app=false"
+        assert darthelfer.id_from_url(url) == self.EVENT
+        assert darthelfer.id_from_url(f"https://evil.example/{self.EVENT}") is None
+        assert darthelfer.id_from_url("https://www.darthelfer.de/public/tournaments") is None
+
+    def test_link_by_hand_is_read_at_once_and_kept(self, admin_client, season, team, home_md):
+        url = f"https://www.darthelfer.de/public/tournament/{self.EVENT}"
+        with _serve(
+            {
+                "/api/public/tournament/gameshortinfos/": SHORT,
+                "/api/public/tournament/": _tournament(status="abgeschlossen"),
+            }
+        ):
+            response = self._post(admin_client, home_md, team, season, url)
+        assert response.status_code == 302
+        home_md.refresh_from_db()
+        assert home_md.darthelfer_id == self.EVENT
+        assert (
+            home_md.darthelfer_data["manual"]
+            and home_md.darthelfer_data["state"] == "abgeschlossen"
+        )
+        # The daily run leaves a linked matchday alone.
+        with _serve({"/api/public/tournaments/v2": {"tournaments": [], "liveTournaments": []}}):
+            darthelfer.link_season(season)
+        home_md.refresh_from_db()
+        assert home_md.darthelfer_id == self.EVENT
+        # The form shows the link.
+        props = inertia_props(
+            admin_client.get(reverse("matchdays:matchday_update", args=[home_md.pk]))
+        )
+        assert self.EVENT in str(props)
+
+    def test_empty_means_automatic_again(self, admin_client, season, team, home_md):
+        Matchday.objects.filter(pk=home_md.pk).update(
+            darthelfer_id=self.EVENT, darthelfer_data={"state": "neu", "manual": True}
+        )
+        home_md.refresh_from_db()
+        self._post(admin_client, home_md, team, season, "")
+        home_md.refresh_from_db()
+        assert home_md.darthelfer_id == "" and home_md.darthelfer_data == {}
+
+    def test_other_addresses_are_refused(self, admin_client, season, team, home_md):
+        response = self._post(admin_client, home_md, team, season, "https://example.com/x")
+        assert response.status_code in (200, 302, 422)
+        home_md.refresh_from_db()
+        assert home_md.darthelfer_id == ""

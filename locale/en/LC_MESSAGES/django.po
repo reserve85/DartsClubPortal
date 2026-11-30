@@ -3909,3 +3909,12 @@ msgstr ""
 
 msgid "MP"
 msgstr ""
+
+msgid "Darthelfer link"
+msgstr ""
+
+msgid "Filled in by itself. Paste the address of the matchday on Darthelfer to link it by hand (e.g. when the date there is not up to date). Empty: linked automatically."
+msgstr ""
+
+msgid "Please paste the address of a matchday on darthelfer.de."
+msgstr ""

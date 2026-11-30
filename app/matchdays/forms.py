@@ -147,9 +147,27 @@ class MatchdayForm(forms.ModelForm):
 
     NULIGA_FIELDS: ClassVar[tuple] = ("date", "start_time", "venue", "opponent", "location")
 
+    darthelfer_url = forms.CharField(
+        required=False,
+        max_length=300,
+        label=_("Darthelfer link"),
+        help_text=_(
+            "Filled in by itself. Paste the address of the matchday on Darthelfer to "
+            "link it by hand (e.g. when the date there is not up to date). Empty: "
+            "linked automatically."
+        ),
+        widget=forms.TextInput(
+            attrs={"placeholder": "https://www.darthelfer.de/public/tournament/…"}
+        ),
+    )
+
     def __init__(self, *args, user=None, season=None, **kwargs):
         super().__init__(*args, **kwargs)
+        from app.matchdays.darthelfer import PUBLIC_URL
+
         self.team_locked = False
+        if self.instance.darthelfer_id:
+            self.initial["darthelfer_url"] = PUBLIC_URL.format(id=self.instance.darthelfer_id)
         if not self.instance.nuliga_uid:
             # Only matchdays imported from nuLiga can be taken out of the import.
             del self.fields["nuliga_manual"]
@@ -220,6 +238,19 @@ class MatchdayForm(forms.ModelForm):
                 cleaned["season"] = Season.objects.order_by("-name").first()
         return cleaned
 
+    def clean_darthelfer_url(self):
+        from app.matchdays.darthelfer import id_from_url
+
+        url = (self.cleaned_data.get("darthelfer_url") or "").strip()
+        if not url:
+            return ""
+        event_id = id_from_url(url)
+        if event_id is None:
+            raise forms.ValidationError(
+                _("Please paste the address of a matchday on darthelfer.de.")
+            )
+        return event_id
+
     def save(self, commit=True):
         instance = super().save(commit=False)
         if instance.team_id is None and self.team_locked and self.fields["team"].initial:
@@ -229,4 +260,8 @@ class MatchdayForm(forms.ModelForm):
             # Participants are NEVER written here — they belong exclusively to
             # the "Add players" editor on the matchday detail page.
             instance.save()
+            if "darthelfer_url" in self.changed_data:
+                from app.matchdays.darthelfer import set_by_hand
+
+                set_by_hand(instance, self.cleaned_data.get("darthelfer_url") or "")
         return instance
