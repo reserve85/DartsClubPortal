@@ -3873,3 +3873,39 @@ msgstr ""
 
 msgid "e.g. Bullseye"
 msgstr ""
+
+msgid "League table"
+msgstr ""
+
+msgid "All tables"
+msgstr ""
+
+msgid "Promotion place"
+msgstr ""
+
+msgid "Relegation place"
+msgstr ""
+
+msgid "No table yet - it is read from nuLiga with the daily import."
+msgstr ""
+
+msgid "of %(n)s · %(points)s points"
+msgstr ""
+
+msgid "points"
+msgstr ""
+
+msgid "D"
+msgstr ""
+
+msgid "Pts"
+msgstr ""
+
+msgid "us"
+msgstr ""
+
+msgid "As of %(when)s"
+msgstr ""
+
+msgid "MP"
+msgstr ""

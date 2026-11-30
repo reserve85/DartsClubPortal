@@ -34,6 +34,8 @@ export interface MatchdayRowData {
   isPast: boolean;
   url: string | null;
   darthelfer?: DarthelferInfo | null;
+  /** Result entered in nuLiga, our side first ("13:3"). */
+  result?: string | null;
 }
 
 /** Reload the given props every minute while a matchday of today is (or is about to be) played. */
@@ -87,7 +89,11 @@ export function MatchdayRow({ row, own }: { row: MatchdayRowData; own: boolean }
               {t("Live")}{dh.score ? ` ${dh.score}` : ""}
             </Badge>
           )}
-          {dh?.finished && dh.score && <Badge color={scoreColor(dh.score)} variant="filled">{dh.score}</Badge>}
+          {dh?.finished && dh.score ? (
+            <Badge color={scoreColor(dh.score)} variant="filled">{dh.score}</Badge>
+          ) : row.result && !dh?.live ? (
+            <Badge color={scoreColor(row.result)} variant="filled">{row.result}</Badge>
+          ) : null}
           {row.isToday && !dh?.live && <Badge color="teal" variant="filled">{t("Today")}</Badge>}
           <Badge variant="light" color="brand">{row.venue}</Badge>
           {row.time && <Badge variant="light" color="gray">{row.time}</Badge>}

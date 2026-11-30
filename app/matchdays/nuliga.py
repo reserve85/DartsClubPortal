@@ -276,6 +276,11 @@ def sync_link(link: NuligaLink, *, notify: bool = True, actor=None) -> SyncResul
             notify_system_admins(link)
         raise error from exc
     link.save(update_fields=["last_sync_at", "last_error", "feed_url", "nuliga_name", "failures"])
+    if not link.last_error:
+        # The league table of the group, with the results (never fails the import).
+        from app.matchdays.nuliga_table import refresh_table
+
+        refresh_table(link)
     if notify and result.anything:
         notify_captains(link, result)
     return result

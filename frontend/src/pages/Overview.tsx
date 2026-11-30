@@ -17,10 +17,52 @@ interface Props {
   penalty: { me: boolean | null; season?: string; total?: number; paid?: number; balance?: number } | null;
   nextMatchdays: MatchdayRowData[];
   live: LiveNow[];
+  standings: Standing[];
   ownTeams: number[];
   calendars: CalendarLink[];
   today: string;
 }
+interface Standing {
+  teamId: number;
+  team: string;
+  league: string;
+  rank: string;
+  points: string;
+  of: number;
+  mark: string;
+}
+
+/** Place and points of every team in its league (nuLiga). */
+function Standings({ rows }: { rows: Standing[] }) {
+  const t = useT();
+  return (
+    <Paper withBorder p="md">
+      <Group justify="space-between" mb="sm" gap="xs">
+        <Text fw={800}>🏆 {t("League table")}</Text>
+        <Button size="xs" component={Link} href="/table/">{t("All tables")}</Button>
+      </Group>
+      <Stack gap="xs">
+        {rows.map((r) => (
+          <UnstyledButton key={r.teamId} component={Link} href="/table/" className="standing-row">
+            <Box className={`standing-rank${r.mark === "up" ? " is-up" : r.mark === "down" ? " is-down" : ""}`}>
+              <Text fw={900} fz={22} lh={1} className="num">{r.rank}.</Text>
+              <Text size="xs" c="dimmed" lh={1.2}>{t("of %(n)s", { n: r.of })}</Text>
+            </Box>
+            <Box style={{ minWidth: 0, flex: 1 }}>
+              <Text fw={700} truncate>{r.team}</Text>
+              <Text size="xs" c="dimmed" truncate>{r.league}</Text>
+            </Box>
+            <Box ta="right" style={{ flexShrink: 0 }}>
+              <Text fw={800} className="num">{r.points}</Text>
+              <Text size="xs" c="dimmed">{t("points")}</Text>
+            </Box>
+          </UnstyledButton>
+        ))}
+      </Stack>
+    </Paper>
+  );
+}
+
 interface LiveNow {
   id: number;
   team: string;
@@ -96,7 +138,7 @@ function NextMatchdays({ rows, ownTeams, calendars }: { rows: MatchdayRowData[];
   );
 }
 
-export default function Overview({ elo, penalty, nextMatchdays, live, ownTeams, calendars, today }: Props) {
+export default function Overview({ elo, penalty, nextMatchdays, live, standings, ownTeams, calendars, today }: Props) {
   useLiveReload(nextMatchdays, ["nextMatchdays", "live"]);
   const t = useT();
   const f = useFormat();
@@ -172,6 +214,7 @@ export default function Overview({ elo, penalty, nextMatchdays, live, ownTeams, 
           </Paper>
         )}
         {nextMatchdays.length > 0 && <NextMatchdays rows={nextMatchdays} ownTeams={ownTeams ?? []} calendars={calendars} />}
+        {standings?.length > 0 && <Standings rows={standings} />}
         {!elo && !penalty && <EmptyState>{t("No module is available for your account. Please contact an administrator.")}</EmptyState>}
       </SimpleGrid>
     </>

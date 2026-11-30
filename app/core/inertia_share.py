@@ -76,6 +76,7 @@ def navigation(user) -> list[dict]:
         items = [
             _item(_("Schedule"), "schedule", "calendar-event"),
             _item(_("Live ticker"), "live_ticker", "broadcast"),
+            _item(_("League table"), "league_table", "list-numbers"),
             _item(_("Financial overview"), "dashboard:financial_overview", "coins"),
         ]
         if manages:
@@ -103,7 +104,11 @@ def navigation(user) -> list[dict]:
                     "key": "league",
                     "label": str(_("League play")),
                     "icon": "calendar-event",
-                    "items": [schedule, _item(_("Live ticker"), "live_ticker", "broadcast")],
+                    "items": [
+                        schedule,
+                        _item(_("Live ticker"), "live_ticker", "broadcast"),
+                        _item(_("League table"), "league_table", "list-numbers"),
+                    ],
                 }
             )
     if scopes:

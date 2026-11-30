@@ -199,6 +199,9 @@ class NuligaLink(models.Model):
     failures = models.PositiveSmallIntegerField(default=0, editable=False)
     # Matches whose matchday was deleted on purpose: never imported again.
     ignored_uids = models.JSONField(default=list, blank=True, editable=False)
+    # League table and results of the team's group (app.matchdays.nuliga_table).
+    table = models.JSONField(default=dict, blank=True, editable=False)
+    table_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         constraints: ClassVar[list] = [

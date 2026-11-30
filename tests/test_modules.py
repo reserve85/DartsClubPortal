@@ -84,11 +84,12 @@ class TestModuleAccess:
         nav = inertia_props(player_client.get(reverse("elo:ranking")))["nav"]
         hrefs = [i["href"] for g in nav for i in g["items"]]
         assert reverse("dashboard:financial_overview") not in hrefs
-        # Nothing of penalties - only "League play": schedule and live ticker.
+        # Nothing of penalties - only "League play": schedule, ticker, table.
         assert [g["key"] for g in nav if g["key"] in ("penalty", "league")] == ["league"]
         assert [i["href"] for g in nav if g["key"] == "league" for i in g["items"]] == [
             reverse("schedule"),
             reverse("live_ticker"),
+            reverse("league_table"),
         ]
         assert player_client.get(reverse("live_ticker")).status_code == 200
         fields = inertia_props(player_client.get(reverse("accounts:settings")))["fields"]

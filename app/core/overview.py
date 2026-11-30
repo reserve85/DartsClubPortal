@@ -211,6 +211,12 @@ def _live_now(user) -> list:
     return out
 
 
+def _standings() -> list:
+    from app.matchdays.nuliga_table import standings
+
+    return standings()
+
+
 def build_overview(user, request=None) -> dict:
     mods = user_modules(user)
     return {
@@ -220,5 +226,6 @@ def build_overview(user, request=None) -> dict:
         "nextMatchdays": _next_matchdays(user) if _league_play() else [],
         "ownTeams": _own_teams(user) if _league_play() else [],
         "live": _live_now(user) if _league_play() else [],
+        "standings": _standings() if _league_play() else [],
         "today": timezone.localdate().isoformat(),
     }

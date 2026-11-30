@@ -89,6 +89,11 @@ def _run() -> None:
                 from app.matchdays.darthelfer import tick
 
                 tick()
+                # League tables: on match days hourly after the match.
+                from app.matchdays.nuliga_table import refresh_table, tables_due
+
+                for link in tables_due():
+                    refresh_table(link)
         except Exception:  # pragma: no cover — a dead thread must never be silent
             logger.exception("Outbox flush failed.")
         finally:

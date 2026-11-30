@@ -61,7 +61,8 @@ class ScheduleView(LoginRequiredMixin, View):
         )
         from app.matchdays.calendar import calendar_links
         from app.matchdays.darthelfer import row_info as darthelfer_row
-        from app.matchdays.models import Matchday
+        from app.matchdays.models import Matchday, NuligaLink
+        from app.matchdays.nuliga_table import result_for
         from app.matchdays.services import season_for_request
         from app.matchdays.views import _nuliga_info
         from app.players.models import PlayerTeam
@@ -87,6 +88,7 @@ class ScheduleView(LoginRequiredMixin, View):
             rows = rows.filter(date__gte=today)
         penalty = has_module(user, PENALTY)
         manage = {t.pk: penalty and user_can_manage_team(user, t) for t in teams}
+        nuliga_links = {link.team_id: link for link in NuligaLink.objects.filter(season=season)}
         props = {
             "season": season.name if season else "",
             "showPast": show_past,
@@ -107,6 +109,7 @@ class ScheduleView(LoginRequiredMixin, View):
                     "isToday": m.date == today,
                     "isPast": m.date < today,
                     "darthelfer": darthelfer_row(m),
+                    "result": result_for(m, nuliga_links.get(m.team_id)),
                     "url": reverse("matchdays:matchday_detail", args=[m.pk])
                     if manage.get(m.team_id)
                     else None,
@@ -120,6 +123,39 @@ class ScheduleView(LoginRequiredMixin, View):
             "nuliga": _nuliga_info(user, season) if penalty else None,
         }
         return inertia_render(request, "Schedule", props=props)
+
+
+class LeagueTableView(LoginRequiredMixin, View):
+    """The league table of every team of the season (from nuLiga)."""
+
+    def get(self, request):
+        from app.matchdays.models import NuligaLink
+        from app.matchdays.services import season_for_request
+
+        season = season_for_request(request)
+        links = (
+            NuligaLink.objects.filter(season=season).select_related("team").order_by("team__name")
+            if season is not None
+            else []
+        )
+        own = {request.user.team_id} if request.user.team_id else set()
+        tables = [
+            {
+                "teamId": link.team_id,
+                "team": link.team.name,
+                "own": link.team_id in own,
+                "league": (link.table or {}).get("league", ""),
+                "url": (link.table or {}).get("url", ""),
+                "rows": (link.table or {}).get("rows", []),
+                "updated": timezone.localtime(link.table_at).isoformat() if link.table_at else None,
+            }
+            for link in links
+        ]
+        return inertia_render(
+            request,
+            "LeagueTable",
+            props={"season": season.name if season else "", "tables": tables},
+        )
 
 
 class LiveTickerView(LoginRequiredMixin, View):

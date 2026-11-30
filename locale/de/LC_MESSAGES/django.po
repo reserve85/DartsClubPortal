@@ -5299,3 +5299,39 @@ msgstr "Nur nötig, wenn die Mannschaft dort anders heißt. Leer: Es gilt der Na
 
 msgid "e.g. Bullseye"
 msgstr "z. B. Bullseye"
+
+msgid "League table"
+msgstr "Tabelle"
+
+msgid "All tables"
+msgstr "Alle Tabellen"
+
+msgid "Promotion place"
+msgstr "Aufstiegsplatz"
+
+msgid "Relegation place"
+msgstr "Abstiegsplatz"
+
+msgid "No table yet - it is read from nuLiga with the daily import."
+msgstr "Noch keine Tabelle - sie wird mit dem täglichen nuLiga-Abgleich gelesen."
+
+msgid "of %(n)s · %(points)s points"
+msgstr "von %(n)s · %(points)s Punkte"
+
+msgid "points"
+msgstr "Punkte"
+
+msgid "D"
+msgstr "U"
+
+msgid "Pts"
+msgstr "Pkt"
+
+msgid "us"
+msgstr "wir"
+
+msgid "As of %(when)s"
+msgstr "Stand %(when)s"
+
+msgid "MP"
+msgstr "Sp"
