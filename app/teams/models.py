@@ -9,6 +9,17 @@ from django.utils.translation import gettext_lazy as _
 
 class Team(models.Model):
     name = models.CharField(max_length=120, unique=True, verbose_name=_("name"))
+    # How the league calls the team, when it differs (nuLiga / Darthelfer).
+    league_name = models.CharField(
+        max_length=120,
+        blank=True,
+        db_default="",
+        verbose_name=_("Name in nuLiga / Darthelfer"),
+        help_text=_(
+            "Only needed when the team is called differently there. Empty: the team "
+            "name above (and the name nuLiga shows) is used."
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("created at"))
 
     def deletable(self) -> bool:

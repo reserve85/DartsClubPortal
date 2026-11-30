@@ -5230,3 +5230,72 @@ msgstr "%(n)s Std."
 #, python-format
 msgid "%(n)s min"
 msgstr "%(n)s Min."
+
+msgid "Live"
+msgstr "Live"
+
+msgid "%(played)s of %(total)s games played"
+msgstr "%(played)s von %(total)s Spielen gespielt"
+
+msgid "Live ticker"
+msgstr "Live-Ticker"
+
+msgid "%(n)s live"
+msgstr "%(n)s live"
+
+msgid "Every matchday of the club today. The page updates itself every %(n)s seconds."
+msgstr "Alle Spieltage des Vereins von heute. Die Seite aktualisiert sich alle %(n)s Sekunden."
+
+msgid "No team plays today."
+msgstr "Heute spielt keine Mannschaft."
+
+msgid "Final score"
+msgstr "Endstand"
+
+msgid "from %(time)s"
+msgstr "ab %(time)s"
+
+msgid "not started"
+msgstr "noch nicht begonnen"
+
+msgid "On the boards now"
+msgstr "Gerade an den Boards"
+
+msgid "Games"
+msgstr "Spiele"
+
+msgid "Open in Darthelfer"
+msgstr "In Darthelfer öffnen"
+
+msgid "Not linked with Darthelfer."
+msgstr "Nicht mit Darthelfer verknüpft."
+
+msgid "Live now"
+msgstr "Jetzt live"
+
+msgid "Board"
+msgstr "Board"
+
+msgid "Rest"
+msgstr "Rest"
+
+msgid "Throwing"
+msgstr "am Wurf"
+
+msgid "Last throw"
+msgstr "Letzter Wurf"
+
+msgid "vs."
+msgstr "gegen"
+
+msgid "at"
+msgstr "bei"
+
+msgid "Name in nuLiga / Darthelfer"
+msgstr "Name bei nuLiga / Darthelfer"
+
+msgid "Only needed when the team is called differently there. Empty: the team name above (and the name nuLiga shows) is used."
+msgstr "Nur nötig, wenn die Mannschaft dort anders heißt. Leer: Es gilt der Name oben (und der Name, den nuLiga zeigt)."
+
+msgid "e.g. Bullseye"
+msgstr "z. B. Bullseye"

@@ -216,6 +216,9 @@ class NuligaSyncView(LoginRequiredMixin, View):
                 continue
             reports.append(report(link, result))
         remember_report(request, reports)
+        from app.matchdays.darthelfer import link_now
+
+        link_now()
         return redirect("schedule")
 
 

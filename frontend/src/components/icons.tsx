@@ -1,6 +1,7 @@
 import {
   IconAdjustments,
   IconBook,
+  IconBroadcast,
   IconCalendar,
   IconCalendarCog,
   IconCalendarEvent,
@@ -29,6 +30,7 @@ import {
 export const ICONS: Record<string, Icon> = {
   adjustments: IconAdjustments,
   book: IconBook,
+  broadcast: IconBroadcast,
   calendar: IconCalendar,
   "calendar-cog": IconCalendarCog,
   "calendar-event": IconCalendarEvent,

@@ -60,6 +60,7 @@ class ScheduleView(LoginRequiredMixin, View):
             user_is_penalty_admin,
         )
         from app.matchdays.calendar import calendar_links
+        from app.matchdays.darthelfer import row_info as darthelfer_row
         from app.matchdays.models import Matchday
         from app.matchdays.services import season_for_request
         from app.matchdays.views import _nuliga_info
@@ -105,6 +106,7 @@ class ScheduleView(LoginRequiredMixin, View):
                     "manual": bool(m.nuliga_uid) and m.nuliga_manual,
                     "isToday": m.date == today,
                     "isPast": m.date < today,
+                    "darthelfer": darthelfer_row(m),
                     "url": reverse("matchdays:matchday_detail", args=[m.pk])
                     if manage.get(m.team_id)
                     else None,
@@ -118,6 +120,85 @@ class ScheduleView(LoginRequiredMixin, View):
             "nuliga": _nuliga_info(user, season) if penalty else None,
         }
         return inertia_render(request, "Schedule", props=props)
+
+
+class LiveTickerView(LoginRequiredMixin, View):
+    """Live ticker of the whole club: every matchday of today with score,
+    the games on the boards and the finished games (from Darthelfer)."""
+
+    def get(self, request):
+        from datetime import timedelta
+
+        from app.matchdays import darthelfer
+        from app.matchdays.models import Matchday, Season
+        from app.players.models import PlayerTeam
+
+        today = timezone.localdate()
+        season = Season.default() or Season.objects.order_by("-name").first()
+        rows = list(
+            Matchday.objects.filter(date=today, nuliga_removed=False)
+            .select_related("team")
+            .order_by("start_time", "team__name")
+        )
+        if darthelfer.enabled():
+            now = timezone.now()
+            for m in rows:
+                state = (m.darthelfer_data or {}).get("state")
+                start = darthelfer._start(m)
+                if (
+                    m.darthelfer_id
+                    and state != darthelfer.CLOSED
+                    and (state == darthelfer.LIVE or start - timedelta(minutes=30) <= now)
+                ):
+                    darthelfer.refresh_if_stale(m, seconds=10)
+        user = request.user
+        own = {user.team_id} if user.team_id else set()
+        player = getattr(user, "player_link", None)
+        if player is not None and season is not None:
+            own |= set(
+                PlayerTeam.objects.filter(player=player, season=season).values_list(
+                    "team_id", flat=True
+                )
+            )
+
+        def item(m):
+            data = m.darthelfer_data or {}
+            info = darthelfer.row_info(m)
+            return {
+                "id": m.pk,
+                "teamId": m.team_id,
+                "team": m.team.name,
+                "opponent": m.opponent,
+                "home": m.venue == "home",
+                "venue": m.get_venue_display(),
+                "time": m.start_time.strftime("%H:%M") if m.start_time else "",
+                "location": m.location,
+                "own": m.team_id in own,
+                "darthelfer": info,
+                "games": [
+                    {k: v for k, v in g.items() if k != "ids"} for g in data.get("games") or []
+                ],
+                "running": data.get("running") or [],
+                "homeIsOwn": data.get("homeIsOwn", m.venue == "home"),
+                "checked": data.get("checked"),
+            }
+
+        order = {"live": 0, "soon": 1, "done": 2}
+
+        def phase(entry):
+            info = entry["darthelfer"] or {}
+            return "live" if info.get("live") else "done" if info.get("finished") else "soon"
+
+        items = sorted((item(m) for m in rows), key=lambda e: order[phase(e)])
+        return inertia_render(
+            request,
+            "LiveTicker",
+            props={
+                "matchdays": items,
+                "linked": darthelfer.enabled(),
+                "now": timezone.localtime().isoformat(),
+            },
+        )
 
 
 class OverviewView(LoginRequiredMixin, View):

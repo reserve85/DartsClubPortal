@@ -50,9 +50,10 @@ class CashierForm(forms.Form):
 class TeamForm(forms.ModelForm):
     class Meta:
         model = Team
-        fields: ClassVar[list] = ["name"]
+        fields: ClassVar[list] = ["name", "league_name"]
         widgets: ClassVar[dict] = {
             "name": forms.TextInput(attrs={"placeholder": _("e.g. Bullseye 1")}),
+            "league_name": forms.TextInput(attrs={"placeholder": _("e.g. Bullseye")}),
         }
 
     def __init__(self, *args, include_season: bool = False, **kwargs):

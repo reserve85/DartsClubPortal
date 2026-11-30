@@ -123,6 +123,11 @@ class Matchday(models.Model):
         verbose_name=_("removed in nuLiga"),
         help_text=_("No longer in the nuLiga schedule - check and delete it if it is cancelled."),
     )
+    # Darthelfer (live scoring): the matching event, found by team names and date.
+    darthelfer_id = models.CharField(max_length=64, blank=True, db_index=True, editable=False)
+    # Last state there: {"state": "neu|gestartet|abgeschlossen", "own": 5,
+    # "opponent": 3, "played": 8, "total": 16, "checked": "<iso>"}.
+    darthelfer_data = models.JSONField(default=dict, blank=True, editable=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

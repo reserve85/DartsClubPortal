@@ -96,7 +96,11 @@ urlpatterns += i18n_patterns(
     path("overview/", core_views.OverviewView.as_view(), name="overview"),
     # Schedule of every team, read-only, for every account (club account too).
     *(
-        [path("schedule/", core_views.ScheduleView.as_view(), name="schedule")]
+        [
+            path("schedule/", core_views.ScheduleView.as_view(), name="schedule"),
+            # Every matchday of the club played today, live from Darthelfer.
+            path("live/", core_views.LiveTickerView.as_view(), name="live_ticker"),
+        ]
         if PENALTY in _MODULES
         else []
     ),

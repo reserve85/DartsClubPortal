@@ -3804,3 +3804,72 @@ msgstr ""
 
 msgid "Back up and restore the data, export lists."
 msgstr ""
+
+msgid "Live"
+msgstr ""
+
+msgid "%(played)s of %(total)s games played"
+msgstr ""
+
+msgid "Live ticker"
+msgstr ""
+
+msgid "%(n)s live"
+msgstr ""
+
+msgid "Every matchday of the club today. The page updates itself every %(n)s seconds."
+msgstr ""
+
+msgid "No team plays today."
+msgstr ""
+
+msgid "Final score"
+msgstr ""
+
+msgid "from %(time)s"
+msgstr ""
+
+msgid "not started"
+msgstr ""
+
+msgid "On the boards now"
+msgstr ""
+
+msgid "Games"
+msgstr ""
+
+msgid "Open in Darthelfer"
+msgstr ""
+
+msgid "Not linked with Darthelfer."
+msgstr ""
+
+msgid "Live now"
+msgstr ""
+
+msgid "Board"
+msgstr ""
+
+msgid "Rest"
+msgstr ""
+
+msgid "Throwing"
+msgstr ""
+
+msgid "Last throw"
+msgstr ""
+
+msgid "vs."
+msgstr ""
+
+msgid "at"
+msgstr ""
+
+msgid "Name in nuLiga / Darthelfer"
+msgstr ""
+
+msgid "Only needed when the team is called differently there. Empty: the team name above (and the name nuLiga shows) is used."
+msgstr ""
+
+msgid "e.g. Bullseye"
+msgstr ""

@@ -4,7 +4,7 @@ import { IconCalendarEvent, IconPlus } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { useState } from "react";
 import { CalendarSubscribe, type CalendarLink } from "../components/CalendarSubscribe";
-import { MatchdayRow, NuligaBar, type MatchdayRowData, type NuligaInfo } from "../components/Matchdays";
+import { MatchdayRow, NuligaBar, useLiveReload, type MatchdayRowData, type NuligaInfo } from "../components/Matchdays";
 import { EmptyState, PageHeader } from "../components/ui";
 import { useT, useTn } from "../i18n";
 
@@ -25,6 +25,7 @@ export default function Schedule({ season, showPast, teamId, teams, rows, calend
   const t = useT();
   const tn = useTn();
   const [team, setTeam] = useState<string>(teamId ? String(teamId) : "");
+  useLiveReload(rows, ["rows"]);
   const own = new Set(teams.filter((x) => x.own).map((x) => x.id));
   const shown = rows.filter((r) => !team || String(r.teamId) === team);
   // One block per month.

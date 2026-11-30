@@ -78,7 +78,7 @@ before it changes anything, and the account is signed out everywhere.
    If nuLiga cannot be reached, the import tries again every hour (the
    matchday page shows it); after 24 failures in a row the system account
    gets a message, and the import goes back to once a day.
-4. *Matchdays → Sync with nuLiga now* imports at once (admins: every team,
+4. *Schedule → Sync with nuLiga now* imports at once (admins: every team,
    captains: their team). The link belongs to the season: paste the new
    team page when the next season starts.
 5. **Different agreement with the opponent** (another time, a day earlier):
@@ -90,8 +90,32 @@ before it changes anything, and the account is signed out everywhere.
    a team - or of every team - in the phone's calendar, kept up to date by
    the portal (hand-made changes and cancellations included).
 
-The overview shows the **next matchdays** of every team - the next two
-weeks, at least the next one - with the own teams first.
+The overview shows the **next matchdays** by date: every matchday of the
+next two weeks, and always the next one of every team (even when it is
+further away). Today is marked green, the own teams blue.
+
+## Darthelfer: score and live ticker
+
+The matchdays are linked to their event on Darthelfer (darthelfer.de, the
+live scoring of the league) by themselves - home and away, coming and
+already played ones. Only clear matches are linked: the same day, the team's
+name on the right side and the same opponent. Nothing has to be set up.
+
+- **Name of the team:** the portal compares the team name, the name nuLiga
+  shows and - if set - *Teams → Edit → Name in nuLiga / Darthelfer*. Fill
+  that in only when the team is called differently there.
+- **Schedule and overview:** every linked matchday has a *Darthelfer* link;
+  played ones show the final score (green won, red lost).
+- **Live ticker** (menu *Penalty & league play → Live ticker*): every
+  matchday of the club today - with several teams at once a quick overview
+  on top - the score, the games on the boards (who is throwing, legs, rest)
+  and every finished game. It updates itself every 10 seconds while a
+  matchday is running. While one runs, *My overview* shows a "Live now"
+  banner that leads to it.
+- Darthelfer has no official interface; the portal reads its public pages
+  sparingly (once a day for the links, every few minutes - or every 10
+  seconds while somebody watches the ticker - for running matchdays).
+  `DARTHELFER_SYNC=False` switches it off.
 
 ## Everyday tasks
 

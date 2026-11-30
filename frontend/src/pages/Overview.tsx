@@ -1,9 +1,9 @@
 import { Head, Link, usePage } from "@inertiajs/react";
 import { Badge, Box, Button, Group, Paper, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
-import { IconCoins, IconPlus, IconTrophy } from "@tabler/icons-react";
+import { IconBroadcast, IconChevronRight, IconCoins, IconPlus, IconTrophy } from "@tabler/icons-react";
 import { BalanceTiles } from "../components/BalanceTiles";
 import { CalendarSubscribe, type CalendarLink } from "../components/CalendarSubscribe";
-import { MatchdayRow, type MatchdayRowData } from "../components/Matchdays";
+import { MatchdayRow, useLiveReload, type MatchdayRowData } from "../components/Matchdays";
 import { PlayerAvatar } from "../components/PlayerAvatar";
 import { Delta, EmptyState, PageHeader, StatGrid, StatTile } from "../components/ui";
 import { useFormat, useT } from "../i18n";
@@ -16,10 +16,63 @@ interface Props {
   } | null;
   penalty: { me: boolean | null; season?: string; total?: number; paid?: number; balance?: number } | null;
   nextMatchdays: MatchdayRowData[];
+  live: LiveNow[];
   ownTeams: number[];
   calendars: CalendarLink[];
   today: string;
 }
+interface LiveNow {
+  id: number;
+  team: string;
+  opponent: string;
+  own: boolean;
+  score: string | null;
+  played: number | null;
+  total: number | null;
+}
+
+/** "Live now": a matchday of the club has started - straight to the live ticker. */
+function LiveBanner({ live }: { live: LiveNow[] }) {
+  const t = useT();
+  return (
+    <Paper
+      component={Link}
+      href="/live/"
+      withBorder
+      radius="lg"
+      p="md"
+      mb="md"
+      className="live-banner"
+      style={{ display: "block", textDecoration: "none", color: "inherit" }}
+    >
+      <Group justify="space-between" wrap="nowrap" gap="md">
+        <Group gap="md" wrap="nowrap" style={{ minWidth: 0 }}>
+          <Box className="live-dot" />
+          <Box style={{ minWidth: 0 }}>
+            <Group gap={8}>
+              <Text fw={900} tt="uppercase" c="red" size="sm" style={{ letterSpacing: ".08em" }}>{t("Live now")}</Text>
+              <IconBroadcast size={16} color="var(--mantine-color-red-6)" />
+            </Group>
+            <Stack gap={2} mt={4}>
+              {live.map((m) => (
+                <Group key={m.id} gap={8} wrap="nowrap">
+                  <Text fw={700} truncate>{m.team} – {m.opponent}</Text>
+                  {m.score && <Badge color="red" variant="filled" size="lg" className="num">{m.score}</Badge>}
+                  {m.total ? <Text size="xs" c="dimmed" visibleFrom="xs">{m.played}/{m.total}</Text> : null}
+                </Group>
+              ))}
+            </Stack>
+          </Box>
+        </Group>
+        <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
+          <Text fw={700} c="red" size="sm" visibleFrom="sm">{t("Live ticker")}</Text>
+          <IconChevronRight size={20} color="var(--mantine-color-red-6)" />
+        </Group>
+      </Group>
+    </Paper>
+  );
+}
+
 const row = { display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid var(--mantine-color-default-border)" } as const;
 
 /** The coming matchdays of every team by date (next two weeks, at least three). */
@@ -43,7 +96,8 @@ function NextMatchdays({ rows, ownTeams, calendars }: { rows: MatchdayRowData[];
   );
 }
 
-export default function Overview({ elo, penalty, nextMatchdays, ownTeams, calendars, today }: Props) {
+export default function Overview({ elo, penalty, nextMatchdays, live, ownTeams, calendars, today }: Props) {
+  useLiveReload(nextMatchdays, ["nextMatchdays", "live"]);
   const t = useT();
   const f = useFormat();
   const { auth } = usePage<SharedProps>().props;
@@ -52,6 +106,7 @@ export default function Overview({ elo, penalty, nextMatchdays, ownTeams, calend
     <>
       <Head title={t("My overview")} />
       <PageHeader left={<PlayerAvatar name={user.name} src={user.avatar} size={56} />} title={t("Hello %(name)s", { name: user.name })} subtitle={f.date(today)} />
+      {live?.length > 0 && <LiveBanner live={live} />}
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
         {elo && (
           <Paper withBorder p="md">

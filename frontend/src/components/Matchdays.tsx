@@ -1,9 +1,21 @@
 import { Link, router } from "@inertiajs/react";
 import { Badge, Box, Button, Group, Paper, Text, UnstyledButton } from "@mantine/core";
-import { IconAlertTriangle, IconChevronRight, IconRefresh } from "@tabler/icons-react";
+import { IconAlertTriangle, IconChevronRight, IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import dayjs from "dayjs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "../i18n";
+
+/** The matchday's Darthelfer event (live scoring), score from our side. */
+export interface DarthelferInfo {
+  url: string;
+  /** The club's live ticker page. */
+  ticker: string;
+  live: boolean;
+  finished: boolean;
+  score: string | null;
+  played?: number;
+  total?: number;
+}
 
 /** One matchday as the schedule, the overview and the matchday list show it. */
 export interface MatchdayRowData {
@@ -21,54 +33,109 @@ export interface MatchdayRowData {
   isToday: boolean;
   isPast: boolean;
   url: string | null;
+  darthelfer?: DarthelferInfo | null;
+}
+
+/** Reload the given props every minute while a matchday of today is (or is about to be) played. */
+export function useLiveReload(rows: MatchdayRowData[], only: string[]) {
+  const live = rows.some((r) => r.darthelfer?.live || (r.isToday && r.darthelfer && !r.darthelfer.finished));
+  useEffect(() => {
+    if (!live) return;
+    const timer = window.setInterval(() => router.reload({ only }), 60_000);
+    return () => window.clearInterval(timer);
+  }, [live, only.join(",")]);
+}
+
+function scoreColor(score: string) {
+  const [own, opponent] = score.split(":").map(Number);
+  return own > opponent ? "teal" : own < opponent ? "red" : "gray";
 }
 
 /** Date block, "Team – opponent", home/away, time, venue; own team and today stand out. */
 export function MatchdayRow({ row, own }: { row: MatchdayRowData; own: boolean }) {
   const t = useT();
-  const highlight = row.isToday
-    ? { background: "var(--mantine-color-teal-light)", boxShadow: "inset 3px 0 0 var(--mantine-color-teal-6)" }
-    : own
-      ? { background: "var(--mantine-color-brand-light)", boxShadow: "inset 3px 0 0 var(--mantine-color-brand-6)" }
-      : undefined;
-  const body = (
-    <Paper withBorder p="sm" radius="md" style={{ ...highlight, opacity: row.isPast ? 0.7 : 1 }}>
-      <Group wrap="nowrap" gap="md">
-        {/* Weekday on top, "27.11." below - readable at a glance. */}
-        <Box
-          ta="center"
-          w={64}
-          py={4}
-          style={{
-            flexShrink: 0,
-            borderRadius: "var(--mantine-radius-sm)",
-            background: row.isToday ? "var(--mantine-color-teal-6)" : "var(--mantine-color-default-hover)",
-            color: row.isToday ? "white" : undefined,
-          }}
-        >
-          <Text size="xs" fw={700} tt="uppercase" lh={1.2} c={row.isToday ? "white" : "dimmed"}>{dayjs(row.date).format("dd")}</Text>
-          <Text fw={800} fz={17} lh={1.2} className="num">{dayjs(row.date).format("DD.MM.")}</Text>
-        </Box>
-        <Box style={{ minWidth: 0, flex: 1 }}>
-          <Text fw={700} truncate td={row.removed ? "line-through" : undefined}>{row.team} – {row.opponent}</Text>
-          <Group gap={6} mt={4}>
-            {row.isToday && <Badge color="teal" variant="filled">{t("Today")}</Badge>}
-            <Badge variant="light" color="brand">{row.venue}</Badge>
-            {row.time && <Badge variant="light" color="gray">{row.time}</Badge>}
-            {own && <Badge variant="light" color="brand">{t("my team")}</Badge>}
-            {row.manual && <Badge color="yellow" variant="light">{t("managed by hand")}</Badge>}
-            {row.removed && <Badge color="red" variant="light">{t("removed in nuLiga")}</Badge>}
-          </Group>
-          {row.location && <Text size="xs" c="dimmed" truncate mt={4}>{row.location}</Text>}
-        </Box>
-        {row.url && <IconChevronRight size={18} style={{ opacity: 0.5, flexShrink: 0 }} />}
-      </Group>
-    </Paper>
+  const dh = row.darthelfer;
+  const highlight = dh?.live
+    ? { background: "var(--mantine-color-red-light)", boxShadow: "inset 3px 0 0 var(--mantine-color-red-6)" }
+    : row.isToday
+      ? { background: "var(--mantine-color-teal-light)", boxShadow: "inset 3px 0 0 var(--mantine-color-teal-6)" }
+      : own
+        ? { background: "var(--mantine-color-brand-light)", boxShadow: "inset 3px 0 0 var(--mantine-color-brand-6)" }
+        : undefined;
+  const main = (
+    <Group wrap="nowrap" gap="md">
+      {/* Weekday on top, "27.11." below - readable at a glance. */}
+      <Box
+        ta="center"
+        w={64}
+        py={4}
+        style={{
+          flexShrink: 0,
+          borderRadius: "var(--mantine-radius-sm)",
+          background: row.isToday ? "var(--mantine-color-teal-6)" : "var(--mantine-color-default-hover)",
+          color: row.isToday ? "white" : undefined,
+        }}
+      >
+        <Text size="xs" fw={700} tt="uppercase" lh={1.2} c={row.isToday ? "white" : "dimmed"}>{dayjs(row.date).format("dd")}</Text>
+        <Text fw={800} fz={17} lh={1.2} className="num">{dayjs(row.date).format("DD.MM.")}</Text>
+      </Box>
+      <Box style={{ minWidth: 0, flex: 1 }}>
+        <Text fw={700} truncate td={row.removed ? "line-through" : undefined}>{row.team} – {row.opponent}</Text>
+        <Group gap={6} mt={4}>
+          {dh?.live && (
+            <Badge color="red" variant="filled" className="live-badge">
+              {t("Live")}{dh.score ? ` ${dh.score}` : ""}
+            </Badge>
+          )}
+          {dh?.finished && dh.score && <Badge color={scoreColor(dh.score)} variant="filled">{dh.score}</Badge>}
+          {row.isToday && !dh?.live && <Badge color="teal" variant="filled">{t("Today")}</Badge>}
+          <Badge variant="light" color="brand">{row.venue}</Badge>
+          {row.time && <Badge variant="light" color="gray">{row.time}</Badge>}
+          {own && <Badge variant="light" color="brand">{t("my team")}</Badge>}
+          {row.manual && <Badge color="yellow" variant="light">{t("managed by hand")}</Badge>}
+          {row.removed && <Badge color="red" variant="light">{t("removed in nuLiga")}</Badge>}
+        </Group>
+        {dh?.live && dh.total ? (
+          <Text size="xs" c="dimmed" mt={4}>{t("%(played)s of %(total)s games played", { played: dh.played ?? 0, total: dh.total })}</Text>
+        ) : null}
+        {row.location && !dh && <Text size="xs" c="dimmed" truncate mt={4}>{row.location}</Text>}
+      </Box>
+      {row.url && <IconChevronRight size={18} style={{ opacity: 0.5, flexShrink: 0 }} />}
+    </Group>
   );
-  return row.url ? (
-    <UnstyledButton component={Link} href={row.url} className="row-link" display="block">{body}</UnstyledButton>
-  ) : (
-    body
+  return (
+    <Paper withBorder p="sm" radius="md" style={{ ...highlight, opacity: row.isPast && !dh?.finished ? 0.7 : 1 }}>
+      {row.url ? (
+        <UnstyledButton component={Link} href={row.url} className="row-link" display="block">{main}</UnstyledButton>
+      ) : (
+        main
+      )}
+      {dh && (
+        /* Outside the row link: venue address, live ticker, Darthelfer. */
+        <Group justify="space-between" wrap="nowrap" gap={6} mt={6} pl={{ base: 0, xs: 80 }}>
+          <Text size="xs" c="dimmed" truncate style={{ minWidth: 0 }}>{row.location}</Text>
+          <Group gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
+          {dh.live && (
+            <Button component={Link} href={dh.ticker} size="compact-xs" color="red">
+              {t("Live ticker")}
+            </Button>
+          )}
+          <Button
+            component="a"
+            href={dh.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            size="compact-xs"
+            variant="light"
+            color="gray"
+            rightSection={<IconExternalLink size={12} />}
+          >
+            Darthelfer
+          </Button>
+          </Group>
+        </Group>
+      )}
+    </Paper>
   );
 }
 

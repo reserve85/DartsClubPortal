@@ -235,16 +235,20 @@ def test_overview_next_matchdays(captain_client, season, team, other_team):
 
 
 @pytest.mark.django_db
-def test_overview_shows_at_least_the_next_three(player_client, season, team):
+def test_overview_always_shows_the_next_matchday_of_every_team(
+    player_client, season, team, other_team
+):
     from datetime import timedelta
 
     today = timezone.localdate()
-    for d in (30, 45, 60, 90):
-        Matchday.objects.create(
-            team=team, season=season, opponent=f"G{d}", date=today + timedelta(days=d)
-        )
+    for team_obj, days in ((team, (5, 30, 45)), (other_team, (21, 60))):
+        for d in days:
+            Matchday.objects.create(
+                team=team_obj, season=season, opponent=f"G{d}", date=today + timedelta(days=d)
+            )
     rows = inertia_props(player_client.get(reverse("overview")))["nextMatchdays"]
-    assert [r["opponent"] for r in rows] == ["G30", "G45", "G60"]
+    # Two weeks (G5) plus the next one of every team, even three weeks away (G21).
+    assert [r["opponent"] for r in rows] == ["G5", "G21"]
     assert rows[0]["url"] is None
 
 

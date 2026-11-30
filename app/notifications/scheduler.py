@@ -85,6 +85,10 @@ def _run() -> None:
                 from app.matchdays.nuliga import sync_due
 
                 sync_due()
+                # Darthelfer: link the matchdays daily, follow running ones.
+                from app.matchdays.darthelfer import tick
+
+                tick()
         except Exception:  # pragma: no cover — a dead thread must never be silent
             logger.exception("Outbox flush failed.")
         finally:

@@ -160,6 +160,10 @@ NULIGA_SYNC = env_bool("NULIGA_SYNC", "True")  # daily import on/off ("sync now"
 NULIGA_SYNC_TIME = env("NULIGA_SYNC_TIME", "06:00")  # daily from this time (HH:MM)
 NULIGA_RETRY_MINUTES = env_int("NULIGA_RETRY_MINUTES", 60)  # after a failure: try again in ...
 NULIGA_MAX_RETRIES = env_int("NULIGA_MAX_RETRIES", 24)  # ... this often, then tell the admin
+# Darthelfer (live scoring, see app.matchdays.darthelfer): link the matchdays
+# daily (with the nuLiga import) and follow running ones every N minutes.
+DARTHELFER_SYNC = env_bool("DARTHELFER_SYNC", "True")
+DARTHELFER_LIVE_MINUTES = env_int("DARTHELFER_LIVE_MINUTES", 2)
 # Calendar subscription: reminders before the start in minutes ("" = none).
 CALENDAR_REMINDERS = env("CALENDAR_REMINDERS", "240,90")
 

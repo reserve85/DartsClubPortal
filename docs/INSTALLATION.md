@@ -124,6 +124,8 @@ Every option is also documented inline in
 | `NULIGA_SYNC_TIME` | `06:00` | the daily import runs from this time |
 | `NULIGA_RETRY_MINUTES` | `60` | after a failed import: next try in N minutes |
 | `NULIGA_MAX_RETRIES` | `24` | failures in a row before the system account is told |
+| `DARTHELFER_SYNC` | `True` | link the matchdays to their Darthelfer event (score, live ticker) |
+| `DARTHELFER_LIVE_MINUTES` | `2` | running matchdays: read the score every N minutes in the background |
 | `CALENDAR_REMINDERS` | `240,90` | reminders in the subscribed calendar, minutes before the start (empty = none) |
 | `INVITE_EXPIRE_DAYS` | `14` | Validity of invitation links |
 

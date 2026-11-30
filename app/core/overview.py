@@ -77,17 +77,16 @@ def _penalty_card(user) -> dict:
 NEXT_DAYS = 14
 
 
-NEXT_MIN = 3
-
-
 def _next_matchdays(user) -> list:
-    """The coming matchdays of every team, by date: all of the next two weeks,
-    at least the next three. Same rows as the schedule."""
+    """The coming matchdays by date: every one of the next two weeks, and
+    always the next one of every team (even when it is further away).
+    Same rows as the schedule."""
     from datetime import timedelta
 
     from app.core.access import has_module
     from app.core.modules import PENALTY
     from app.core.permissions import user_can_manage_team
+    from app.matchdays.darthelfer import row_info as darthelfer_row
     from app.matchdays.models import Matchday, Season
     from app.teams.services import teams_for_season
 
@@ -105,8 +104,14 @@ def _next_matchdays(user) -> list:
         .select_related("team")
         .order_by("date", "start_time", "team__name")
     )
-    soon = [m for m in upcoming if m.date <= today + timedelta(days=NEXT_DAYS)]
-    shown = soon if len(soon) >= NEXT_MIN else upcoming[:NEXT_MIN]
+    first = {}
+    for m in upcoming:
+        first.setdefault(m.team_id, m.pk)
+    shown = [
+        m
+        for m in upcoming
+        if m.date <= today + timedelta(days=NEXT_DAYS) or first[m.team_id] == m.pk
+    ]
     penalty = has_module(user, PENALTY)
     manage = {t.pk: penalty and user_can_manage_team(user, t) for t in teams}
     return [
@@ -124,6 +129,7 @@ def _next_matchdays(user) -> list:
             "manual": bool(m.nuliga_uid) and m.nuliga_manual,
             "isToday": m.date == today,
             "isPast": False,
+            "darthelfer": darthelfer_row(m),
             "url": f"/matchdays/{m.pk}/" if manage.get(m.team_id) else None,
         }
         for m in shown
@@ -175,6 +181,36 @@ def _league_play() -> bool:
     return is_enabled(PENALTY)
 
 
+def _live_now(user) -> list:
+    """Matchdays of the club running right now (Darthelfer): the banner
+    that leads to the live ticker."""
+    from app.matchdays import darthelfer
+    from app.matchdays.models import Matchday
+
+    own = set(_own_teams(user))
+    rows = (
+        Matchday.objects.filter(date=timezone.localdate(), darthelfer_data__state=darthelfer.LIVE)
+        .exclude(darthelfer_id="")
+        .select_related("team")
+        .order_by("start_time", "team__name")
+    )
+    out = []
+    for m in rows:
+        info = darthelfer.row_info(m) or {}
+        out.append(
+            {
+                "id": m.pk,
+                "team": m.team.name,
+                "opponent": m.opponent,
+                "own": m.team_id in own,
+                "score": info.get("score"),
+                "played": info.get("played"),
+                "total": info.get("total"),
+            }
+        )
+    return out
+
+
 def build_overview(user, request=None) -> dict:
     mods = user_modules(user)
     return {
@@ -183,5 +219,6 @@ def build_overview(user, request=None) -> dict:
         "penalty": _penalty_card(user) if mods.get("penalty") else None,
         "nextMatchdays": _next_matchdays(user) if _league_play() else [],
         "ownTeams": _own_teams(user) if _league_play() else [],
+        "live": _live_now(user) if _league_play() else [],
         "today": timezone.localdate().isoformat(),
     }
