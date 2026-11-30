@@ -91,7 +91,7 @@ class DataTransferView(LoginRequiredMixin, View):
             "Admin/DataTransfer",
             props={
                 "can": {"backup": portal, "csv": elo},
-                "urls": {
+                "links": {
                     "database": reverse("data_export_db"),
                     "backup": reverse("data_export_zip"),
                     "restore": reverse("data_restore"),

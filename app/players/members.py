@@ -236,7 +236,8 @@ class MemberListView(LoginRequiredMixin, View):
                     if portal
                     else 0
                 ),
-                "urls": {
+                # Not "urls": that name is the shared menu addresses (overview, logout, ...).
+                "links": {
                     "create": reverse("players:player_create"),
                     "quickAdd": reverse("players:member_quick_add"),
                     "users": reverse("accounts:user_list") if portal else None,

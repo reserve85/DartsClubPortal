@@ -8,7 +8,7 @@ import { useT } from "../../i18n";
 
 interface Props {
   can: { backup: boolean; csv: boolean };
-  urls: { database: string; backup: string; restore: string; csv: { href: string; label: "ranking" | "matches" | "players" }[] };
+  links: { database: string; backup: string; restore: string; csv: { href: string; label: "ranking" | "matches" | "players" }[] };
 }
 
 function Card({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children: ReactNode }) {
@@ -27,7 +27,7 @@ function Card({ icon, title, text, children }: { icon: ReactNode; title: string;
 }
 
 /** One place for the data: backup, restore, CSV exports. */
-export default function DataTransfer({ can, urls }: Props) {
+export default function DataTransfer({ can, links }: Props) {
   const t = useT();
   const csvLabel = { ranking: t("Ranking (CSV)"), matches: t("Matches (CSV)"), players: t("Players (CSV)") };
   return (
@@ -41,7 +41,7 @@ export default function DataTransfer({ can, urls }: Props) {
             title={t("Full backup")}
             text={t("Database, player pictures and club logo in one ZIP file. Keep it somewhere safe - it contains every account and every penalty.")}
           >
-            <Button component="a" href={urls.backup} leftSection={<IconDownload size={16} />}>{t("Download backup (ZIP)")}</Button>
+            <Button component="a" href={links.backup} leftSection={<IconDownload size={16} />}>{t("Download backup (ZIP)")}</Button>
           </Card>
         )}
         {can.backup && (
@@ -50,17 +50,17 @@ export default function DataTransfer({ can, urls }: Props) {
             title={t("Database")}
             text={t("Only the database (.sqlite3), a consistent copy taken while the portal keeps running.")}
           >
-            <Button variant="default" component="a" href={urls.database} leftSection={<IconDownload size={16} />}>{t("Download database")}</Button>
+            <Button variant="default" component="a" href={links.database} leftSection={<IconDownload size={16} />}>{t("Download database")}</Button>
           </Card>
         )}
-        {can.backup && <RestoreCard url={urls.restore} />}
+        {can.backup && <RestoreCard url={links.restore} />}
         {can.csv && (
           <Card
             icon={<IconFileTypeCsv size={24} />}
             title={t("Elo lists (CSV)")}
             text={t("For Excel: ranking of the current month, all matches, all players.")}
           >
-            {urls.csv.map((c) => (
+            {links.csv.map((c) => (
               <Button key={c.href} variant="default" size="sm" component="a" href={c.href} leftSection={<IconDownload size={14} />}>{csvLabel[c.label]}</Button>
             ))}
           </Card>

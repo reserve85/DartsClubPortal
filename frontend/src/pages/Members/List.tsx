@@ -30,7 +30,7 @@ interface Props {
   language: string;
   pendingApprovals: number;
   accountsWithoutPlayer: number;
-  urls: { create: string; quickAdd: string; users: string | null; approvals: string | null; list: string };
+  links: { create: string; quickAdd: string; users: string | null; approvals: string | null; list: string };
 }
 
 type Filter = "all" | "noAccount" | "invited" | "account" | "noElo" | "inactive";
@@ -69,14 +69,14 @@ export default function MemberList(p: Props) {
         title={t("Members")}
         subtitle={[t("%(n)s active", { n: active.length }), p.season].filter(Boolean).join(" · ")}
         left={<IconUsersGroup size={40} stroke={1.5} />}
-        actions={p.urls.users && <Button component={Link} href={p.urls.users} color="gray" leftSection={<IconUserCog size={18} />}>{t("Accounts & rights")}</Button>}
+        actions={p.links.users && <Button component={Link} href={p.links.users} color="gray" leftSection={<IconUserCog size={18} />}>{t("Accounts & rights")}</Button>}
       >
         <QuickAdd {...p} />
       </PageHeader>
 
-      {p.pendingApprovals > 0 && p.urls.approvals && (
+      {p.pendingApprovals > 0 && p.links.approvals && (
         <Alert color="orange" icon={<IconUserCheck />} mb="md" title={t("%(n)s registration(s) waiting for approval", { n: p.pendingApprovals })}>
-          <Button size="xs" color="orange" component={Link} href={p.urls.approvals}>{t("Review now")}</Button>
+          <Button size="xs" color="orange" component={Link} href={p.links.approvals}>{t("Review now")}</Button>
         </Alert>
       )}
 
@@ -99,10 +99,10 @@ export default function MemberList(p: Props) {
         </Stack>
       )}
 
-      {p.accountsWithoutPlayer > 0 && p.urls.users && (
+      {p.accountsWithoutPlayer > 0 && p.links.users && (
         <Text size="sm" c="dimmed" mt="md">
           {t("%(n)s account(s) without a player (e.g. club account):", { n: p.accountsWithoutPlayer })}{" "}
-          <Anchor component={Link} href={p.urls.users}>{t("Accounts & rights")}</Anchor>
+          <Anchor component={Link} href={p.links.users}>{t("Accounts & rights")}</Anchor>
         </Text>
       )}
     </>
@@ -110,7 +110,7 @@ export default function MemberList(p: Props) {
 }
 
 /** Type names, press Enter: one member per line with the usual defaults. */
-function QuickAdd({ can, teams, defaultTeam, urls }: Props) {
+function QuickAdd({ can, teams, defaultTeam, links }: Props) {
   const t = useT();
   const [names, setNames] = useState("");
   const [team, setTeam] = useState(defaultTeam);
@@ -118,7 +118,7 @@ function QuickAdd({ can, teams, defaultTeam, urls }: Props) {
   const [busy, setBusy] = useState(false);
   const submit = () =>
     names.trim() &&
-    router.post(urls.quickAdd, { names, team, elo }, {
+    router.post(links.quickAdd, { names, team, elo }, {
       preserveScroll: true,
       onStart: () => setBusy(true),
       onFinish: () => setBusy(false),
@@ -152,7 +152,7 @@ function QuickAdd({ can, teams, defaultTeam, urls }: Props) {
           {can.elo && <Checkbox size="sm" label={t("Elo ranking")} checked={elo} onChange={(e) => setElo(e.currentTarget.checked)} />}
           <Group gap="xs" ml="auto">
             <Button size="sm" leftSection={<IconUserPlus size={16} />} onClick={submit} loading={busy} disabled={!names.trim()}>{t("Add")}</Button>
-            <Button size="sm" variant="default" component={Link} href={urls.create} leftSection={<IconSettings size={16} />}>{t("More options")}</Button>
+            <Button size="sm" variant="default" component={Link} href={links.create} leftSection={<IconSettings size={16} />}>{t("More options")}</Button>
           </Group>
         </Group>
       </Stack>
@@ -160,9 +160,9 @@ function QuickAdd({ can, teams, defaultTeam, urls }: Props) {
   );
 }
 
-function Row({ m, eloEnabled, penaltyEnabled, can, languages, language, urls }: Props & { m: Member }) {
+function Row({ m, eloEnabled, penaltyEnabled, can, languages, language, links }: Props & { m: Member }) {
   const t = useT();
-  const back = { next: urls.list };
+  const back = { next: links.list };
   const invite = () =>
     modals.open({
       modalId: "invite",
@@ -171,7 +171,7 @@ function Row({ m, eloEnabled, penaltyEnabled, can, languages, language, urls }: 
       children: (
         <InviteForm
           url={m.editUrl}
-          next={urls.list}
+          next={links.list}
           languages={languages}
           language={language}
           text={{

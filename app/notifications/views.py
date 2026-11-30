@@ -136,7 +136,7 @@ class NotificationListView(LoginRequiredMixin, View):
             "page": page.number,
             "pages": page.paginator.num_pages,
             "unreadCount": mailbox.unread().count(),
-            "urls": {
+            "links": {
                 "all": reverse("notifications:all"),
                 "unread": reverse("notifications:unread"),
                 "markAll": f"{reverse('notifications:mark_all_as_read')}?next={here}",

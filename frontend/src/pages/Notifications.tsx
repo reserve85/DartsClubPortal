@@ -24,10 +24,10 @@ interface Props {
   page: number;
   pages: number;
   unreadCount: number;
-  urls: { all: string; unread: string; markAll: string; deleteRead: string };
+  links: { all: string; unread: string; markAll: string; deleteRead: string };
 }
 
-export default function Notifications({ tab, rows, page, pages, unreadCount, urls }: Props) {
+export default function Notifications({ tab, rows, page, pages, unreadCount, links }: Props) {
   const t = useT();
   const opts = { preserveScroll: true };
   const confirm = (title: string, url: string) =>
@@ -47,10 +47,10 @@ export default function Notifications({ tab, rows, page, pages, unreadCount, url
         left={<ThemeIcon size={44} radius="xl" variant="light"><IconBell size={24} /></ThemeIcon>}
         actions={
           <>
-            <Button size="sm" leftSection={<IconChecks size={16} />} disabled={unreadCount === 0} onClick={() => router.get(urls.markAll, {}, opts)}>
+            <Button size="sm" leftSection={<IconChecks size={16} />} disabled={unreadCount === 0} onClick={() => router.get(links.markAll, {}, opts)}>
               {t("Mark all as read")}
             </Button>
-            <Button size="sm" color="red" leftSection={<IconTrash size={16} />} onClick={() => confirm(t("Delete all read messages?"), urls.deleteRead)}>
+            <Button size="sm" color="red" leftSection={<IconTrash size={16} />} onClick={() => confirm(t("Delete all read messages?"), links.deleteRead)}>
               {t("Delete read messages")}
             </Button>
           </>
@@ -58,7 +58,7 @@ export default function Notifications({ tab, rows, page, pages, unreadCount, url
       >
         <SegmentedControl
           value={tab}
-          onChange={(v) => router.get(v === "unread" ? urls.unread : urls.all, {}, { preserveScroll: true })}
+          onChange={(v) => router.get(v === "unread" ? links.unread : links.all, {}, { preserveScroll: true })}
           data={[
             { value: "unread", label: `${t("Unread")} (${unreadCount})` },
             { value: "all", label: t("All") },
@@ -115,7 +115,7 @@ export default function Notifications({ tab, rows, page, pages, unreadCount, url
       )}
       {pages > 1 && (
         <Group justify="center" mt="lg">
-          <Pagination total={pages} value={page} onChange={(p) => router.get(tab === "unread" ? urls.unread : urls.all, { page: p }, opts)} />
+          <Pagination total={pages} value={page} onChange={(p) => router.get(tab === "unread" ? links.unread : links.all, { page: p }, opts)} />
         </Group>
       )}
     </>
