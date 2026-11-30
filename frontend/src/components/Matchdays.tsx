@@ -4,6 +4,7 @@ import { IconAlertTriangle, IconChevronRight, IconExternalLink, IconRefresh } fr
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useT } from "../i18n";
+import { Flash } from "./Flash";
 
 /** The matchday's Darthelfer event (live scoring), score from our side. */
 export interface DarthelferInfo {
@@ -43,7 +44,7 @@ export function useLiveReload(rows: MatchdayRowData[], only: string[]) {
   const live = rows.some((r) => r.darthelfer?.live || (r.isToday && r.darthelfer && !r.darthelfer.finished));
   useEffect(() => {
     if (!live) return;
-    const timer = window.setInterval(() => router.reload({ only }), 60_000);
+    const timer = window.setInterval(() => router.reload({ only }), 60_000); // AJAX: data only, the page keeps its place
     return () => window.clearInterval(timer);
   }, [live, only.join(",")]);
 }
@@ -86,7 +87,7 @@ export function MatchdayRow({ row, own }: { row: MatchdayRowData; own: boolean }
         <Group gap={6} mt={4}>
           {dh?.live && (
             <Badge color="red" variant="filled" className="live-badge">
-              {t("Live")}{dh.score ? ` ${dh.score}` : ""}
+              <Flash value={dh.score}>{t("Live")}{dh.score ? ` ${dh.score}` : ""}</Flash>
             </Badge>
           )}
           {dh?.finished && dh.score ? (

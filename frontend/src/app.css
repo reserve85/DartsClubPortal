@@ -110,3 +110,12 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 }
 .standing-rank.is-up { background: var(--mantine-color-teal-light); color: var(--mantine-color-teal-light-color); }
 .standing-rank.is-down { background: var(--mantine-color-red-light); color: var(--mantine-color-red-light-color); }
+
+/* Live values that changed with the background update light up briefly. */
+.game-score, .leg-pill { display: inline-flex; align-items: center; justify-content: center; }
+.flash { border-radius: 6px; animation: value-flash 2.2s ease-out; }
+@keyframes value-flash {
+  0%, 15% { background-color: rgba(250, 204, 21, 0.75); color: #1a1b1e; box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.45); }
+  100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .flash { animation-duration: 0.01s; outline: 2px solid rgba(250, 204, 21, 0.9); } }

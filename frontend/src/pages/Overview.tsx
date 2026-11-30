@@ -3,6 +3,7 @@ import { Badge, Box, Button, Group, Paper, SimpleGrid, Stack, Text, UnstyledButt
 import { IconBroadcast, IconChevronRight, IconCoins, IconPlus, IconTrophy } from "@tabler/icons-react";
 import { BalanceTiles } from "../components/BalanceTiles";
 import { CalendarSubscribe, type CalendarLink } from "../components/CalendarSubscribe";
+import { Flash } from "../components/Flash";
 import { MatchdayRow, useLiveReload, type MatchdayRowData } from "../components/Matchdays";
 import { PlayerAvatar } from "../components/PlayerAvatar";
 import { Delta, EmptyState, PageHeader, StatGrid, StatTile } from "../components/ui";
@@ -99,7 +100,7 @@ function LiveBanner({ live }: { live: LiveNow[] }) {
               {live.map((m) => (
                 <Group key={m.id} gap={8} wrap="nowrap">
                   <Text fw={700} truncate>{m.team} – {m.opponent}</Text>
-                  {m.score && <Badge color="red" variant="filled" size="lg" className="num">{m.score}</Badge>}
+                  {m.score && <Badge color="red" variant="filled" size="lg" className="num"><Flash value={m.score}>{m.score}</Flash></Badge>}
                   {m.total ? <Text size="xs" c="dimmed" visibleFrom="xs">{m.played}/{m.total}</Text> : null}
                 </Group>
               ))}

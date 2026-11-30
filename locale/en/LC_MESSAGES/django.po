@@ -3954,3 +3954,6 @@ msgstr ""
 
 msgid "E-mail to the system account when the nuLiga import keeps failing."
 msgstr ""
+
+msgid "Every matchday of the club today. The scores update in the background every %(n)s seconds - the page is not reloaded."
+msgstr ""

@@ -5380,3 +5380,6 @@ msgstr "E-Mail an die Admins zu Registrierungen und angenommenen Einladungen."
 
 msgid "E-mail to the system account when the nuLiga import keeps failing."
 msgstr "E-Mail an das System-Konto, wenn der nuLiga-Abgleich wiederholt fehlschlägt."
+
+msgid "Every matchday of the club today. The scores update in the background every %(n)s seconds - the page is not reloaded."
+msgstr "Alle Spieltage des Vereins von heute. Die Stände aktualisieren sich alle %(n)s Sekunden im Hintergrund - die Seite wird nicht neu geladen."

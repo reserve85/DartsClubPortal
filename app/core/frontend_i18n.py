@@ -224,7 +224,7 @@ MSGIDS: list[str] = [
     "Enter match",
     "Entry date",
     "Every change is also in the audit log.",
-    "Every matchday of the club today. The page updates itself every %(n)s seconds.",
+    "Every matchday of the club today. The scores update in the background every %(n)s seconds - the page is not reloaded.",
     "Every season is a closed cash box. The default season is what every user sees first.",
     "Everything else of the penalty module is read only for you.",
     "Everything is up to date - nothing changed.",

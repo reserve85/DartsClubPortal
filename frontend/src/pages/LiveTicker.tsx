@@ -3,6 +3,7 @@ import { Badge, Box, Button, Group, Paper, Progress, SimpleGrid, Stack, Text, Un
 import { IconBroadcast, IconExternalLink } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { useEffect, type ReactNode } from "react";
+import { Flash } from "../components/Flash";
 import type { DarthelferInfo } from "../components/Matchdays";
 import { EmptyState, PageHeader } from "../components/ui";
 import { useT } from "../i18n";
@@ -69,7 +70,8 @@ export default function LiveTicker({ matchdays, now }: Props) {
   useEffect(() => {
     if (!active) return;
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") router.reload({ only: ["matchdays", "now"] });
+      if (document.visibilityState === "visible") // AJAX: only the data, the page stays where it is (no reload, no jump).
+        router.reload({ only: ["matchdays", "now"] });
     }, seconds * 1000);
     return () => window.clearInterval(timer);
   }, [active, seconds]);
@@ -88,7 +90,7 @@ export default function LiveTicker({ matchdays, now }: Props) {
         }
       >
         <Text size="sm" c="dimmed">
-          {t("Every matchday of the club today. The page updates itself every %(n)s seconds.", { n: seconds })}
+          {t("Every matchday of the club today. The scores update in the background every %(n)s seconds - the page is not reloaded.", { n: seconds })}
         </Text>
       </PageHeader>
 
@@ -137,11 +139,11 @@ function QuickOverview({ matchdays }: { matchdays: TickerMatchday[] }) {
                   <Text fw={800} fz={20} lh={1} className="num" c="dimmed">{m.time || "–"}</Text>
                 ) : (
                   <Text fw={900} fz={28} lh={1} className="num" c={lead > 0 ? "teal" : lead < 0 ? "red" : undefined}>
-                    {own}:{opponent}
+                    <Flash value={`${own}:${opponent}`}>{own}:{opponent}</Flash>
                   </Text>
                 )}
                 {dh?.total ? (
-                  <Text size="xs" c="dimmed" mt={4} className="num">{dh.played ?? 0}/{dh.total}</Text>
+                  <Text size="xs" c="dimmed" mt={4} className="num"><Flash value={dh.played}>{dh.played ?? 0}/{dh.total}</Flash></Text>
                 ) : null}
               </Box>
             </Group>
@@ -204,9 +206,9 @@ function TickerCard({ m }: { m: TickerMatchday }) {
           </Box>
         ) : (
           <Box className={dh?.live ? "scoreboard-score is-live" : "scoreboard-score"}>
-            <span className="num" style={{ color: lead > 0 ? "var(--mantine-color-teal-5)" : undefined }}>{own ?? "–"}</span>
+            <Flash value={own} className="num" style={{ color: lead > 0 ? "var(--mantine-color-teal-5)" : undefined }}>{own ?? "–"}</Flash>
             <span className="scoreboard-colon">:</span>
-            <span className="num" style={{ color: lead < 0 ? "var(--mantine-color-red-5)" : undefined }}>{opponent ?? "–"}</span>
+            <Flash value={opponent} className="num" style={{ color: lead < 0 ? "var(--mantine-color-red-5)" : undefined }}>{opponent ?? "–"}</Flash>
           </Box>
         )}
         <Text fw={800} lineClamp={2} className="scoreboard-name">{m.opponent}</Text>
@@ -258,7 +260,7 @@ function TickerCard({ m }: { m: TickerMatchday }) {
                 <Box key={g.no} className="game-row" style={{ opacity: g.done || running ? 1 : 0.5 }}>
                   <Text size="xs" c="dimmed" className="num" w={22}>{g.no}</Text>
                   <Text size="sm" fw={win === true ? 800 : 500} c={win === false ? "dimmed" : undefined} truncate style={{ flex: 1, minWidth: 0 }}>{a}</Text>
-                  <Box className={cls}>{la !== null && lb !== null ? `${la} : ${lb}` : "–"}</Box>
+                  <Flash value={`${la}:${lb}:${g.done}`} className={cls}>{la !== null && lb !== null ? `${la} : ${lb}` : "–"}</Flash>
                   <Text size="sm" fw={win === false ? 800 : 500} c={win === true ? "dimmed" : undefined} ta="right" truncate style={{ flex: 1, minWidth: 0 }}>{b}</Text>
                 </Box>
               );
@@ -293,10 +295,10 @@ function BoardLine({ side, ours = false }: { side: Side; ours?: boolean }) {
       </Group>
       <Group gap={10} wrap="nowrap">
         {side.lastThrow !== null && side.lastThrow !== undefined && (
-          <Text size="xs" c="dimmed" className="num" title={t("Last throw")}>{side.lastThrow}</Text>
+          <Text size="xs" c="dimmed" className="num" title={t("Last throw")}><Flash value={side.lastThrow}>{side.lastThrow}</Flash></Text>
         )}
-        <Box className="leg-pill num">{side.legs ?? 0}</Box>
-        <Text size="sm" fw={side.active ? 800 : 500} c={side.active ? undefined : "dimmed"} className="num" w={34} ta="right">{side.rest ?? "–"}</Text>
+        <Flash value={side.legs} className="leg-pill num">{side.legs ?? 0}</Flash>
+        <Text size="sm" fw={side.active ? 800 : 500} c={side.active ? undefined : "dimmed"} className="num" w={34} ta="right"><Flash value={side.rest}>{side.rest ?? "–"}</Flash></Text>
       </Group>
     </Group>
   );
