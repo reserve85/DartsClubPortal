@@ -4,7 +4,9 @@
 
 Writes the models directly - no notification is sent, and every account
 uses an ``example.org`` address. Refuses to run on a database that already
-holds teams or Elo matches.
+holds teams or Elo matches. The league play part (nuLiga tables, Darthelfer
+scores) uses placeholder addresses: run a demo with ``NULIGA_SYNC=False`` and
+``DARTHELFER_SYNC=False``.
 """
 
 import random
@@ -251,6 +253,11 @@ class Command(BaseCommand):
         Match.objects.bulk_create(objs, batch_size=1000)
         recalculate_all()
         EloProfile.objects.filter(player=elo_players[-1]).update(disabled=True)
+        # League play: schedule, nuLiga tables, Darthelfer scores, two live matchdays.
+        from app.core.management.commands._demo_league import seed_league
+
+        league = seed_league(rnd, teams, seasons[-1], players, captains)
+        self.stdout.write(f"League play: {league}.")
         self.stdout.write(
             self.style.SUCCESS(
                 f"Demo data: {len(teams)} teams, {len(seasons)} seasons, {len(players)} players, "
