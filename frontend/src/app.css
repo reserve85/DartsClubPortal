@@ -150,10 +150,11 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 }
 .boom-side.is-ours { text-align: right; }
 .boom-side.is-theirs { text-align: left; }
-.boom-mark {
-  position: absolute; inset: 0; display: grid; place-items: center; opacity: 0.16; pointer-events: none; color: white;
-}
-.boom-mark img { width: 82%; height: 82%; object-fit: contain; }
+/* Our block: the club logo left of our players and team. */
+.boom-side.is-ours { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: clamp(8px, 2vw, 14px); row-gap: 8px; align-content: center; }
+.boom-side.is-ours .boom-mark { grid-row: 1 / span 2; }
+.boom-mark { display: grid; place-items: center; color: white; align-self: center; }
+.boom-mark img, .boom-mark svg { height: clamp(40px, 11vw, 78px); width: auto; object-fit: contain; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.45)); }
 .boom-players { position: relative; font-size: clamp(16px, 4.4vw, 28px); line-height: 1.15; }
 .boom-name { display: block; }
 .boom-team { position: relative; font-size: clamp(11px, 3vw, 15px); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.85; }
