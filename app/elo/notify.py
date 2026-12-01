@@ -259,12 +259,11 @@ def send_monthly_summaries(*, month_start: date | None = None, force: bool = Fal
 
 
 def _logo_absolute_url() -> str:
-    """Absolute URL of the club logo (light variant first) for the mail header."""
-    from app.core.branding import logo_urls
+    """Absolute URL of the mail logo (the club logo on its round background)."""
+    from app.core.branding import mail_logo_url
     from app.notifications.services import absolute_url
 
-    urls = logo_urls()
-    path = urls.get("light") or urls.get("dark") or ""
+    path = mail_logo_url()
     if not path:
         return ""
     url = absolute_url(path)

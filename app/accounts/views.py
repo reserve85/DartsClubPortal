@@ -180,12 +180,27 @@ class UserApprovalView(GroupRequiredMixin, LoginRequiredMixin, View):
     def get_object(self, pk) -> User:
         return get_object_or_404(User, pk=pk)
 
+    def _decided(self, request, user):
+        """Already approved or rejected (e.g. the link in the mail opened again):
+        no second decision - show the account instead."""
+        if user.approval_status == ApprovalStatus.APPROVED:
+            messages.info(
+                request, _("%(name)s is already approved.") % {"name": user.full_name or user.email}
+            )
+        else:
+            messages.info(
+                request,
+                _("%(name)s was already rejected.") % {"name": user.full_name or user.email},
+            )
+        return redirect("accounts:user_update", pk=user.pk)
+
     def get(self, request, pk):
         user = self.get_object(pk)
+        if user.approval_status in (ApprovalStatus.APPROVED, ApprovalStatus.REJECTED):
+            return self._decided(request, user)
         # Pre-select the best-matching unlinked player for the name the user
         # entered at registration (exact -> fuzzy -> nothing). The suggestion
-        # only affects the initial render — the POST validates the submitted
-        # player against the form queryset as before.
+        # only affects the initial render — the POST validates as before.
         matched = match_player_for_name(user.full_name)
         initial = {"player": matched.pk} if matched is not None else {}
         return self._render(request, user, UserApprovalForm(initial=initial))
@@ -212,6 +227,8 @@ class UserApprovalView(GroupRequiredMixin, LoginRequiredMixin, View):
 
     def post(self, request, pk):
         user = self.get_object(pk)
+        if user.approval_status in (ApprovalStatus.APPROVED, ApprovalStatus.REJECTED):
+            return self._decided(request, user)
         action = request.POST.get("action")
 
         if action == "reject":

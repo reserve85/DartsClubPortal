@@ -47,6 +47,58 @@ def logo_urls() -> dict:
     return out
 
 
+# ------------------------------------------------------------------ mails
+MAIL_SIZE = 192  # px; shown at 56 px, sharp on high-density screens
+
+
+def _mail_path() -> str:
+    return os.path.join(_dir(), "logo-mail.png")
+
+
+def _render_mail_logo(src: str, dst: str, light: bool) -> None:
+    """The logo for the navy mail header, as ONE finished picture.
+
+    Mail apps recolour backgrounds and text in dark mode (Gmail on the
+    iPhone turns a white circle grey) but never touch pictures. The
+    light-theme logo gets its white circle baked in; a logo made for dark
+    backgrounds (light lines) sits directly on the navy band - no circle.
+    """
+    from PIL import Image, ImageDraw
+
+    scale = 4  # draw large, then scale down: smooth edges
+    size = MAIL_SIZE * scale
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    if light:
+        ImageDraw.Draw(canvas).ellipse((0, 0, size - 1, size - 1), fill=(255, 255, 255, 255))
+    logo = Image.open(src).convert("RGBA")
+    bbox = logo.getbbox()  # drop the empty margin around the artwork
+    if bbox:
+        logo = logo.crop(bbox)
+    box = int(size * (0.78 if light else 0.98))
+    logo.thumbnail((box, box), Image.LANCZOS)
+    canvas.alpha_composite(logo, ((size - logo.width) // 2, (size - logo.height) // 2))
+    canvas.resize((MAIL_SIZE, MAIL_SIZE), Image.LANCZOS).save(dst, "PNG", optimize=True)
+
+
+def mail_logo_path() -> str | None:
+    """The mail logo, made (again) from the uploaded logo when needed."""
+    light = os.path.isfile(_path("light"))
+    src = _path("light") if light else _path("dark")
+    if not os.path.isfile(src):
+        return None
+    dst = _mail_path()
+    if not os.path.isfile(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
+        _render_mail_logo(src, dst, light)
+    return dst
+
+
+def mail_logo_url() -> str:
+    path = mail_logo_path()
+    if not path:
+        return ""
+    return f"{reverse('club_logo', args=['mail'])}?v={int(os.path.getmtime(path))}"
+
+
 def save_logo(kind: str, data: bytes) -> None:
     """Store a logo as PNG (max 512 px high, aspect ratio kept)."""
     from PIL import Image
@@ -69,15 +121,18 @@ def save_logo(kind: str, data: bytes) -> None:
 def remove_logo(kind: str) -> None:
     if kind in KINDS and os.path.isfile(_path(kind)):
         os.remove(_path(kind))
+    if os.path.isfile(_mail_path()):
+        os.remove(_mail_path())  # made again from the remaining logo
 
 
 class LogoFileView(View):
     """Public (the login page shows the logo too)."""
 
     def get(self, request, kind):
-        if kind not in KINDS or not os.path.isfile(_path(kind)):
+        path = mail_logo_path() if kind == "mail" else _path(kind) if kind in KINDS else None
+        if not path or not os.path.isfile(path):
             raise Http404
-        with open(_path(kind), "rb") as fh:
+        with open(path, "rb") as fh:
             response = HttpResponse(fh.read(), content_type="image/png")
         response["Cache-Control"] = "public, max-age=31536000, immutable"
         return response

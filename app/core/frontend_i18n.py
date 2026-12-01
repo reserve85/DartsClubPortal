@@ -317,6 +317,7 @@ MSGIDS: list[str] = [
     "My statistics",
     "Name",
     "Name + Enter. Several at once: one name per line (Shift+Enter).",
+    "Name given at registration",
     "Never logged in",
     "New e-mail address",
     "New invitation",

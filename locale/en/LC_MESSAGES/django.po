@@ -3966,3 +3966,14 @@ msgstr ""
 
 msgid "Every matchday of the club today. The scores update every %(n)s seconds."
 msgstr ""
+
+msgid "Name given at registration"
+msgstr ""
+
+#, python-format
+msgid "%(name)s is already approved."
+msgstr ""
+
+#, python-format
+msgid "%(name)s was already rejected."
+msgstr ""

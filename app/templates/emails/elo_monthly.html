@@ -8,13 +8,14 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
                 <tr>
                     {% if logo_url %}
-                    <td style="width:68px;vertical-align:middle;">
-                        <img src="{{ logo_url }}" width="56" height="56" alt="{{ site_name }}" style="display:block;width:56px;height:56px;border-radius:50%;background:#ffffff;object-fit:contain;padding:4px;">
+                    <td style="width:80px;vertical-align:middle;">
+                        <img src="{{ logo_url }}" width="64" height="64" alt="{{ site_name }}" style="display:block;width:64px;height:64px;border:0;">
                     </td>
                     {% endif %}
                     <td style="vertical-align:middle;font-family:Arial,Helvetica,sans-serif;">
                         <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#f76707;font-weight:bold;">{% translate "Elo monthly report" %}</div>
-                        <div style="font-size:24px;line-height:1.2;font-weight:800;color:#ffffff;margin-top:2px;">{{ month|date:"F Y" }}</div>
+                        {# Gmail (dark mode) would turn the white text dark: the blend wrappers keep it white. #}
+                        <div class="gmail-screen" style="margin-top:2px;"><div class="gmail-difference" style="font-size:24px;line-height:1.2;font-weight:800;color:#ffffff;">{{ month|date:"F Y" }}</div></div>
                         <div style="font-size:13px;color:#aab4c8;margin-top:4px;">{{ site_name }} · {% if month_matches == 1 %}{% blocktranslate with n=month_matches %}{{ n }} match played in the club.{% endblocktranslate %}{% else %}{% blocktranslate with n=month_matches %}{{ n }} matches played in the club.{% endblocktranslate %}{% endif %}</div>
                     </td>
                 </tr>

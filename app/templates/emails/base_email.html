@@ -14,9 +14,13 @@
             .stack-sm { display: block !important; width: auto !important; margin-bottom: 6px; }
             .tile-label { font-size: 10px !important; letter-spacing: 0 !important; }
         }
+        /* Gmail dark mode turns white text on dark bands dark; these blend
+           layers keep it white (only Gmail matches "u + .body"). */
+        u + .body .gmail-screen { background: #000; mix-blend-mode: screen; }
+        u + .body .gmail-difference { background: #000; mix-blend-mode: difference; }
     </style>
 </head>
-<body style="margin:0;padding:0;background-color:#f4f5f7;font-family:Arial,Helvetica,sans-serif;">
+<body class="body" style="margin:0;padding:0;background-color:#f4f5f7;font-family:Arial,Helvetica,sans-serif;">
 <table role="presentation" class="mail-outer" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f5f7;padding:24px 0;">
     <tr>
         <td align="center">

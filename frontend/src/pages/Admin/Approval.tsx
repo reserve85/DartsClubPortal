@@ -42,6 +42,11 @@ export default function Approval({ pendingUser: u, fields, errors, action, backU
       <Paper withBorder p={{ base: "md", sm: "lg" }}>
         <form onSubmit={(e) => { e.preventDefault(); form.post(action, { preserveScroll: "errors" }); }}>
           <Stack gap="lg">
+            {/* What the person typed as "first and last name" when signing up. */}
+            <div>
+              <Text size="xs" fw={800} tt="uppercase" c="dimmed" style={{ letterSpacing: ".06em" }}>{t("Name given at registration")}</Text>
+              <Text fw={700} size="lg">{u.name || "–"}</Text>
+            </div>
             <Text size="sm">{t("Link the account to an existing player, create a new player, or leave both empty for an account without player.")}</Text>
             {all.form && <Alert color="red" icon={<IconAlertTriangle />}>{all.form}</Alert>}
             <FormFields fields={fields} data={form.data} setData={(n, v) => form.setData((d: Record<string, unknown>) => ({ ...d, [n]: v }))} errors={all} />

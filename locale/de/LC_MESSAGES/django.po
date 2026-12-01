@@ -5392,3 +5392,14 @@ msgstr "Startseite"
 
 msgid "Every matchday of the club today. The scores update every %(n)s seconds."
 msgstr "Alle Spieltage des Vereins von heute. Die Stände aktualisieren sich alle %(n)s Sekunden."
+
+msgid "Name given at registration"
+msgstr "Bei der Registrierung angegebener Name"
+
+#, python-format
+msgid "%(name)s is already approved."
+msgstr "%(name)s ist bereits freigegeben."
+
+#, python-format
+msgid "%(name)s was already rejected."
+msgstr "%(name)s wurde bereits abgelehnt."
