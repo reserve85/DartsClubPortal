@@ -100,6 +100,15 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .visit.is-last { color: var(--mantine-color-text); font-weight: 800; }
 .board-legend .throw-marker, .board-legend .starter-mark { vertical-align: middle; }
 .live-dot-sm.is-teal { background: var(--mantine-color-teal-6); }
+/* Our club's mark before our player on a board and over our games column. */
+.club-mark {
+  width: 18px; height: 18px; flex-shrink: 0; display: inline-grid; place-items: center; border-radius: 5px; overflow: hidden;
+  color: white; background: linear-gradient(135deg, var(--mantine-color-brand-6), var(--mantine-color-dart-6));
+}
+.club-mark img { width: 100%; height: 100%; object-fit: contain; }
+.club-mark:has(img) { background: transparent; }
+.game-head { padding-top: 2px; padding-bottom: 6px; }
+.game-score.is-head { background: transparent; font-weight: 700; font-size: 11px; }
 
 /* Live ticker: our team won a game - logo pops in, shakes, bursts; the text stays (6 s). */
 .boom-overlay {
@@ -131,30 +140,40 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .boom-text { text-align: center; color: white; opacity: 0; animation: boom-text 1.5s ease-out 2.15s forwards; }
 .boom-text { padding: 0 16px; max-width: 760px; }
 .boom-title { font-weight: 900; font-size: clamp(26px, 7.5vw, 52px); line-height: 1.05; letter-spacing: 0.02em; text-transform: uppercase; text-shadow: 0 4px 24px rgba(18, 184, 134, 0.7); }
-/* The game (winner first) and the matchday: the winning side bright, the other dimmed. */
-/* Our side left, the result in the middle, theirs right - also on a phone. */
-.boom-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: clamp(8px, 2.5vw, 18px); width: min(92vw, 720px); margin-left: auto; margin-right: auto; }
-.boom-left { text-align: right; }
-.boom-right { text-align: left; }
-.boom-left, .boom-right { overflow-wrap: anywhere; }
+/* One block per side (players, their team below; ours with the club logo
+   behind), the result in between. The winning block framed, the other dimmed. */
+.boom-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; column-gap: clamp(8px, 2.5vw, 18px); width: min(94vw, 760px); margin: 20px auto 0; }
+.boom-side {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  padding: clamp(10px, 2.5vw, 16px); border-radius: 16px; border: 2px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05); overflow-wrap: anywhere;
+}
+.boom-side.is-ours { text-align: right; }
+.boom-side.is-theirs { text-align: left; }
+.boom-mark {
+  position: absolute; inset: 0; display: grid; place-items: center; opacity: 0.16; pointer-events: none; color: white;
+}
+.boom-mark img { width: 82%; height: 82%; object-fit: contain; }
+.boom-players { position: relative; font-size: clamp(16px, 4.4vw, 28px); line-height: 1.15; }
 .boom-name { display: block; }
-.boom-game { margin-top: 18px; font-size: clamp(16px, 4.6vw, 30px); line-height: 1.15; }
-.boom-sub { margin-top: 12px; font-size: clamp(13px, 3.6vw, 19px); line-height: 1.2; }
-.boom-text .is-winner { font-weight: 900; color: #ffd43b; text-shadow: 0 3px 18px rgba(250, 204, 21, 0.45); }
-.boom-text .is-loser { font-weight: 600; color: rgba(255, 255, 255, 0.55); }
-.boom-sub .is-winner { font-weight: 800; color: #fff; text-shadow: none; }
-.boom-legs { font-weight: 900; padding: 2px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.14); white-space: nowrap; }
-.boom-score { white-space: nowrap; padding: 0 4px; }
-.boom-score { font-weight: 900; color: #63e6be; }
-/* The opponent won the game: no logo, no burst - the text slides in calmly. */
+.boom-team { position: relative; font-size: clamp(11px, 3vw, 15px); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.85; }
+.boom-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.boom-legs { font-weight: 900; font-size: clamp(20px, 5.4vw, 34px); padding: 2px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.14); white-space: nowrap; }
+.boom-score { font-weight: 900; font-size: clamp(13px, 3.4vw, 17px); color: #63e6be; white-space: nowrap; }
+.boom-side.is-winner { border-color: #ffd43b; background: rgba(250, 204, 21, 0.1); box-shadow: 0 0 28px rgba(250, 204, 21, 0.25); }
+.boom-side.is-winner .boom-players { font-weight: 900; color: #ffd43b; text-shadow: 0 3px 18px rgba(250, 204, 21, 0.45); }
+.boom-side.is-winner .boom-team { color: #fff; }
+.boom-side.is-loser { opacity: 0.6; }
+.boom-side.is-loser .boom-players { font-weight: 600; }
+/* The opponent won the game: no logo animation, no burst - the text slides in calmly. */
 .boom-overlay.is-calm {
   background: radial-gradient(circle at 50% 45%, rgba(250, 82, 82, 0.2), transparent 60%), rgba(10, 12, 20, 0.88);
   animation: boom-fade 4.5s ease forwards;
 }
 .boom-text.calm-text { animation: calm-text 0.8s ease-out 0.15s forwards; }
 .calm-text .boom-title { text-shadow: 0 4px 24px rgba(250, 82, 82, 0.55); }
-.calm-text .is-winner { color: #ffa8a8; text-shadow: 0 3px 18px rgba(250, 82, 82, 0.4); }
-.calm-text .boom-sub .is-winner { color: #fff; text-shadow: none; }
+.calm-text .boom-side.is-winner { border-color: #ff8787; background: rgba(250, 82, 82, 0.12); box-shadow: 0 0 28px rgba(250, 82, 82, 0.25); }
+.calm-text .boom-side.is-winner .boom-players { color: #ffa8a8; text-shadow: 0 3px 18px rgba(250, 82, 82, 0.4); }
 .calm-text .boom-score { color: #ffa8a8; }
 @keyframes calm-text { 0% { opacity: 0; transform: translateY(24px); } 100% { opacity: 1; transform: none; } }
 @keyframes boom-fade { 0% { opacity: 0; } 4%, 92% { opacity: 1; } 100% { opacity: 0; } }

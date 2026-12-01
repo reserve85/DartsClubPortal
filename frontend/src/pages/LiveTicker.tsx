@@ -1,6 +1,6 @@
-import { Head, Link, router } from "@inertiajs/react";
-import { Badge, Box, Button, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton } from "@mantine/core";
-import { IconBroadcast, IconChevronDown, IconChevronUp, IconExternalLink } from "@tabler/icons-react";
+import { Head, Link, router, usePage } from "@inertiajs/react";
+import { Badge, Box, Button, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton, useComputedColorScheme } from "@mantine/core";
+import { IconBroadcast, IconChevronDown, IconChevronUp, IconExternalLink, IconTarget } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Flash } from "../components/Flash";
@@ -9,6 +9,7 @@ import type { DarthelferInfo } from "../components/Matchdays";
 import { parseBoards, useDarthelferSocket, type Board, type BoardSide } from "../components/darthelferLive";
 import { EmptyState, PageHeader } from "../components/ui";
 import { useT } from "../i18n";
+import type { SharedProps } from "../types";
 
 interface Game {
   no: number;
@@ -374,7 +375,7 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
                       {r.done ? t("finished") : r.soon ? t("starts soon") : r.bestOf ? t("Best of %(n)s", { n: r.bestOf }) : null}
                     </Text>
                   </Group>
-                  <BoardLine side={a} ours done={!!r.done} soon={!!r.soon} won={!!r.done && (a.legs ?? 0) > (b.legs ?? 0)} />
+                  <BoardLine side={a} ours={r.game !== null} done={!!r.done} soon={!!r.soon} won={!!r.done && (a.legs ?? 0) > (b.legs ?? 0)} />
                   <BoardLine side={b} done={!!r.done} soon={!!r.soon} won={!!r.done && (b.legs ?? 0) > (a.legs ?? 0)} />
                 </Paper>
               );
@@ -405,6 +406,16 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
       {games.length > 0 && open && (
         <Box px="md" pb="md" mt={-8}>
           <Stack gap={0}>
+            {/* Whose column is whose: our team left (with the club mark), the opponent right. */}
+            <Box className="game-row game-head">
+              <Text size="xs" w={22} />
+              <Group gap={6} wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+                <ClubMark />
+                <Text size="xs" fw={800} tt="uppercase" truncate>{m.team}</Text>
+              </Group>
+              <Text size="xs" c="dimmed" className="game-score is-head">{t("Legs")}</Text>
+              <Text size="xs" fw={800} tt="uppercase" c="dimmed" ta="right" truncate style={{ flex: 1, minWidth: 0 }}>{m.opponent}</Text>
+            </Box>
             {games.map((g) => {
               const [a, b] = pair(g.home, g.guest);
               const [la, lb] = legs(g.homeLegs, g.guestLegs);
@@ -455,6 +466,7 @@ function BoardLine({ side, ours = false, done = false, soon = false, won = false
       <Group justify="space-between" wrap="nowrap" gap="xs">
         <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
           <span className={active ? "throw-marker is-on" : "throw-marker"} title={active ? t("Throwing") : undefined} />
+          {ours && <ClubMark />}
           <Text size="sm" fw={won ? 900 : ours || active ? 700 : 500} c={done && !won ? "dimmed" : undefined} truncate title={side.name}>{side.name}</Text>
           {side.starter && !done && <span className="starter-mark" title={t("throws first in this leg")}>A</span>}
         </Group>
@@ -483,5 +495,17 @@ function BoardLine({ side, ours = false, done = false, soon = false, won = false
         </Group>
       )}
     </Box>
+  );
+}
+
+/** Our club's small logo before our player on a board (else a club badge). */
+function ClubMark() {
+  const { site } = usePage<SharedProps>().props;
+  const scheme = useComputedColorScheme("dark");
+  const logo = scheme === "dark" ? site.logo?.dark || site.logo?.light : site.logo?.light || site.logo?.dark;
+  return (
+    <span className="club-mark" title={site.name}>
+      {logo ? <img src={logo} alt={site.name} /> : <IconTarget size={11} stroke={2.2} />}
+    </span>
   );
 }

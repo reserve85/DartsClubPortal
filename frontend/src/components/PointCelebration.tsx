@@ -62,17 +62,24 @@ export function PointCelebration({ item, onDone }: { item: Celebration; onDone: 
     <div className={item.ours ? "boom-text" : "boom-text calm-text"}>
       {/* The darts call - in every language. */}
       <div className="boom-title">Game shot and the match!</div>
-      {(item.ourPlayer || item.theirPlayer) && (
-        <div className="boom-row boom-game">
-          <Names className={`boom-left ${left}`} names={item.ourPlayer} />
-          <span className="boom-legs num">{legs}</span>
-          <Names className={`boom-right ${right}`} names={item.theirPlayer} />
+      {/* One block per side: players with their team below (ours with the
+          club logo behind); the result and the matchday score in between. */}
+      <div className="boom-duel">
+        <div className={`boom-side is-ours ${left}`}>
+          <span className="boom-mark" aria-hidden>
+            {logo ? <img src={logo} alt="" /> : <IconTarget size={64} stroke={1.4} />}
+          </span>
+          <Names className="boom-players" names={item.ourPlayer} />
+          <span className="boom-team">{item.team}</span>
         </div>
-      )}
-      <div className="boom-row boom-sub">
-        <span className={`boom-left ${left}`}>{item.team}</span>
-        <span className="boom-score num">{item.own}:{item.opponent}</span>
-        <span className={`boom-right ${right}`}>{item.opponentTeam}</span>
+        <div className="boom-mid">
+          <span className="boom-legs num">{legs}</span>
+          <span className="boom-score num">{item.own}:{item.opponent}</span>
+        </div>
+        <div className={`boom-side is-theirs ${right}`}>
+          <Names className="boom-players" names={item.theirPlayer} />
+          <span className="boom-team">{item.opponentTeam}</span>
+        </div>
       </div>
     </div>
   );
