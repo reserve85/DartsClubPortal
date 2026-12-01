@@ -3977,3 +3977,36 @@ msgstr ""
 #, python-format
 msgid "%(name)s was already rejected."
 msgstr ""
+
+msgid "Real time"
+msgstr ""
+
+msgid "Every matchday of the club today. Every visit appears at once."
+msgstr ""
+
+msgid "Game %(n)s"
+msgstr ""
+
+msgid "finished"
+msgstr ""
+
+msgid "throwing"
+msgstr ""
+
+msgid "throws first in this leg"
+msgstr ""
+
+msgid "Checkout possible"
+msgstr ""
+
+msgid "starts soon"
+msgstr ""
+
+msgid "Game overview"
+msgstr ""
+
+msgid "Show games (%(n)s)"
+msgstr ""
+
+msgid "Hide games"
+msgstr ""

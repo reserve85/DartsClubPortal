@@ -133,6 +133,7 @@ Every option is also documented inline in
 | `NULIGA_MAX_RETRIES` | `24` | Failures in a row before the system account is told |
 | `DARTHELFER_SYNC` | `True` | Link the matchdays to their Darthelfer event (score, live ticker) |
 | `DARTHELFER_LIVE_MINUTES` | `2` | Running matchdays: read the score every N minutes in the background |
+| `DARTHELFER_SOCKET` | `True` | Live ticker: the browser follows the boards on Darthelfer's websocket (`False` = polling only) |
 | `CALENDAR_REMINDERS` | `240,90` | Reminders in the subscribed calendar, minutes before the start (empty = none) |
 
 The server reads the public pages of nuLiga (`*.liga.nu`) and Darthelfer

@@ -5403,3 +5403,36 @@ msgstr "%(name)s ist bereits freigegeben."
 #, python-format
 msgid "%(name)s was already rejected."
 msgstr "%(name)s wurde bereits abgelehnt."
+
+msgid "Real time"
+msgstr "Echtzeit"
+
+msgid "Every matchday of the club today. Every visit appears at once."
+msgstr "Alle Spieltage des Vereins von heute. Jede Aufnahme erscheint sofort."
+
+msgid "Game %(n)s"
+msgstr "Spiel %(n)s"
+
+msgid "finished"
+msgstr "beendet"
+
+msgid "throwing"
+msgstr "wirft"
+
+msgid "throws first in this leg"
+msgstr "Anwurf in diesem Leg"
+
+msgid "Checkout possible"
+msgstr "Finish möglich"
+
+msgid "starts soon"
+msgstr "startet gleich"
+
+msgid "Game overview"
+msgstr "Spielübersicht"
+
+msgid "Show games (%(n)s)"
+msgstr "Spiele anzeigen (%(n)s)"
+
+msgid "Hide games"
+msgstr "Spiele ausblenden"

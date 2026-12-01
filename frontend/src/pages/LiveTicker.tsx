@@ -1,28 +1,14 @@
 import { Head, Link, router } from "@inertiajs/react";
-import { Badge, Box, Button, Group, Paper, Progress, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
-import { IconBroadcast, IconExternalLink } from "@tabler/icons-react";
+import { Badge, Box, Button, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton } from "@mantine/core";
+import { IconBroadcast, IconChevronDown, IconChevronUp, IconExternalLink } from "@tabler/icons-react";
 import dayjs from "dayjs";
-import { useEffect, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Flash } from "../components/Flash";
+import { PointCelebration, type Celebration } from "../components/PointCelebration";
 import type { DarthelferInfo } from "../components/Matchdays";
+import { parseBoards, useDarthelferSocket, type Board, type BoardSide } from "../components/darthelferLive";
 import { EmptyState, PageHeader } from "../components/ui";
 import { useT } from "../i18n";
-
-interface Side {
-  name: string;
-  legs: number | null;
-  rest: number | null;
-  average: number | null;
-  lastThrow?: number | null;
-  active?: boolean;
-}
-
-interface Running {
-  board: string;
-  home: Side;
-  guest: Side;
-  inGame: boolean;
-}
 
 interface Game {
   no: number;
@@ -32,6 +18,10 @@ interface Game {
   homeLegs: number | null;
   guestLegs: number | null;
   done: boolean;
+  gameId?: string;
+  homeId?: string;
+  /** Not created at Darthelfer yet. */
+  placeholder?: boolean;
 }
 
 interface TickerMatchday {
@@ -46,61 +36,201 @@ interface TickerMatchday {
   own: boolean;
   darthelfer: DarthelferInfo | null;
   games: Game[];
-  running: Running[];
+  running: Board[];
   homeIsOwn: boolean;
+  legsToWin?: number | null;
+  /** Games a matchday of this team usually has (placeholders for the rest). */
+  expectedGames?: number | null;
   checked: string | null;
+  eventId?: string;
 }
 
 interface Props {
   matchdays: TickerMatchday[];
   linked: boolean;
+  socket?: string;
   now: string;
 }
 
-// Live: every 10 s in the background (AJAX), otherwise every 30 s.
+/** One matchday as shown: the server's data with the boards pushed live on top. */
+interface View {
+  m: TickerMatchday;
+  boards: Board[];
+  games: Game[];
+  own: number | null;
+  opponent: number | null;
+  played: number;
+  total: number;
+}
+
+// Polling the server: every 10 s while live, 30 s otherwise. With the
+// websocket the boards (and the legs of the running games) come live, the
+// server is then only asked every 30 s for state, finished games and names.
 const LIVE_SECONDS = 10;
 const IDLE_SECONDS = 30;
 
+/** The running games' legs from the boards; the score counted from the games. */
+function merge(m: TickerMatchday, pushed: Board[] | undefined): View {
+  const dh = m.darthelfer;
+  const boards = dh?.finished ? [] : pushed ?? m.running;
+  const byGame = new Map(boards.filter((b) => b.game !== null).map((b) => [b.game as number, b]));
+  const need = m.legsToWin ?? null;
+  const games = m.games.map((g) => {
+    const b = byGame.get(g.no);
+    if (!b || g.done || b.home.legs === null || b.guest.legs === null) return g;
+    const [hl, gl] = [b.home.legs, b.guest.legs];
+    const done = hl !== gl && (!!b.done || (need !== null && Math.max(hl, gl) >= need));
+    return { ...g, homeLegs: hl, guestLegs: gl, done };
+  });
+  // Darthelfer creates the games one after another: the rest as placeholders
+  // (as many games as the team's matchdays usually have).
+  const expected = dh ? m.expectedGames ?? 0 : 0;
+  let next = games.reduce((n, g) => Math.max(n, g.no || 0), 0);
+  while (games.length < expected) {
+    next += 1;
+    games.push({ no: next, type: "", home: "", guest: "", homeLegs: null, guestLegs: null, done: false, placeholder: true });
+  }
+  let own: number | null = null;
+  let opponent: number | null = null;
+  let played = dh?.played ?? 0;
+  if (dh?.score && games.length) {
+    let home = 0;
+    let guest = 0;
+    for (const g of games) {
+      if (!g.done || g.homeLegs === null || g.guestLegs === null) continue;
+      if (g.homeLegs > g.guestLegs) home += 1;
+      else guest += 1;
+    }
+    [own, opponent] = m.homeIsOwn ? [home, guest] : [guest, home];
+    played = home + guest;
+  } else if (dh?.score && dh.total) {
+    // No league games (e.g. a tournament linked by hand): no team score.
+    [own, opponent] = dh.score.split(":").map(Number);
+  }
+  return { m, boards, games, own, opponent, played, total: Math.max(dh?.total ?? 0, games.length) };
+}
+
 /** Live ticker of the whole club: every matchday of today, live from Darthelfer. */
-export default function LiveTicker({ matchdays, now }: Props) {
+export default function LiveTicker({ matchdays, now, socket = "" }: Props) {
   const t = useT();
+  const [pushed, setPushed] = useState<Record<string, Board[]>>({});
+  const eventIds = matchdays.map((m) => m.eventId || "").filter(Boolean);
+  const onBoards = useCallback(
+    (eventId: string, infos: Record<string, unknown>[]) => {
+      const m = matchdays.find((x) => x.eventId === eventId);
+      if (m) setPushed((p) => ({ ...p, [eventId]: parseBoards(infos, m.games) }));
+    },
+    [matchdays],
+  );
+  const socketState = useDarthelferSocket(socket, eventIds, onBoards);
+  const realtime = socketState === "live";
+
+  const views = useMemo(
+    () => matchdays.map((m) => merge(m, realtime && m.eventId ? pushed[m.eventId] : undefined)),
+    [matchdays, pushed, realtime],
+  );
+
+  // A game of a live matchday is decided: show it (ours with logo and burst,
+  // theirs calmly). Each game once - also when it flickers (socket lost,
+  // server a tick behind) - and nothing for the games done at the first look.
+  const seenDone = useRef<Record<number, Set<number>>>({});
+  const [party, setParty] = useState<Celebration[]>([]);
+  useEffect(() => {
+    const decided: Celebration[] = [];
+    for (const v of views) {
+      if (v.own === null || v.opponent === null) continue;
+      const first = !seenDone.current[v.m.id];
+      const seen = (seenDone.current[v.m.id] ??= new Set());
+      for (const g of v.games) {
+        if (!g.done || g.homeLegs === null || g.guestLegs === null || seen.has(g.no)) continue;
+        seen.add(g.no);
+        if (first || !v.m.darthelfer?.live) continue;
+        const homeWon = g.homeLegs > g.guestLegs;
+        const [ourPlayer, theirPlayer] = v.m.homeIsOwn ? [g.home, g.guest] : [g.guest, g.home];
+        const [ourLegs, theirLegs] = v.m.homeIsOwn ? [g.homeLegs, g.guestLegs] : [g.guestLegs, g.homeLegs];
+        decided.push({
+          key: `${v.m.id}-${g.no}`,
+          ours: homeWon === v.m.homeIsOwn,
+          team: v.m.team,
+          opponentTeam: v.m.opponent,
+          own: v.own,
+          opponent: v.opponent,
+          ourPlayer,
+          theirPlayer,
+          ourLegs,
+          theirLegs,
+        });
+      }
+    }
+    if (decided.length) setParty((p) => [...p, ...decided].slice(-4));
+  }, [views]);
+  const partyDone = useCallback(() => setParty((p) => p.slice(1)), []);
+
   const active = matchdays.some((m) => !m.darthelfer?.finished);
   const live = matchdays.filter((m) => m.darthelfer?.live).length;
-  const seconds = live ? LIVE_SECONDS : IDLE_SECONDS;
+  // The games of each matchday: shown by default with at most one live
+  // matchday; with several, the boards of all of them fit on one screen.
+  // A choice holds while the page is open (not stored).
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const showGames = chosen ?? live < 2;
+  const seconds = live && !realtime ? LIVE_SECONDS : IDLE_SECONDS;
   useEffect(() => {
     if (!active) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") // AJAX: only the data, the page stays where it is (no reload, no jump).
         router.reload({ only: ["matchdays", "now"] });
     }, seconds * 1000);
-    return () => window.clearInterval(timer);
+    // Back on the page (phone unlocked, tab shown again): catch up at once.
+    const back = () => {
+      if (document.visibilityState === "visible") router.reload({ only: ["matchdays", "now"] });
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", back);
+    };
   }, [active, seconds]);
 
   return (
     <>
       <Head title={t("Live ticker")} />
+      {party.length > 0 && <PointCelebration key={party[0].key} item={party[0]} onDone={partyDone} />}
       <PageHeader
         title={t("Live ticker")}
         subtitle={[dayjs(now).format("dd, DD.MM.YYYY"), live ? t("%(n)s live", { n: live }) : null].filter(Boolean).join(" · ")}
         left={<IconBroadcast size={40} stroke={1.5} />}
         actions={
-          <Button component={Link} href="/schedule/" variant="default">
-            {t("Schedule")}
-          </Button>
+          <Group gap="md" wrap="nowrap">
+            {views.some((v) => v.games.length > 0) && (
+              <Switch checked={showGames} onChange={(e) => setChosen(e.currentTarget.checked)} label={t("Game overview")} />
+            )}
+            <Button component={Link} href="/schedule/" variant="default">
+              {t("Schedule")}
+            </Button>
+          </Group>
         }
       >
-        <Text size="sm" c="dimmed">
-          {t("Every matchday of the club today. The scores update every %(n)s seconds.", { n: seconds })}
-        </Text>
+        <Group gap="xs" wrap="nowrap" align="center">
+          {realtime && (
+            <Badge variant="light" color="teal" leftSection={<span className="live-dot-sm is-teal" />} style={{ flexShrink: 0 }}>
+              {t("Real time")}
+            </Badge>
+          )}
+          <Text size="sm" c="dimmed">
+            {realtime
+              ? t("Every matchday of the club today. Every visit appears at once.")
+              : t("Every matchday of the club today. The scores update every %(n)s seconds.", { n: seconds })}
+          </Text>
+        </Group>
       </PageHeader>
 
       {matchdays.length === 0 ? (
         <EmptyState>{t("No team plays today.")}</EmptyState>
       ) : (
         <Stack gap="md">
-          {matchdays.length > 1 && <QuickOverview matchdays={matchdays} />}
-          {matchdays.map((m) => (
-            <TickerCard key={m.id} m={m} />
+          {views.length > 1 && <QuickOverview views={views} />}
+          {views.map((v) => (
+            <TickerCard key={v.m.id} v={v} showGames={showGames} />
           ))}
         </Stack>
       )}
@@ -109,13 +239,12 @@ export default function LiveTicker({ matchdays, now }: Props) {
 }
 
 /** All teams at a glance: status, score, progress - a tap jumps to the details. */
-function QuickOverview({ matchdays }: { matchdays: TickerMatchday[] }) {
+function QuickOverview({ views }: { views: View[] }) {
   const t = useT();
   return (
-    <SimpleGrid cols={{ base: 1, sm: Math.min(matchdays.length, 3) }} spacing="sm">
-      {matchdays.map((m) => {
+    <SimpleGrid cols={{ base: 1, xs: 2, md: Math.min(views.length, 3) }} spacing="sm">
+      {views.map(({ m, own, opponent, played, total }) => {
         const dh = m.darthelfer;
-        const [own, opponent] = dh?.score ? dh.score.split(":").map(Number) : [null, null];
         const lead = own === null || opponent === null ? 0 : Math.sign(own - opponent);
         return (
           <UnstyledButton
@@ -136,19 +265,19 @@ function QuickOverview({ matchdays }: { matchdays: TickerMatchday[] }) {
               </Box>
               <Box ta="right" style={{ flexShrink: 0 }}>
                 {own === null ? (
-                  <Text fw={800} fz={20} lh={1} className="num" c="dimmed">{m.time || "–"}</Text>
+                  <Text fw={800} fz={20} lh={1} className="num" c="dimmed">{dh?.live ? "–:–" : m.time || "–"}</Text>
                 ) : (
                   <Text fw={900} fz={28} lh={1} className="num" c={lead > 0 ? "teal" : lead < 0 ? "red" : undefined}>
                     <Flash value={`${own}:${opponent}`}>{own}:{opponent}</Flash>
                   </Text>
                 )}
-                {dh?.total ? (
-                  <Text size="xs" c="dimmed" mt={4} className="num"><Flash value={dh.played}>{dh.played ?? 0}/{dh.total}</Flash></Text>
+                {total ? (
+                  <Text size="xs" c="dimmed" mt={4} className="num">{played}/{total}</Text>
                 ) : null}
               </Box>
             </Group>
-            {dh?.total ? (
-              <Progress size={4} radius="xl" mt={8} value={(100 * (dh.played ?? 0)) / dh.total} color={dh.live ? "red" : "gray"} />
+            {total ? (
+              <Progress size={4} radius="xl" mt={8} value={(100 * played) / total} color={dh?.live ? "red" : "gray"} />
             ) : null}
           </UnstyledButton>
         );
@@ -157,14 +286,18 @@ function QuickOverview({ matchdays }: { matchdays: TickerMatchday[] }) {
   );
 }
 
-function TickerCard({ m }: { m: TickerMatchday }) {
+function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
   const t = useT();
+  const { m, own, opponent, played, total, boards, games } = v;
+  // One card can be opened or closed on its own; the switch on top resets it.
+  const [open, setOpen] = useState(showGames);
+  useEffect(() => setOpen(showGames), [showGames]);
   const dh = m.darthelfer;
-  const [own, opponent] = dh?.score ? dh.score.split(":").map(Number) : [null, null];
   const lead = own === null || opponent === null ? 0 : Math.sign(own - opponent);
   // Darthelfer lists the home side first; the ticker shows our side first.
   const pair = (home: string, guest: string) => (m.homeIsOwn ? [home, guest] : [guest, home]);
   const legs = (a: number | null, b: number | null) => (m.homeIsOwn ? [a, b] : [b, a]);
+  const onBoard = new Set(boards.filter((b) => !b.done && b.game !== null).map((b) => b.game));
 
   return (
     <Paper id={`md-${m.id}`} withBorder radius="lg" p={0} className={dh?.live ? "ticker-card is-live" : "ticker-card"} style={{ overflow: "hidden", scrollMarginTop: 72 }}>
@@ -200,7 +333,7 @@ function TickerCard({ m }: { m: TickerMatchday }) {
       {/* Scoreboard: our team - score - opponent */}
       <Box px="md" py="md" className="scoreboard">
         <Text fw={800} ta="right" lineClamp={2} className="scoreboard-name">{m.team}</Text>
-        {own === null && m.time ? (
+        {own === null && m.time && !dh?.live ? (
           <Box className="scoreboard-score is-time">
             <span className="num">{m.time}</span>
           </Box>
@@ -214,58 +347,83 @@ function TickerCard({ m }: { m: TickerMatchday }) {
         <Text fw={800} lineClamp={2} className="scoreboard-name">{m.opponent}</Text>
       </Box>
 
-      {dh?.score && dh.total ? (
+      {own !== null && total ? (
         <Box px="md" pb="sm">
           <Progress.Root size={6} radius="xl">
-            <Progress.Section value={(100 * (dh.played ?? 0)) / dh.total} color={dh.live ? "red" : "gray"} />
+            <Progress.Section value={(100 * played) / total} color={dh?.live ? "red" : "gray"} />
           </Progress.Root>
           <Text size="xs" c="dimmed" mt={6} ta="center">
-            {t("%(played)s of %(total)s games played", { played: dh.played ?? 0, total: dh.total })}
+            {t("%(played)s of %(total)s games played", { played, total })}
           </Text>
         </Box>
       ) : null}
 
-      {m.running.length > 0 && (
+      {boards.length > 0 && (
         <Box px="md" pb="md">
           <SectionTitle>{t("On the boards now")}</SectionTitle>
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
-            {m.running.map((r, i) => {
+            {boards.map((r) => {
               const [a, b] = m.homeIsOwn ? [r.home, r.guest] : [r.guest, r.home];
               return (
-                <Paper key={i} radius="md" p="sm" className="board-card">
-                  <Group justify="space-between" mb={6}>
-                    <Text size="xs" fw={800} tt="uppercase" c="dimmed" style={{ letterSpacing: ".06em" }}>{r.board || t("Board")}</Text>
-                    <Text size="xs" c="dimmed">{t("Legs")} · {t("Rest")}</Text>
+                <Paper key={r.key || r.board} radius="md" p="sm" className={r.done ? "board-card is-done" : "board-card"}>
+                  <Group justify="space-between" mb={6} wrap="nowrap" gap="xs">
+                    <Text size="xs" fw={800} tt="uppercase" c="dimmed" style={{ letterSpacing: ".06em" }} truncate>
+                      {[r.board || t("Board"), r.game ? t("Game %(n)s", { n: r.game }) : null].filter(Boolean).join(" · ")}
+                    </Text>
+                    <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
+                      {r.done ? t("finished") : r.soon ? t("starts soon") : r.bestOf ? t("Best of %(n)s", { n: r.bestOf }) : null}
+                    </Text>
                   </Group>
-                  <BoardLine side={a} ours />
-                  <BoardLine side={b} />
+                  <BoardLine side={a} ours done={!!r.done} soon={!!r.soon} won={!!r.done && (a.legs ?? 0) > (b.legs ?? 0)} />
+                  <BoardLine side={b} done={!!r.done} soon={!!r.soon} won={!!r.done && (b.legs ?? 0) > (a.legs ?? 0)} />
                 </Paper>
               );
             })}
           </SimpleGrid>
+          <Group gap="md" mt={6} className="board-legend">
+            <Text size="xs" c="dimmed"><span className="throw-marker is-on" /> {t("throwing")}</Text>
+            <Text size="xs" c="dimmed"><span className="starter-mark">A</span> {t("throws first in this leg")}</Text>
+            <Text size="xs" c="dimmed">{t("Legs")} · {t("Rest")}</Text>
+          </Group>
         </Box>
       )}
 
-      {m.games.length > 0 && (
+      {games.length > 0 && (
         <Box px="md" pb="md">
-          <SectionTitle>{t("Games")}</SectionTitle>
+          <Group justify="space-between" mb={8} wrap="nowrap" gap="xs">
+            <SectionTitle mb={0}>{t("Games")}</SectionTitle>
+            <Switch size="xs" checked={open} onChange={(e) => setOpen(e.currentTarget.checked)} label={t("Game overview")} />
+          </Group>
+          {!open && (
+            <Button variant="subtle" color="gray" size="compact-sm" fullWidth onClick={() => setOpen(true)} rightSection={<IconChevronDown size={14} />}>
+              {t("Show games (%(n)s)", { n: games.length })}
+            </Button>
+          )}
+        </Box>
+      )}
+
+      {games.length > 0 && open && (
+        <Box px="md" pb="md" mt={-8}>
           <Stack gap={0}>
-            {m.games.map((g) => {
+            {games.map((g) => {
               const [a, b] = pair(g.home, g.guest);
               const [la, lb] = legs(g.homeLegs, g.guestLegs);
               const win = g.done && la !== null && lb !== null ? la > lb : null;
-              const running = !g.done && la !== null;
+              const running = !g.done && (onBoard.has(g.no) || (la !== null && lb !== null && la + lb > 0));
               const cls = win === null ? (running ? "game-score is-running" : "game-score") : win ? "game-score is-win" : "game-score is-loss";
               return (
                 <Box key={g.no} className="game-row" style={{ opacity: g.done || running ? 1 : 0.5 }}>
                   <Text size="xs" c="dimmed" className="num" w={22}>{g.no}</Text>
                   <Text size="sm" fw={win === true ? 800 : 500} c={win === false ? "dimmed" : undefined} truncate style={{ flex: 1, minWidth: 0 }}>{a}</Text>
-                  <Flash value={`${la}:${lb}:${g.done}`} className={cls}>{la !== null && lb !== null ? `${la} : ${lb}` : "–"}</Flash>
+                  <Flash value={`${la}:${lb}:${g.done}`} className={cls}>{la !== null && lb !== null ? `${la} : ${lb}` : "– : –"}</Flash>
                   <Text size="sm" fw={win === false ? 800 : 500} c={win === true ? "dimmed" : undefined} ta="right" truncate style={{ flex: 1, minWidth: 0 }}>{b}</Text>
                 </Box>
               );
             })}
           </Stack>
+          <Button variant="subtle" color="gray" size="compact-sm" fullWidth mt={6} onClick={() => setOpen(false)} rightSection={<IconChevronUp size={14} />}>
+            {t("Hide games")}
+          </Button>
         </Box>
       )}
 
@@ -276,30 +434,54 @@ function TickerCard({ m }: { m: TickerMatchday }) {
   );
 }
 
-function SectionTitle({ children }: { children: ReactNode }) {
+function SectionTitle({ children, mb = 8 }: { children: ReactNode; mb?: number }) {
   return (
-    <Text size="xs" fw={800} tt="uppercase" c="dimmed" mb={8} style={{ letterSpacing: ".06em" }}>
+    <Text size="xs" fw={800} tt="uppercase" c="dimmed" mb={mb} style={{ letterSpacing: ".06em" }}>
       {children}
     </Text>
   );
 }
 
-/** One side of a board: name, "throwing" marker, last throw, legs, rest. */
-function BoardLine({ side, ours = false }: { side: Side; ours?: boolean }) {
+/** One side of a board: throwing marker, name, leg starter, last visits, legs, rest. */
+function BoardLine({ side, ours = false, done = false, soon = false, won = false }: { side: BoardSide; ours?: boolean; done?: boolean; soon?: boolean; won?: boolean }) {
   const t = useT();
+  const active = !done && !soon && !!side.active;
+  const visits = (side.visits ?? []).filter((x): x is number => x !== null);
+  const shown = visits.length ? visits : side.lastThrow !== null && side.lastThrow !== undefined ? [side.lastThrow] : [];
+  // No average before the first visit (Darthelfer sends "0.00").
+  const avg = Number(side.average) > 0 ? Number(side.average) : null;
   return (
-    <Group justify="space-between" wrap="nowrap" gap="xs" py={3} className={side.active ? "board-line is-active" : "board-line"}>
-      <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
-        <span className="throw-marker" title={side.active ? t("Throwing") : undefined} />
-        <Text size="sm" fw={ours || side.active ? 700 : 500} truncate title={side.active ? `${side.name} · ${t("Throwing")}` : side.name}>{side.name}</Text>
+    <Box py={4} className={active ? "board-line is-active" : "board-line"}>
+      <Group justify="space-between" wrap="nowrap" gap="xs">
+        <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+          <span className={active ? "throw-marker is-on" : "throw-marker"} title={active ? t("Throwing") : undefined} />
+          <Text size="sm" fw={won ? 900 : ours || active ? 700 : 500} c={done && !won ? "dimmed" : undefined} truncate title={side.name}>{side.name}</Text>
+          {side.starter && !done && <span className="starter-mark" title={t("throws first in this leg")}>A</span>}
+        </Group>
+        <Group gap={8} wrap="nowrap" style={{ flexShrink: 0 }}>
+          <Flash value={side.legs} className="leg-pill num">{side.legs ?? 0}</Flash>
+          {!done && <Text
+            size="md"
+            fw={800}
+            c={side.canCheck ? "teal" : active ? undefined : "dimmed"}
+            className="num board-rest"
+            title={side.canCheck ? t("Checkout possible") : t("Rest")}
+          >
+            <Flash value={side.rest}>{side.rest ?? "–"}</Flash>
+          </Text>}
+        </Group>
       </Group>
-      <Group gap={10} wrap="nowrap">
-        {side.lastThrow !== null && side.lastThrow !== undefined && (
-          <Text size="xs" c="dimmed" className="num" title={t("Last throw")}><Flash value={side.lastThrow}>{side.lastThrow}</Flash></Text>
-        )}
-        <Flash value={side.legs} className="leg-pill num">{side.legs ?? 0}</Flash>
-        <Text size="sm" fw={side.active ? 800 : 500} c={side.active ? undefined : "dimmed"} className="num" w={34} ta="right"><Flash value={side.rest}>{side.rest ?? "–"}</Flash></Text>
-      </Group>
-    </Group>
+      {!done && (shown.length > 0 || avg !== null) && (
+        <Group gap={6} wrap="nowrap" pl={14} mt={2} className="board-meta">
+          {shown.map((x, i) => (
+            <span key={i} className={i === shown.length - 1 ? "visit is-last" : "visit"}>{x}</span>
+          ))}
+          {avg !== null && Number.isFinite(avg) && (
+            <Text size="xs" c="dimmed" className="num" ml="auto" title={t("Average")}>Ø {avg.toFixed(1)}</Text>
+          )}
+          {side.t180 ? <Badge size="xs" color="yellow" variant="light">{side.t180}× 180</Badge> : null}
+        </Group>
+      )}
+    </Box>
   );
 }

@@ -178,6 +178,7 @@ class LiveTickerView(LoginRequiredMixin, View):
         )
         if darthelfer.enabled():
             now = timezone.now()
+            follow = []
             for m in rows:
                 state = (m.darthelfer_data or {}).get("state")
                 start = darthelfer._start(m)
@@ -186,7 +187,9 @@ class LiveTickerView(LoginRequiredMixin, View):
                     and state != darthelfer.CLOSED
                     and (state == darthelfer.LIVE or start - timedelta(minutes=30) <= now)
                 ):
-                    darthelfer.refresh_if_stale(m, seconds=10)
+                    follow.append(m)
+            # Read in parallel: one slow answer must not hold up the page.
+            darthelfer.refresh_stale(follow, seconds=10)
         user = request.user
         own = {user.team_id} if user.team_id else set()
         player = getattr(user, "player_link", None)
@@ -196,6 +199,8 @@ class LiveTickerView(LoginRequiredMixin, View):
                     "team_id", flat=True
                 )
             )
+
+        expected = darthelfer.usual_games({m.team_id for m in rows})
 
         def item(m):
             data = m.darthelfer_data or {}
@@ -216,7 +221,11 @@ class LiveTickerView(LoginRequiredMixin, View):
                 ],
                 "running": data.get("running") or [],
                 "homeIsOwn": data.get("homeIsOwn", m.venue == "home"),
+                "legsToWin": data.get("legsToWin"),
+                "expectedGames": expected.get(m.team_id),
                 "checked": data.get("checked"),
+                # The browser follows the boards on Darthelfer's websocket.
+                "eventId": m.darthelfer_id if info and info["live"] else "",
             }
 
         order = {"live": 0, "soon": 1, "done": 2}
@@ -232,6 +241,7 @@ class LiveTickerView(LoginRequiredMixin, View):
             props={
                 "matchdays": items,
                 "linked": darthelfer.enabled(),
+                "socket": darthelfer.socket_url(),
                 "now": timezone.localtime().isoformat(),
             },
         )

@@ -193,6 +193,93 @@ class TestScore:
         assert board["guest"]["active"] and not board["home"]["active"]
         assert board["home"]["lastThrow"] == 60
 
+    def test_board_details_and_orientation_by_game(self):
+        """The board's game says who is home - even when Darthelfer lists the
+        guest first; finished boards go last, the last visits are kept."""
+        tournament = _tournament()
+        for i, g in enumerate(tournament["turnierMain"]["tournamentLeagueGameEntities"]):
+            g["gameId"] = f"game-{i + 1}"
+        games = darthelfer.parse_tournament(tournament, True)["games"]
+        assert darthelfer.parse_tournament(tournament, True)["legsToWin"] == 3
+        running_game = {
+            "gameId": "game-4",
+            "boardName": "Board 10",
+            "spieler1Id": "g1",  # the guest first
+            "spieler1Name": "Carl",
+            "spieler1Legs": 1,
+            "spieler1Togo": 32,
+            "canCheckSpieler1": True,
+            "spieler1Count180er": "1",
+            "legSpieler1": {
+                "scores": [
+                    {"counter": 5, "value": 100},
+                    {"counter": 1, "value": 60},
+                    {"counter": 3, "value": 140},
+                    {"counter": 7, "value": 41},
+                    {"counter": 9, "value": None},  # being thrown
+                ]
+            },
+            "spieler2Id": "h2",
+            "spieler2Name": "Ben",
+            "spieler2Legs": 1,
+            "spieler2Togo": 301,
+            "spielerIdActive": "g1",
+            "spielerIdLegAnwurf": "h2",
+            "bestOfLegs": 5,
+        }
+        finished = {
+            "gameId": "game-1",
+            "boardName": "Board 2",
+            "abgeschlossen": True,
+            "spieler1Id": "h1",
+            "spieler1Legs": 3,
+            "spieler2Id": "g1",
+            "spieler2Legs": 1,
+        }
+        soon = {"boardName": "Board 9", "startssoon": True, "spieler1Id": "x", "spieler2Id": "y"}
+        boards = darthelfer.parse_running({"gameShortInfos": [finished, running_game, soon]}, games)
+        assert [b["board"] for b in boards] == ["Board 9", "Board 10", "Board 2"]
+        board = boards[1]
+        assert board["game"] == 4 and board["key"] == "game-4" and board["bestOf"] == 5
+        assert board["home"]["name"] == "Ben" and board["home"]["starter"]
+        guest = board["guest"]
+        assert guest["name"] == "Carl" and guest["active"] and guest["canCheck"]
+        assert guest["visits"] == [140, 100, 41] and guest["t180"] == 1
+        assert boards[2]["done"] and boards[2]["home"]["legs"] == 3
+        assert boards[0]["soon"] and boards[0]["game"] is None
+
+    def test_matchdays_are_read_in_parallel(self, season, team):
+        """The ticker reads every stale matchday at once (threads), the
+        database is written afterwards; fresh ones are not read."""
+        today = timezone.localdate()
+        fresh = timezone.now().isoformat()
+        mds = [
+            Matchday.objects.create(
+                team=team,
+                season=season,
+                opponent=f"Gegner {i}",
+                venue="home",
+                date=today,
+                darthelfer_id=f"e{i}",
+                darthelfer_data={"state": "gestartet", **({"checked": fresh} if i == 2 else {})},
+            )
+            for i in range(3)
+        ]
+        read = []
+
+        def tournament(path, payload):
+            read.append(path)
+            return _tournament()
+
+        with _serve(
+            {"/api/public/tournament/gameshortinfos/": SHORT, "/api/public/tournament/": tournament}
+        ):
+            darthelfer.refresh_stale(mds, seconds=10)
+        assert sorted(read) == ["/api/public/tournament/e0", "/api/public/tournament/e1"]
+        for md in mds[:2]:
+            md.refresh_from_db()
+            assert md.darthelfer_data["own"] == 2 and md.darthelfer_data["running"]
+
     def test_refresh_stores_state_score_and_boards(self, home_md):
         Matchday.objects.filter(pk=home_md.pk).update(darthelfer_id="e1")
         home_md.refresh_from_db()
@@ -268,6 +355,53 @@ class TestPages:
         assert entry["darthelfer"]["live"] and entry["darthelfer"]["score"] == "2:1"
         assert entry["running"][0]["board"] == "Board 1"
         assert "ids" not in entry["games"][0]
+        # The browser follows the running matchday on Darthelfer's websocket.
+        assert entry["eventId"] == "e1" and entry["legsToWin"] == 3
+        assert props["socket"] == ""  # sync switched off: no socket either
+
+    def test_number_of_games_for_placeholders_only_when_clear(self, season, team, home_md):
+        def old(day, total):
+            Matchday.objects.create(
+                team=team,
+                season=season,
+                opponent=f"Alt {day}",
+                venue="home",
+                date=datetime(2026, 11, day),
+                darthelfer_id=f"old{day}",
+                darthelfer_data={"state": "abgeschlossen", "total": total},
+            )
+
+        old(1, 16)
+        assert darthelfer.usual_games({team.pk}) == {}  # one matchday: not clear yet
+        old(2, 16)
+        # Today's matchday (being created at Darthelfer) does not count.
+        Matchday.objects.create(
+            team=team,
+            season=season,
+            opponent="Heute",
+            venue="home",
+            date=timezone.localdate(),
+            darthelfer_id="today",
+            darthelfer_data={"state": "abgeschlossen", "total": 3},
+        )
+        assert darthelfer.usual_games({team.pk}) == {team.pk: 16}
+        old(3, 12)
+        assert darthelfer.usual_games({team.pk}) == {}  # they differ: no placeholders
+
+    def test_live_ticker_socket(self, player_client, home_md, settings):
+        settings.DARTHELFER_SYNC = True
+        Matchday.objects.filter(pk=home_md.pk).update(
+            date=timezone.localdate(),
+            darthelfer_id="e1",
+            darthelfer_data={"state": "abgeschlossen"},
+        )
+        with mock.patch.object(darthelfer, "fetch_json") as fetch:
+            props = inertia_props(player_client.get(reverse("live_ticker")))
+        fetch.assert_not_called()  # finished: not read again
+        assert props["socket"].startswith("wss://www.darthelfer.de/")
+        assert props["matchdays"][0]["eventId"] == ""  # only live ones are followed
+        settings.DARTHELFER_SOCKET = False
+        assert inertia_props(player_client.get(reverse("live_ticker")))["socket"] == ""
 
     def test_overview_banner_and_row(self, player_client, home_md, settings):
         settings.DARTHELFER_SYNC = False

@@ -164,6 +164,8 @@ NULIGA_MAX_RETRIES = env_int("NULIGA_MAX_RETRIES", 24)  # ... this often, then t
 # daily (with the nuLiga import) and follow running ones every N minutes.
 DARTHELFER_SYNC = env_bool("DARTHELFER_SYNC", "True")
 DARTHELFER_LIVE_MINUTES = env_int("DARTHELFER_LIVE_MINUTES", 2)
+# Live ticker: the browser follows the boards on Darthelfer's websocket (False = polling only).
+DARTHELFER_SOCKET = env_bool("DARTHELFER_SOCKET", "True")
 # Calendar subscription: reminders before the start in minutes ("" = none).
 CALENDAR_REMINDERS = env("CALENDAR_REMINDERS", "240,90")
 

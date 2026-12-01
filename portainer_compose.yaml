@@ -113,6 +113,7 @@ services:
       # - NULIGA_MAX_RETRIES=24                        # failures in a row before the system admin is told | Default: 24
       # - DARTHELFER_SYNC=True                         # link matchdays to Darthelfer (score, live ticker) | Default: True
       # - DARTHELFER_LIVE_MINUTES=2                    # running matchdays: read the score every N minutes | Default: 2
+      # - DARTHELFER_SOCKET=True                       # live ticker: browser follows Darthelfer's websocket | Default: True
       # - CALENDAR_REMINDERS=240,90                    # calendar reminders before the start (minutes), empty = none | Default: 240,90
 
       # ── Optional tuning ─────────────────────────────────────────────────

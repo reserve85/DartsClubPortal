@@ -35,6 +35,7 @@ logger = logging.getLogger("app.matchdays")
 
 BASE = "https://www.darthelfer.de"
 PUBLIC_URL = BASE + "/public/tournament/{id}"
+SOCKET_URL = "wss://www.darthelfer.de/api/websocket/websocket"
 TIMEOUT = 20
 MAX_BYTES = 8_000_000
 USER_AGENT = "DartsClubPortal (+https://github.com/reserve85/DartsClubPortal)"
@@ -55,6 +56,18 @@ class DarthelferError(Exception):
 
 def enabled() -> bool:
     return bool(getattr(settings, "DARTHELFER_SYNC", True))
+
+
+def socket_url() -> str:
+    """Darthelfer's STOMP websocket for the browser ("" = poll only).
+
+    Its live page subscribes to ``/topic/public/tournament/game/infos/<id>``
+    (SockJS; the plain websocket transport is ``…/websocket``). Every visit
+    thrown is pushed there, so the ticker's boards follow without polling.
+    """
+    if not enabled() or not getattr(settings, "DARTHELFER_SOCKET", True):
+        return ""
+    return SOCKET_URL
 
 
 def live_every() -> timedelta:
@@ -285,7 +298,7 @@ def parse_tournament(data: dict, home_is_own: bool) -> dict:
     """
     main = data.get("turnierMain") or {}
     names = {
-        p.get("id"): p.get("name") or ""
+        p.get("id"): " ".join(str(p.get("name") or "").split())
         for p in (main.get("tournamentPlayerEntities") or [])
         + (main.get("ranglistePlayerEntities") or [])
     }
@@ -313,6 +326,9 @@ def parse_tournament(data: dict, home_is_own: bool) -> dict:
                 "homeLegs": home_legs,
                 "guestLegs": guest_legs,
                 "done": done,
+                # Links a game to its board on the live view (and its socket).
+                "gameId": g.get("gameId") or "",
+                "homeId": g.get("player1Id") or "",
                 "ids": [g.get("player1Id"), g.get("player2Id")],
             }
         )
@@ -326,48 +342,90 @@ def parse_tournament(data: dict, home_is_own: bool) -> dict:
         "opponent": opponent,
         "played": home_wins + guest_wins,
         "total": len(games),
+        "legsToWin": need,
         "games": games,
         "operator": main.get("eventOperatorId") or "",
     }
 
 
+VISITS = 3  # the last visits of the current leg shown per player
+
+
+def _side(info: dict, n: int) -> dict:
+    """One player (or doubles pair) of a board: ``n`` is 1 or 2."""
+    pid = info.get(f"spieler{n}Id") or ""
+    leg = info.get(f"legSpieler{n}") or {}
+    visits = [
+        _num(s.get("value"))
+        for s in sorted(leg.get("scores") or [], key=lambda s: s.get("counter") or 0)
+        if s.get("value") is not None and not s.get("invalid")
+    ]
+    return {
+        "id": pid,
+        "name": " ".join(str(info.get(f"spieler{n}Name") or "").split()),
+        "legs": _num(info.get(f"spieler{n}Legs")),
+        "rest": _num(info.get(f"spieler{n}Togo")),
+        "average": info.get(f"spieler{n}Average"),
+        "lastThrow": _num(info.get(f"spieler{n}LastThrow")),
+        "visits": visits[-VISITS:],
+        "active": bool(pid) and info.get("spielerIdActive") == pid,
+        "starter": bool(pid) and info.get("spielerIdLegAnwurf") == pid,
+        "canCheck": bool(info.get(f"canCheckSpieler{n}")),
+        "t180": _num(info.get(f"spieler{n}Count180er")) or 0,
+    }
+
+
 def parse_running(short: dict, games: list[dict]) -> list[dict]:
-    """Games on the boards right now (``gameshortinfos``), home side first."""
-    home_ids = {g["ids"][0] for g in games}
+    """The boards (``gameshortinfos``, also pushed on the websocket), home side first.
+
+    A board belongs to a league game through ``gameId``; that game says which
+    player is the home side. Finished games stay on the boards for a few
+    minutes at Darthelfer (``done``). Unfinished boards first, then by name.
+    Frontend twin: ``parseBoards`` in ``frontend/src/components/darthelferLive.ts``.
+    """
+    by_game = {g.get("gameId"): g for g in games if g.get("gameId")}
+    home_ids = {g.get("homeId") or (g.get("ids") or [None])[0] for g in games} - {None, ""}
     running = []
     for info in (short or {}).get("gameShortInfos") or []:
-        active = info.get("spielerIdActive")
-        one = {
-            "name": info.get("spieler1Name") or "",
-            "legs": _num(info.get("spieler1Legs")),
-            "rest": _num(info.get("spieler1Togo")),
-            "average": info.get("spieler1Average"),
-            "lastThrow": _num(info.get("spieler1LastThrow")),
-            "active": bool(active) and active == info.get("spieler1Id"),
-        }
-        two = {
-            "name": info.get("spieler2Name") or "",
-            "legs": _num(info.get("spieler2Legs")),
-            "rest": _num(info.get("spieler2Togo")),
-            "average": info.get("spieler2Average"),
-            "lastThrow": _num(info.get("spieler2LastThrow")),
-            "active": bool(active) and active == info.get("spieler2Id"),
-        }
-        if info.get("spieler2Id") in home_ids and info.get("spieler1Id") not in home_ids:
+        one, two = _side(info, 1), _side(info, 2)
+        game = by_game.get(info.get("gameId"))
+        if game is not None:
+            home_id = game.get("homeId") or (game.get("ids") or [None])[0]
+            swap = bool(home_id) and two["id"] == home_id
+        else:
+            swap = two["id"] in home_ids and one["id"] not in home_ids
+        if swap:
             one, two = two, one
         running.append(
             {
+                "key": info.get("gameId") or info.get("boardId") or info.get("id") or "",
                 "board": info.get("boardName") or "",
+                "game": game.get("no") if game else None,
                 "home": one,
                 "guest": two,
                 "inGame": bool(info.get("inGame")),
+                "done": bool(info.get("abgeschlossen")),
+                "soon": bool(info.get("startssoon")),
+                "bestOf": _num(info.get("bestOfLegs")),
             }
         )
+    running.sort(key=lambda r: (r["done"], _natural(r["board"])))
     return running
 
 
-def refresh(matchday: Matchday, now: datetime | None = None) -> None:
-    """Read one linked matchday's state, score and games. Never raises."""
+def _natural(text: str) -> list:
+    """ "Board 10" after "Board 9"."""
+    return [int(p) if p.isdigit() else p.casefold() for p in re.split(r"(\d+)", text or "")]
+
+
+GONE = object()  # the event was deleted at Darthelfer
+
+
+def read(matchday: Matchday, now: datetime | None = None):
+    """Fetch one linked matchday (network only, no database: may run in a thread).
+
+    Returns the new ``darthelfer_data``, or ``GONE``. Never raises.
+    """
     now = now or timezone.now()
     data = dict(matchday.darthelfer_data or {})
     try:
@@ -375,12 +433,9 @@ def refresh(matchday: Matchday, now: datetime | None = None) -> None:
     except DarthelferError as exc:
         logger.info("Darthelfer %s: %s", matchday.darthelfer_id, exc)
         data["checked"] = now.isoformat()
-        Matchday.objects.filter(pk=matchday.pk).update(darthelfer_data=data)
-        return
+        return data
     if not isinstance(answer, dict) or not answer.get("turnierMain"):
-        # The event is gone (deleted at Darthelfer): link again tomorrow.
-        Matchday.objects.filter(pk=matchday.pk).update(darthelfer_id="", darthelfer_data={})
-        return
+        return GONE
     data.update(parse_tournament(answer, matchday.venue == VenueChoice.HOME))
     data["running"] = []
     if data["state"] == LIVE:
@@ -390,15 +445,51 @@ def refresh(matchday: Matchday, now: datetime | None = None) -> None:
         except DarthelferError as exc:
             logger.info("Darthelfer live games %s: %s", matchday.darthelfer_id, exc)
     data["checked"] = now.isoformat()
+    return data
+
+
+def store(matchday: Matchday, data) -> None:
+    if data is GONE:
+        # The event is gone (deleted at Darthelfer): link again tomorrow.
+        Matchday.objects.filter(pk=matchday.pk).update(darthelfer_id="", darthelfer_data={})
+        matchday.darthelfer_id, matchday.darthelfer_data = "", {}
+        return
     Matchday.objects.filter(pk=matchday.pk).update(darthelfer_data=data)
     matchday.darthelfer_data = data
 
 
+def refresh(matchday: Matchday, now: datetime | None = None) -> None:
+    """Read one linked matchday's state, score and games. Never raises."""
+    store(matchday, read(matchday, now))
+
+
+def refresh_stale(matchdays, seconds: int = 30) -> None:
+    """The live ticker is open: read again what is older than ``seconds``.
+
+    Several matchdays are fetched in parallel (each needs one or two slow
+    requests); the database is written afterwards, in this thread.
+    """
+    now = timezone.now()
+    stale = [
+        md
+        for md in matchdays
+        if (checked := _checked(md)) is None or now - checked >= timedelta(seconds=seconds)
+    ]
+    if len(stale) <= 1:
+        for md in stale:
+            refresh(md, now)
+        return
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=min(len(stale), 8)) as pool:
+        answers = list(pool.map(lambda md: read(md, now), stale))
+    for md, data in zip(stale, answers, strict=True):
+        store(md, data)
+
+
 def refresh_if_stale(matchday: Matchday, seconds: int = 30) -> None:
     """The live ticker is open: read again when older than ``seconds``."""
-    checked = _checked(matchday)
-    if checked is None or timezone.now() - checked >= timedelta(seconds=seconds):
-        refresh(matchday)
+    refresh_stale([matchday], seconds)
 
 
 def _start(md: Matchday) -> datetime:
@@ -514,6 +605,28 @@ def set_by_hand(matchday: Matchday, event_id: str) -> None:
     matchday.darthelfer_id, matchday.darthelfer_data = event_id, data
     if event_id:
         refresh(matchday)
+
+
+def usual_games(team_ids, recent: int = 10) -> dict[int, int]:
+    """{team: games a matchday has}, when its last finished matchdays agree.
+
+    Darthelfer creates the games of a matchday one after another; the live
+    ticker shows placeholders for the ones still missing - only when the
+    number is clear (no guess: otherwise just the games Darthelfer has).
+    """
+    found: dict[int, int] = {}
+    today = timezone.localdate()
+    for team_id in team_ids:
+        rows = (
+            Matchday.objects.filter(team_id=team_id, darthelfer_data__state=CLOSED, date__lt=today)
+            .order_by("-date")
+            .values_list("darthelfer_data", flat=True)[:recent]
+        )
+        totals = [int(d.get("total") or 0) for d in rows if d.get("total")]
+        # Only when it is clear: at least two matchdays, all with as many games.
+        if len(totals) >= 2 and len(set(totals)) == 1:
+            found[team_id] = totals[0]
+    return found
 
 
 # ------------------------------------------------------------------ display
