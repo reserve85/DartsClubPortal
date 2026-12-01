@@ -243,7 +243,7 @@ export default function LiveTicker({ matchdays, now, socket = "" }: Props) {
 function QuickOverview({ views }: { views: View[] }) {
   const t = useT();
   return (
-    <SimpleGrid cols={{ base: 1, xs: 2, md: Math.min(views.length, 3) }} spacing="sm">
+    <SimpleGrid cols={{ base: views.length >= 4 ? 2 : 1, xs: 2, md: Math.min(views.length, 3) }} spacing={views.length >= 4 ? 8 : "sm"} className={views.length >= 4 ? "quick-grid is-many" : "quick-grid"}>
       {views.map(({ m, own, opponent, played, total }) => {
         const dh = m.darthelfer;
         const lead = own === null || opponent === null ? 0 : Math.sign(own - opponent);

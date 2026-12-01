@@ -215,6 +215,10 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .quick-tile:hover { transform: translateY(-1px); box-shadow: var(--mantine-shadow-md); }
 .quick-tile.is-live { border-color: var(--mantine-color-red-6); background: linear-gradient(135deg, var(--mantine-color-red-light), transparent 75%); }
 .live-dot-sm.is-red { background: var(--mantine-color-red-6); }
+/* Many teams on a phone: two compact tiles per row. */
+@media (max-width: 575px) {
+  .quick-grid.is-many .quick-tile { padding: 9px 10px; border-radius: 12px; }
+}
 
 /* League table: own row. */
 .league-table tr.is-own td { background: var(--mantine-color-brand-light); }
