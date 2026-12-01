@@ -139,11 +139,25 @@ name on the right side and the same opponent. Nothing has to be set up.
   played ones show the final score (green won, red lost).
 - **Live ticker** (menu *Penalty & league play → Live ticker*): every
   matchday of the club today - with several teams at once a quick overview
-  on top - the score, the games on the boards (who is throwing, last throw,
-  legs, rest) and every finished game. While a matchday runs the data is
-  refreshed in the background every 10 seconds (the page is not reloaded)
-  and changed values light up briefly. *My overview* shows a "Live now"
-  banner that leads to it.
+  on top - the score, the games on the boards and every game of the
+  matchday. A board shows who is throwing, who threw first in the leg, the
+  last visits, legs, rest (green when a checkout is possible) and the
+  average; our player carries the club logo.
+  - **Real time:** the browser follows the boards on Darthelfer's own
+    websocket, so every visit appears at once ("Real time" on top). Without
+    it the page asks the portal every 10 seconds. `DARTHELFER_SOCKET=False`
+    switches the websocket off; the viewers' browsers then only talk to the
+    portal.
+  - **Game overview:** the list of games can be closed per matchday or for
+    all of them; with two or more live matchdays it starts closed, so all
+    boards fit on the screen. Games Darthelfer has not created yet show as
+    "– : –" when the number of games is clear from the team's last
+    matchdays.
+  - **Game shot:** when a game is decided the ticker shows "Game shot and
+    the match!" with both sides and the new score - for our win with the
+    club logo bursting, for the opponent's win calmly.
+  - Changed values light up briefly. *My overview* shows a "Live now"
+    banner that leads to the ticker.
 - Darthelfer has no official interface; the portal reads its public pages
   sparingly (once a day for the links, every few minutes - or every 10
   seconds while somebody watches the ticker - for running matchdays).

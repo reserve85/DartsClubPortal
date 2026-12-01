@@ -44,9 +44,10 @@ cashier.
   automatically, or by hand when the event there is not up to date - with
   the final score in the schedule.
 - **Live ticker** for the whole club: a quick overview when several teams
-  play at once, the score, the games on the boards (who is throwing, legs,
-  rest) and every finished game; updated in the background, changed values
-  light up. A "Live now" banner leads there.
+  play at once, the score, the games on the boards (who is throwing, last
+  visits, legs, rest) and every game; in real time via Darthelfer's
+  websocket, changed values light up and every decided game gets its
+  "Game shot and the match!". A "Live now" banner leads there.
 
 **My overview** - the start page
 - The next matchdays by date (every one of the next two weeks, always the
