@@ -89,6 +89,11 @@ class ScheduleView(LoginRequiredMixin, View):
         penalty = has_module(user, PENALTY)
         manage = {t.pk: penalty and user_can_manage_team(user, t) for t in teams}
         nuliga_links = {link.team_id: link for link in NuligaLink.objects.filter(season=season)}
+        # A derby has a matchday per team: with "all teams" only the home one.
+        from app.matchdays import derby
+
+        rows = list(rows.order_by("date", "start_time", "team__name"))
+        _shown, partner = derby.fold(rows, derby.team_names(season))
         props = {
             "season": season.name if season else "",
             "showPast": show_past,
@@ -110,11 +115,14 @@ class ScheduleView(LoginRequiredMixin, View):
                     "isPast": m.date < today,
                     "darthelfer": darthelfer_row(m),
                     "result": result_for(m, nuliga_links.get(m.team_id)),
+                    "derby": m.pk in partner,
+                    "partnerTeamId": partner[m.pk].team_id if m.pk in partner else None,
+                    "derbySecondary": m.pk in partner and derby.secondary(m, partner[m.pk]),
                     "url": reverse("matchdays:matchday_detail", args=[m.pk])
                     if manage.get(m.team_id)
                     else None,
                 }
-                for m in rows.order_by("date", "start_time", "team__name")
+                for m in rows
             ],
             "calendars": calendar_links(request, teams, own),
             "teamId": _numeric(request.GET.get("team")),
@@ -201,26 +209,46 @@ class LiveTickerView(LoginRequiredMixin, View):
             )
 
         expected = darthelfer.usual_games({m.team_id for m in rows})
+        # A derby (two of our teams) is one card: both teams are ours.
+        from app.matchdays import derby
+
+        partner_of = derby.pairs(rows, derby.team_names(season))
+        by_pk = {m.pk: m for m in rows}
 
         def item(m):
             data = m.darthelfer_data or {}
             info = darthelfer.row_info(m)
+            partner = by_pk.get(partner_of.get(m.pk))
+            team, opponent, home_is_own = (
+                m.team.name,
+                m.opponent,
+                data.get("homeIsOwn", m.venue == "home"),
+            )
+            if partner is not None:
+                # Darthelfer's home side first, both with our team names.
+                team, opponent = (
+                    (m.team.name, partner.team.name)
+                    if home_is_own
+                    else (partner.team.name, m.team.name)
+                )
+                home_is_own = True
             return {
                 "id": m.pk,
                 "teamId": m.team_id,
-                "team": m.team.name,
-                "opponent": m.opponent,
+                "team": team,
+                "opponent": opponent,
                 "home": m.venue == "home",
                 "venue": m.get_venue_display(),
                 "time": m.start_time.strftime("%H:%M") if m.start_time else "",
                 "location": m.location,
-                "own": m.team_id in own,
+                "own": m.team_id in own or (partner is not None and partner.team_id in own),
+                "derby": partner is not None,
                 "darthelfer": info,
                 "games": [
                     {k: v for k, v in g.items() if k != "ids"} for g in data.get("games") or []
                 ],
                 "running": data.get("running") or [],
-                "homeIsOwn": data.get("homeIsOwn", m.venue == "home"),
+                "homeIsOwn": home_is_own,
                 "legsToWin": data.get("legsToWin"),
                 "expectedGames": expected.get(m.team_id),
                 "checked": data.get("checked"),
@@ -234,7 +262,12 @@ class LiveTickerView(LoginRequiredMixin, View):
             info = entry["darthelfer"] or {}
             return "live" if info.get("live") else "done" if info.get("finished") else "soon"
 
-        items = sorted((item(m) for m in rows), key=lambda e: order[phase(e)])
+        shown = [
+            m
+            for m in rows
+            if not (m.pk in partner_of and derby.secondary(m, by_pk[partner_of[m.pk]]))
+        ]
+        items = sorted((item(m) for m in shown), key=lambda e: order[phase(e)])
         return inertia_render(
             request,
             "LiveTicker",
@@ -245,6 +278,30 @@ class LiveTickerView(LoginRequiredMixin, View):
                 "now": timezone.localtime().isoformat(),
             },
         )
+
+
+class LiveStatsView(LoginRequiredMixin, View):
+    """JSON for the live ticker: the statistics of a matchday or one game,
+    read from Darthelfer on request (nothing is stored)."""
+
+    def get(self, request, pk, entity=None):
+        from app.matchdays import darthelfer
+        from app.matchdays.models import Matchday
+
+        matchday = get_object_or_404(Matchday, pk=pk)
+        if not matchday.darthelfer_id:
+            return JsonResponse({"error": "not linked"}, status=404)
+        try:
+            data = (
+                darthelfer.game_stats(matchday, entity)
+                if entity
+                else darthelfer.matchday_stats(matchday)
+            )
+        except darthelfer.DarthelferError:
+            return JsonResponse({"error": "unavailable"}, status=503)
+        if data is None:
+            return JsonResponse({"error": "not found"}, status=404)
+        return JsonResponse(data)
 
 
 class OverviewView(LoginRequiredMixin, View):

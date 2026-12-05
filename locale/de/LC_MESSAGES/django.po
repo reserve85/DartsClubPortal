@@ -5436,3 +5436,77 @@ msgstr "Spiele anzeigen (%(n)s)"
 
 msgid "Hide games"
 msgstr "Spiele ausblenden"
+
+msgid "Our team at Darthelfer"
+msgstr "Unsere Mannschaft bei Darthelfer"
+
+msgid "Which team of the Darthelfer matchday is this team. Automatic: by the team names there, else home/away from nuLiga. Choose it when the names there are spelt differently."
+msgstr "Welche Mannschaft des Darthelfer-Spieltags diese Mannschaft ist. Automatisch: nach den Mannschaftsnamen dort, sonst Heim/Auswärts aus nuLiga. Wähle sie aus, wenn die Namen dort anders geschrieben sind."
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+#, python-format
+msgid "Home: %(team)s"
+msgstr "Heim: %(team)s"
+
+#, python-format
+msgid "Guest: %(team)s"
+msgstr "Gast: %(team)s"
+
+msgid "Home team"
+msgstr "Heimmannschaft"
+
+msgid "Guest team"
+msgstr "Gastmannschaft"
+
+#, python-format
+msgid "%(n)s darts"
+msgstr "%(n)s Darts"
+
+#, python-format
+msgid "%(n)s min."
+msgstr "%(n)s Min."
+
+msgid "Best leg"
+msgstr "Bestes Leg"
+
+msgid "Best leg (darts)"
+msgstr "Bestes Leg (Darts)"
+
+msgid "Checkout rate"
+msgstr "Doppelquote"
+
+msgid "Darts"
+msgstr "Darts"
+
+msgid "Derby"
+msgstr "Derby"
+
+msgid "First 9 average"
+msgstr "First-9-Average"
+
+msgid "From Darthelfer. Shown only, nothing is stored or linked to the portal's players."
+msgstr "Von Darthelfer. Nur angezeigt, nichts wird gespeichert oder mit den Spielern im Portal verknüpft."
+
+msgid "Game"
+msgstr "Spiel"
+
+msgid "High scores"
+msgstr "Highscores"
+
+#, python-format
+msgid "Leg %(n)s"
+msgstr "Leg %(n)s"
+
+msgid "Matchday statistics"
+msgstr "Spieltag-Statistik"
+
+msgid "Tap a leg for every visit (score · rest)."
+msgstr "Tippe auf ein Leg für jede Aufnahme (Wurf · Rest)."
+
+msgid "The statistics could not be loaded from Darthelfer."
+msgstr "Die Statistik konnte nicht von Darthelfer geladen werden."
+
+msgid "W-L"
+msgstr "S-N"

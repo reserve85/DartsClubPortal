@@ -112,8 +112,20 @@ def _next_matchdays(user) -> list:
         for m in upcoming
         if m.date <= today + timedelta(days=NEXT_DAYS) or first[m.team_id] == m.pk
     ]
+    # A derby (two of our teams) once, as the home team's matchday.
+    from app.matchdays import derby
+
+    shown, partner = derby.fold(shown, derby.team_names(season))
     penalty = has_module(user, PENALTY)
     manage = {t.pk: penalty and user_can_manage_team(user, t) for t in teams}
+
+    def url(m):
+        # A derby opens the matchday of the team the account manages.
+        for md in (m, partner.get(m.pk)):
+            if md is not None and manage.get(md.team_id):
+                return f"/matchdays/{md.pk}/"
+        return None
+
     return [
         {
             "id": m.pk,
@@ -121,7 +133,9 @@ def _next_matchdays(user) -> list:
             "time": m.start_time.strftime("%H:%M") if m.start_time else "",
             "teamId": m.team_id,
             "team": m.team.name,
-            "opponent": m.opponent,
+            "opponent": partner[m.pk].team.name if m.pk in partner else m.opponent,
+            "derby": m.pk in partner,
+            "partnerTeamId": partner[m.pk].team_id if m.pk in partner else None,
             "venue": m.get_venue_display(),
             "home": m.venue == "home",
             "location": m.location,
@@ -130,7 +144,7 @@ def _next_matchdays(user) -> list:
             "isToday": m.date == today,
             "isPast": False,
             "darthelfer": darthelfer_row(m),
-            "url": f"/matchdays/{m.pk}/" if manage.get(m.team_id) else None,
+            "url": url(m),
         }
         for m in shown
     ]
@@ -184,11 +198,11 @@ def _league_play() -> bool:
 def _live_now(user) -> list:
     """Matchdays of the club running right now (Darthelfer): the banner
     that leads to the live ticker."""
-    from app.matchdays import darthelfer
+    from app.matchdays import darthelfer, derby
     from app.matchdays.models import Matchday
 
     own = set(_own_teams(user))
-    rows = (
+    rows, partner = derby.fold(
         Matchday.objects.filter(date=timezone.localdate(), darthelfer_data__state=darthelfer.LIVE)
         .exclude(darthelfer_id="")
         .select_related("team")
@@ -197,12 +211,14 @@ def _live_now(user) -> list:
     out = []
     for m in rows:
         info = darthelfer.row_info(m) or {}
+        other = partner.get(m.pk)
         out.append(
             {
                 "id": m.pk,
                 "team": m.team.name,
-                "opponent": m.opponent,
-                "own": m.team_id in own,
+                "opponent": other.team.name if other else m.opponent,
+                "derby": other is not None,
+                "own": m.team_id in own or (other is not None and other.team_id in own),
                 "score": info.get("score"),
                 "played": info.get("played"),
                 "total": info.get("total"),

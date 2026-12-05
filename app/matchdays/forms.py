@@ -160,6 +160,15 @@ class MatchdayForm(forms.ModelForm):
             attrs={"placeholder": "https://www.darthelfer.de/public/tournament/…"}
         ),
     )
+    darthelfer_side = forms.ChoiceField(
+        required=False,
+        label=_("Our team at Darthelfer"),
+        help_text=_(
+            "Which team of the Darthelfer matchday is this team. Automatic: by the "
+            "team names there, else home/away from nuLiga. Choose it when the names "
+            "there are spelt differently."
+        ),
+    )
 
     def __init__(self, *args, user=None, season=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -168,6 +177,15 @@ class MatchdayForm(forms.ModelForm):
         self.team_locked = False
         if self.instance.darthelfer_id:
             self.initial["darthelfer_url"] = PUBLIC_URL.format(id=self.instance.darthelfer_id)
+        # Home or guest at Darthelfer, with the names as Darthelfer has them.
+        data = self.instance.darthelfer_data or {}
+        home, guest = data.get("home") or "", data.get("guest") or ""
+        self.fields["darthelfer_side"].choices = [
+            ("", _("Automatic")),
+            ("home", _("Home: %(team)s") % {"team": home} if home else _("Home team")),
+            ("guest", _("Guest: %(team)s") % {"team": guest} if guest else _("Guest team")),
+        ]
+        self.initial["darthelfer_side"] = data.get("side") or ""
         if not self.instance.nuliga_uid:
             # Only matchdays imported from nuLiga can be taken out of the import.
             del self.fields["nuliga_manual"]
@@ -260,8 +278,10 @@ class MatchdayForm(forms.ModelForm):
             # Participants are NEVER written here — they belong exclusively to
             # the "Add players" editor on the matchday detail page.
             instance.save()
-            if "darthelfer_url" in self.changed_data:
-                from app.matchdays.darthelfer import set_by_hand
+            from app.matchdays.darthelfer import set_by_hand, set_side
 
+            if "darthelfer_url" in self.changed_data:
                 set_by_hand(instance, self.cleaned_data.get("darthelfer_url") or "")
+            if "darthelfer_side" in self.changed_data and "darthelfer_side" in self.data:
+                set_side(instance, self.cleaned_data.get("darthelfer_side") or "")
         return instance

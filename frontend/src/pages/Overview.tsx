@@ -3,7 +3,7 @@ import { Badge, Box, Button, Group, Paper, SimpleGrid, Stack, Text, UnstyledButt
 import { IconBroadcast, IconChevronRight, IconCoins, IconPlus, IconTrophy } from "@tabler/icons-react";
 import { BalanceTiles } from "../components/BalanceTiles";
 import { CalendarSubscribe, type CalendarLink } from "../components/CalendarSubscribe";
-import { MatchdayRow, useLiveReload, type MatchdayRowData } from "../components/Matchdays";
+import { isOwnRow, MatchdayRow, useLiveReload, type MatchdayRowData } from "../components/Matchdays";
 import { PlayerAvatar } from "../components/PlayerAvatar";
 import { Delta, EmptyState, PageHeader, StatGrid, StatTile } from "../components/ui";
 import { useFormat, useT } from "../i18n";
@@ -131,7 +131,7 @@ function NextMatchdays({ rows, ownTeams, calendars }: { rows: MatchdayRowData[];
       </Group>
       <Stack gap="xs">
         {rows.map((r) => (
-          <MatchdayRow key={r.id} row={r} own={ownTeams.includes(r.teamId)} />
+          <MatchdayRow key={r.id} row={r} own={isOwnRow(r, new Set(ownTeams))} />
         ))}
       </Stack>
     </Paper>

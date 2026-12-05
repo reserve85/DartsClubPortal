@@ -36,6 +36,16 @@ export interface MatchdayRowData {
   darthelfer?: DarthelferInfo | null;
   /** Result entered in nuLiga, our side first ("13:3"). */
   result?: string | null;
+  /** Two of our teams play each other (shown once, home team first). */
+  derby?: boolean;
+  partnerTeamId?: number | null;
+  /** The away half of a derby: hidden when every team is shown. */
+  derbySecondary?: boolean;
+}
+
+/** Is the row one of the account's teams (a derby: either team)? */
+export function isOwnRow(row: MatchdayRowData, own: { has: (id: number) => boolean }) {
+  return own.has(row.teamId) || (!!row.partnerTeamId && own.has(row.partnerTeamId));
 }
 
 /** Reload the given props every minute while a matchday of today is (or is about to be) played. */
@@ -90,12 +100,12 @@ export function MatchdayRow({ row, own }: { row: MatchdayRowData; own: boolean }
             </Badge>
           )}
           {dh?.finished && dh.score ? (
-            <Badge color={scoreColor(dh.score)} variant="filled">{dh.score}</Badge>
+            <Badge color={row.derby ? "orange" : scoreColor(dh.score)} variant="filled">{dh.score}</Badge>
           ) : row.result && !dh?.live ? (
-            <Badge color={scoreColor(row.result)} variant="filled">{row.result}</Badge>
+            <Badge color={row.derby ? "orange" : scoreColor(row.result)} variant="filled">{row.result}</Badge>
           ) : null}
           {row.isToday && !dh?.live && <Badge color="teal" variant="filled">{t("Today")}</Badge>}
-          <Badge variant="light" color="brand">{row.venue}</Badge>
+          {row.derby ? <Badge variant="filled" color="orange">{t("Derby")}</Badge> : <Badge variant="light" color="brand">{row.venue}</Badge>}
           {row.time && <Badge variant="light" color="gray">{row.time}</Badge>}
           {own && <Badge variant="light" color="brand">{t("my team")}</Badge>}
           {row.manual && <Badge color="yellow" variant="light">{t("managed by hand")}</Badge>}

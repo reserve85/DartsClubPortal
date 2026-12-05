@@ -4,7 +4,7 @@ import { IconCalendarEvent, IconPlus } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { useState } from "react";
 import { CalendarSubscribe, type CalendarLink } from "../components/CalendarSubscribe";
-import { MatchdayRow, NuligaBar, useLiveReload, type MatchdayRowData, type NuligaInfo } from "../components/Matchdays";
+import { isOwnRow, MatchdayRow, NuligaBar, useLiveReload, type MatchdayRowData, type NuligaInfo } from "../components/Matchdays";
 import { EmptyState, PageHeader } from "../components/ui";
 import { useT, useTn } from "../i18n";
 
@@ -27,7 +27,8 @@ export default function Schedule({ season, showPast, teamId, teams, rows, calend
   const [team, setTeam] = useState<string>(teamId ? String(teamId) : "");
   useLiveReload(rows, ["rows"]);
   const own = new Set(teams.filter((x) => x.own).map((x) => x.id));
-  const shown = rows.filter((r) => !team || String(r.teamId) === team);
+  // Every team: a derby once (home team). One team: that team's own half.
+  const shown = rows.filter((r) => (team ? String(r.teamId) === team : !r.derbySecondary));
   // One block per month.
   const months: { key: string; label: string; rows: MatchdayRowData[] }[] = [];
   for (const r of shown) {
@@ -88,7 +89,7 @@ export default function Schedule({ season, showPast, teamId, teams, rows, calend
               <Text size="xs" fw={800} tt="uppercase" c="dimmed" mb={6}>{m.label}</Text>
               <Stack gap="xs">
                 {m.rows.map((r) => (
-                  <MatchdayRow key={r.id} row={r} own={own.has(r.teamId)} />
+                  <MatchdayRow key={r.id} row={r} own={isOwnRow(r, own)} />
                 ))}
               </Stack>
             </Box>

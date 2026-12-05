@@ -1,9 +1,10 @@
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Badge, Box, Button, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton, useComputedColorScheme } from "@mantine/core";
-import { IconBroadcast, IconChevronDown, IconChevronUp, IconExternalLink, IconTarget } from "@tabler/icons-react";
+import { IconBroadcast, IconChartBar, IconChevronDown, IconChevronUp, IconExternalLink, IconTarget } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Flash } from "../components/Flash";
+import { GameStatsModal, MatchdayStatsModal } from "../components/LiveStats";
 import { PointCelebration, type Celebration } from "../components/PointCelebration";
 import type { DarthelferInfo } from "../components/Matchdays";
 import { parseBoards, useDarthelferSocket, type Board, type BoardSide } from "../components/darthelferLive";
@@ -20,6 +21,8 @@ interface Game {
   guestLegs: number | null;
   done: boolean;
   gameId?: string;
+  /** Darthelfer's id of the league game (its statistics). */
+  entityId?: string;
   homeId?: string;
   /** Not created at Darthelfer yet. */
   placeholder?: boolean;
@@ -35,6 +38,8 @@ interface TickerMatchday {
   time: string;
   location: string;
   own: boolean;
+  /** Two of our teams play each other: home team first, every game won is ours. */
+  derby?: boolean;
   darthelfer: DarthelferInfo | null;
   games: Game[];
   running: Board[];
@@ -147,6 +152,23 @@ export default function LiveTicker({ matchdays, now, socket = "" }: Props) {
         seen.add(g.no);
         if (first || !v.m.darthelfer?.live) continue;
         const homeWon = g.homeLegs > g.guestLegs;
+        if (v.m.derby) {
+          // Derby: whoever wins, it is ours - the winning team first.
+          const [win, lose] = homeWon ? [v.m.team, v.m.opponent] : [v.m.opponent, v.m.team];
+          decided.push({
+            key: `${v.m.id}-${g.no}`,
+            ours: true,
+            team: win,
+            opponentTeam: lose,
+            own: homeWon ? v.own : v.opponent,
+            opponent: homeWon ? v.opponent : v.own,
+            ourPlayer: homeWon ? g.home : g.guest,
+            theirPlayer: homeWon ? g.guest : g.home,
+            ourLegs: homeWon ? g.homeLegs : g.guestLegs,
+            theirLegs: homeWon ? g.guestLegs : g.homeLegs,
+          });
+          continue;
+        }
         const [ourPlayer, theirPlayer] = v.m.homeIsOwn ? [g.home, g.guest] : [g.guest, g.home];
         const [ourLegs, theirLegs] = v.m.homeIsOwn ? [g.homeLegs, g.guestLegs] : [g.guestLegs, g.homeLegs];
         decided.push({
@@ -246,7 +268,8 @@ function QuickOverview({ views }: { views: View[] }) {
     <SimpleGrid cols={{ base: views.length >= 4 ? 2 : 1, xs: 2, md: Math.min(views.length, 3) }} spacing={views.length >= 4 ? 8 : "sm"} className={views.length >= 4 ? "quick-grid is-many" : "quick-grid"}>
       {views.map(({ m, own, opponent, played, total }) => {
         const dh = m.darthelfer;
-        const lead = own === null || opponent === null ? 0 : Math.sign(own - opponent);
+        // A derby has no "behind": both teams are ours.
+        const lead = m.derby || own === null || opponent === null ? 0 : Math.sign(own - opponent);
         return (
           <UnstyledButton
             key={m.id}
@@ -262,7 +285,7 @@ function QuickOverview({ views }: { views: View[] }) {
                   </Text>
                 </Group>
                 <Text fw={800} size="sm" lineClamp={2} mt={2} lh={1.25}>{m.team}</Text>
-                <Text size="xs" c="dimmed" truncate>{m.home ? t("vs.") : t("at")} {m.opponent}</Text>
+                <Text size="xs" c="dimmed" truncate>{m.derby ? `${t("Derby")} · ${t("vs.")}` : m.home ? t("vs.") : t("at")} {m.opponent}</Text>
               </Box>
               <Box ta="right" style={{ flexShrink: 0 }}>
                 {own === null ? (
@@ -294,7 +317,10 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
   const [open, setOpen] = useState(showGames);
   useEffect(() => setOpen(showGames), [showGames]);
   const dh = m.darthelfer;
-  const lead = own === null || opponent === null ? 0 : Math.sign(own - opponent);
+  const lead = m.derby || own === null || opponent === null ? 0 : Math.sign(own - opponent);
+  // Statistics (read from Darthelfer when opened, nothing stored).
+  const [gameStats, setGameStats] = useState<string | null>(null);
+  const [mdStats, setMdStats] = useState<string | null>(null);
   // Darthelfer lists the home side first; the ticker shows our side first.
   const pair = (home: string, guest: string) => (m.homeIsOwn ? [home, guest] : [guest, home]);
   const legs = (a: number | null, b: number | null) => (m.homeIsOwn ? [a, b] : [b, a]);
@@ -312,9 +338,25 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
           ) : (
             <Badge color="gray" variant="light">{m.time ? t("from %(time)s", { time: m.time }) : t("not started")}</Badge>
           )}
-          <Badge variant="light" color="brand">{m.venue}</Badge>
+          {m.derby ? (
+            <Badge variant="filled" color="orange">{t("Derby")}</Badge>
+          ) : (
+            <Badge variant="light" color="brand">{m.venue}</Badge>
+          )}
           {m.own && <Badge variant="light" color="brand">{t("my team")}</Badge>}
         </Group>
+        <Group gap={4} wrap="nowrap">
+        {dh && (dh.live || dh.finished) && (
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            color="gray"
+            leftSection={<IconChartBar size={13} />}
+            onClick={() => setMdStats(`/live/${m.id}/stats/`)}
+          >
+            {t("Statistics")}
+          </Button>
+        )}
         {dh && (
           <Button
             component="a"
@@ -329,7 +371,10 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
             Darthelfer
           </Button>
         )}
+        </Group>
       </Group>
+      <MatchdayStatsModal url={mdStats} swap={!m.homeIsOwn} names={[m.team, m.opponent]} onClose={() => setMdStats(null)} />
+      <GameStatsModal url={gameStats} swap={!m.homeIsOwn} onClose={() => setGameStats(null)} />
 
       {/* Scoreboard: our team - score - opponent */}
       <Box px="md" py="md" className="scoreboard">
@@ -376,7 +421,7 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
                     </Text>
                   </Group>
                   <BoardLine side={a} ours={r.game !== null} done={!!r.done} soon={!!r.soon} won={!!r.done && (a.legs ?? 0) > (b.legs ?? 0)} />
-                  <BoardLine side={b} done={!!r.done} soon={!!r.soon} won={!!r.done && (b.legs ?? 0) > (a.legs ?? 0)} />
+                  <BoardLine side={b} ours={!!m.derby && r.game !== null} done={!!r.done} soon={!!r.soon} won={!!r.done && (b.legs ?? 0) > (a.legs ?? 0)} />
                 </Paper>
               );
             })}
@@ -414,20 +459,32 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
                 <Text size="xs" fw={800} tt="uppercase" truncate>{m.team}</Text>
               </Group>
               <Text size="xs" c="dimmed" className="game-score is-head">{t("Legs")}</Text>
-              <Text size="xs" fw={800} tt="uppercase" c="dimmed" ta="right" truncate style={{ flex: 1, minWidth: 0 }}>{m.opponent}</Text>
+              <Group gap={6} wrap="nowrap" justify="flex-end" style={{ flex: 1, minWidth: 0 }}>
+                <Text size="xs" fw={800} tt="uppercase" c={m.derby ? undefined : "dimmed"} ta="right" truncate>{m.opponent}</Text>
+                {m.derby && <ClubMark />}
+              </Group>
             </Box>
             {games.map((g) => {
               const [a, b] = pair(g.home, g.guest);
               const [la, lb] = legs(g.homeLegs, g.guestLegs);
               const win = g.done && la !== null && lb !== null ? la > lb : null;
               const running = !g.done && (onBoard.has(g.no) || (la !== null && lb !== null && la + lb > 0));
-              const cls = win === null ? (running ? "game-score is-running" : "game-score") : win ? "game-score is-win" : "game-score is-loss";
+              // Derby: every game won is ours (green), whoever wins it.
+              const cls = win === null ? (running ? "game-score is-running" : "game-score") : win || m.derby ? "game-score is-win" : "game-score is-loss";
+              const statsUrl = g.entityId && (g.done || running) ? `/live/${m.id}/game/${g.entityId}/` : null;
               return (
-                <Box key={g.no} className="game-row" style={{ opacity: g.done || running ? 1 : 0.5 }}>
+                <Box
+                  key={g.no}
+                  className={statsUrl ? "game-row is-link" : "game-row"}
+                  style={{ opacity: g.done || running ? 1 : 0.5 }}
+                  onClick={statsUrl ? () => setGameStats(statsUrl) : undefined}
+                  role={statsUrl ? "button" : undefined}
+                  title={statsUrl ? t("Statistics") : undefined}
+                >
                   <Text size="xs" c="dimmed" className="num" w={22}>{g.no}</Text>
-                  <Text size="sm" fw={win === true ? 800 : 500} c={win === false ? "dimmed" : undefined} truncate style={{ flex: 1, minWidth: 0 }}>{a}</Text>
+                  <Text size="sm" fw={win === true ? 800 : 500} c={win === false && !m.derby ? "dimmed" : undefined} truncate style={{ flex: 1, minWidth: 0 }}>{a}</Text>
                   <Flash value={`${la}:${lb}:${g.done}`} className={cls}>{la !== null && lb !== null ? `${la} : ${lb}` : "– : –"}</Flash>
-                  <Text size="sm" fw={win === false ? 800 : 500} c={win === true ? "dimmed" : undefined} ta="right" truncate style={{ flex: 1, minWidth: 0 }}>{b}</Text>
+                  <Text size="sm" fw={win === false ? 800 : 500} c={win === true && !m.derby ? "dimmed" : undefined} ta="right" truncate style={{ flex: 1, minWidth: 0 }}>{b}</Text>
                 </Box>
               );
             })}

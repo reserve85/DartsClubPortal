@@ -100,6 +100,12 @@ urlpatterns += i18n_patterns(
             path("schedule/", core_views.ScheduleView.as_view(), name="schedule"),
             # Every matchday of the club played today, live from Darthelfer.
             path("live/", core_views.LiveTickerView.as_view(), name="live_ticker"),
+            path("live/<int:pk>/stats/", core_views.LiveStatsView.as_view(), name="live_stats"),
+            path(
+                "live/<int:pk>/game/<slug:entity>/",
+                core_views.LiveStatsView.as_view(),
+                name="live_game_stats",
+            ),
             # League tables of the teams (nuLiga).
             path("table/", core_views.LeagueTableView.as_view(), name="league_table"),
         ]

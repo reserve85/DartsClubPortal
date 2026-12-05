@@ -192,6 +192,11 @@ class MatchdayCalendarView(View):
                 raise Http404
             matchdays = matchdays.filter(team=team)
             name = team.name
+        else:
+            # Every team: a derby (two of our teams) is one event, not two.
+            from app.matchdays.derby import fold
+
+            matchdays, _partner = fold(matchdays)
         from django.utils import translation
 
         with translation.override(settings.LANGUAGE_CODE):  # calendar apps send no language

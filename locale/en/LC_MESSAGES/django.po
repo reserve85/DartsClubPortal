@@ -4010,3 +4010,77 @@ msgstr ""
 
 msgid "Hide games"
 msgstr ""
+
+msgid "Our team at Darthelfer"
+msgstr ""
+
+msgid "Which team of the Darthelfer matchday is this team. Automatic: by the team names there, else home/away from nuLiga. Choose it when the names there are spelt differently."
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+#, python-format
+msgid "Home: %(team)s"
+msgstr ""
+
+#, python-format
+msgid "Guest: %(team)s"
+msgstr ""
+
+msgid "Home team"
+msgstr ""
+
+msgid "Guest team"
+msgstr ""
+
+#, python-format
+msgid "%(n)s darts"
+msgstr ""
+
+#, python-format
+msgid "%(n)s min."
+msgstr ""
+
+msgid "Best leg"
+msgstr ""
+
+msgid "Best leg (darts)"
+msgstr ""
+
+msgid "Checkout rate"
+msgstr ""
+
+msgid "Darts"
+msgstr ""
+
+msgid "Derby"
+msgstr ""
+
+msgid "First 9 average"
+msgstr ""
+
+msgid "From Darthelfer. Shown only, nothing is stored or linked to the portal's players."
+msgstr ""
+
+msgid "Game"
+msgstr ""
+
+msgid "High scores"
+msgstr ""
+
+#, python-format
+msgid "Leg %(n)s"
+msgstr ""
+
+msgid "Matchday statistics"
+msgstr ""
+
+msgid "Tap a leg for every visit (score · rest)."
+msgstr ""
+
+msgid "The statistics could not be loaded from Darthelfer."
+msgstr ""
+
+msgid "W-L"
+msgstr ""

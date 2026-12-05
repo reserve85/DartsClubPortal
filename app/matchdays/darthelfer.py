@@ -152,11 +152,17 @@ def match_events(matchdays, events: list[dict], nuliga_names: dict) -> dict[int,
                 hits.append(event)
         if len({e["id"] for e in hits}) == 1:
             found[md.pk] = hits[0]
-    # One event, one matchday.
+    # One event, one matchday - except a derby: both teams' matchdays share it.
     used: dict[str, list[int]] = {}
     for pk, event in found.items():
         used.setdefault(event["id"], []).append(pk)
-    return {pk: e for pk, e in found.items() if len(used[e["id"]]) == 1}
+    team_of = {md.pk: md.team_id for md in matchdays}
+
+    def clear(event_id):
+        pks = used[event_id]
+        return len(pks) == 1 or (len(pks) == 2 and team_of[pks[0]] != team_of[pks[1]])
+
+    return {pk: e for pk, e in found.items() if clear(e["id"])}
 
 
 def _nuliga_names(season) -> dict:
@@ -256,9 +262,12 @@ def link_season(season=None) -> int:
     hosts = {md.opponent for md in open_matchdays if md.venue != VenueChoice.HOME}
     events = collect_events(names, hosts)
     linked = 0
-    taken = set(Matchday.objects.exclude(darthelfer_id="").values_list("darthelfer_id", flat=True))
+    # An event already linked to a matchday of the same team is taken (a derby
+    # links one event to the matchdays of two teams).
+    taken = set(Matchday.objects.exclude(darthelfer_id="").values_list("darthelfer_id", "team_id"))
+    team_of = {md.pk: md.team_id for md in open_matchdays}
     for pk, event in match_events(open_matchdays, events, nuliga_names).items():
-        if event["id"] in taken:
+        if (event["id"], team_of[pk]) in taken:
             continue
         Matchday.objects.filter(pk=pk).update(
             darthelfer_id=event["id"],
@@ -289,7 +298,7 @@ def _num(value) -> int | None:
         return None
 
 
-def parse_tournament(data: dict, home_is_own: bool) -> dict:
+def parse_tournament(data: dict, home_is_own: bool, derby: bool = False) -> dict:
     """State, score and games of one matchday (``/api/public/tournament/<id>``).
 
     Every league game has the home side as player 1 and the guest side as
@@ -328,6 +337,8 @@ def parse_tournament(data: dict, home_is_own: bool) -> dict:
                 "done": done,
                 # Links a game to its board on the live view (and its socket).
                 "gameId": g.get("gameId") or "",
+                # The game's statistics at Darthelfer (gameausarchiv) use this id.
+                "entityId": g.get("id") or "",
                 "homeId": g.get("player1Id") or "",
                 "ids": [g.get("player1Id"), g.get("player2Id")],
             }
@@ -338,6 +349,8 @@ def parse_tournament(data: dict, home_is_own: bool) -> dict:
         "home": main.get("mannschaftHeim") or "",
         "guest": main.get("mannschaftGast") or "",
         "homeIsOwn": home_is_own,
+        # Both teams are ours: every game won is ours.
+        "derby": derby,
         "own": own,
         "opponent": opponent,
         "played": home_wins + guest_wins,
@@ -421,9 +434,28 @@ def _natural(text: str) -> list:
 GONE = object()  # the event was deleted at Darthelfer
 
 
-def read(matchday: Matchday, now: datetime | None = None):
+def home_is_ours(matchday: Matchday, main: dict, own: set[str]) -> bool:
+    """Which side of the Darthelfer event is this matchday's team.
+
+    Chosen by hand on the matchday (``side``), else by the team names at
+    Darthelfer (the event may have home and away the other way round than
+    nuLiga), else nuLiga's home/away.
+    """
+    side = (matchday.darthelfer_data or {}).get("side")
+    if side in ("home", "guest"):
+        return side == "home"
+    home, guest = norm(main.get("mannschaftHeim")), norm(main.get("mannschaftGast"))
+    if home in own and guest not in own:
+        return True
+    if guest in own and home not in own:
+        return False
+    return matchday.venue == VenueChoice.HOME
+
+
+def read(matchday: Matchday, now: datetime | None = None, names=None):
     """Fetch one linked matchday (network only, no database: may run in a thread).
 
+    ``names``: ``derby.team_names()`` (read before, in the calling thread).
     Returns the new ``darthelfer_data``, or ``GONE``. Never raises.
     """
     now = now or timezone.now()
@@ -436,7 +468,19 @@ def read(matchday: Matchday, now: datetime | None = None):
         return data
     if not isinstance(answer, dict) or not answer.get("turnierMain"):
         return GONE
-    data.update(parse_tournament(answer, matchday.venue == VenueChoice.HOME))
+    names = names or {}
+    own = names.get(matchday.team_id, set())
+    club = set().union(*names.values()) if names else set()
+    main = answer.get("turnierMain") or {}
+    derby = (
+        bool(club)
+        and {
+            norm(main.get("mannschaftHeim")),
+            norm(main.get("mannschaftGast")),
+        }
+        <= club
+    )
+    data.update(parse_tournament(answer, home_is_ours(matchday, main, own), derby))
     data["running"] = []
     if data["state"] == LIVE:
         try:
@@ -458,9 +502,15 @@ def store(matchday: Matchday, data) -> None:
     matchday.darthelfer_data = data
 
 
+def _names():
+    from app.matchdays.derby import team_names
+
+    return team_names()
+
+
 def refresh(matchday: Matchday, now: datetime | None = None) -> None:
     """Read one linked matchday's state, score and games. Never raises."""
-    store(matchday, read(matchday, now))
+    store(matchday, read(matchday, now, _names()))
 
 
 def refresh_stale(matchdays, seconds: int = 30) -> None:
@@ -475,14 +525,16 @@ def refresh_stale(matchdays, seconds: int = 30) -> None:
         for md in matchdays
         if (checked := _checked(md)) is None or now - checked >= timedelta(seconds=seconds)
     ]
-    if len(stale) <= 1:
-        for md in stale:
-            refresh(md, now)
+    if not stale:
+        return
+    names = _names()
+    if len(stale) == 1:
+        store(stale[0], read(stale[0], now, names))
         return
     from concurrent.futures import ThreadPoolExecutor
 
     with ThreadPoolExecutor(max_workers=min(len(stale), 8)) as pool:
-        answers = list(pool.map(lambda md: read(md, now), stale))
+        answers = list(pool.map(lambda md: read(md, now, names), stale))
     for md, data in zip(stale, answers, strict=True):
         store(md, data)
 
@@ -557,8 +609,9 @@ def tick(now: datetime | None = None) -> None:
             _last_link_day = local.date()
         except DarthelferError as exc:
             logger.warning("Darthelfer link failed: %s", exc)
+    names = _names()
     for md in due_refresh(now):
-        refresh(md, now)
+        store(md, read(md, now, names))
 
 
 def link_now() -> int:
@@ -607,6 +660,20 @@ def set_by_hand(matchday: Matchday, event_id: str) -> None:
         refresh(matchday)
 
 
+def set_side(matchday: Matchday, side: str) -> None:
+    """Which side of the Darthelfer matchday is ours: "home", "guest" or ""
+    (automatic). Read again at once, so score and games turn round."""
+    data = dict(matchday.darthelfer_data or {})
+    if side in ("home", "guest"):
+        data["side"] = side
+    else:
+        data.pop("side", None)
+    Matchday.objects.filter(pk=matchday.pk).update(darthelfer_data=data)
+    matchday.darthelfer_data = data
+    if matchday.darthelfer_id:
+        refresh(matchday)
+
+
 def usual_games(team_ids, recent: int = 10) -> dict[int, int]:
     """{team: games a matchday has}, when its last finished matchdays agree.
 
@@ -627,6 +694,213 @@ def usual_games(team_ids, recent: int = 10) -> dict[int, int]:
         if len(totals) >= 2 and len(set(totals)) == 1:
             found[team_id] = totals[0]
     return found
+
+
+# ------------------------------------------------------------------ statistics
+# Read from Darthelfer when somebody opens them and kept for a few seconds in
+# the cache only: no statistic is stored, and Darthelfer's players are never
+# linked to the portal's players or accounts - it is a display.
+STATS_SECONDS = 20
+
+
+def _cached(key: str, path: str):
+    from django.core.cache import cache
+
+    hit = cache.get(key)
+    if hit is not None:
+        return hit
+    answer = fetch_json(path)
+    cache.set(key, answer, STATS_SECONDS)
+    return answer
+
+
+def _float(value) -> float | None:
+    try:
+        return round(float(value), 2)
+    except (TypeError, ValueError):
+        return None
+
+
+def _player_stats(st: dict) -> dict:
+    """The numbers Darthelfer shows for a player (or pair) - same keys for
+    a game and for a whole matchday."""
+    st = st or {}
+    return {
+        "average": _float(st.get("average")),
+        "first9": _float(st.get("first9Average")),
+        "darts": _num(st.get("anzahlWuerfeGesamt")),
+        "points": _num(st.get("anzahlGeworfenerPunkteGesamt")),
+        "legsWon": _num(st.get("gewonneneLegs")),
+        "legsLost": _num(st.get("verloreneLegs")),
+        "t100": _num(st.get("_100Plus")) or 0,
+        "t140": _num(st.get("_140Plus")) or 0,
+        "t171": _num(st.get("_171er")) or 0,
+        "t180": _num(st.get("_180er")) or 0,
+        "bestLeg": _num(st.get("bestLeg")) or None,
+        "worstLeg": _num(st.get("worstLeg")) or None,
+        "highscores": sorted(
+            (_num(x) for x in st.get("highscores") or [] if _num(x)), reverse=True
+        )[:6],
+        "highFinishes": sorted(
+            (_num(x) for x in st.get("highfinishes") or [] if _num(x)), reverse=True
+        )[:6],
+        "checkout": _float(st.get("doppelquote")),
+        "doubles": [_num(st.get("anzahlDoppelgetroffen")), _num(st.get("anzahlDoppelwuerfe"))],
+    }
+
+
+def _game_of(matchday: Matchday, entity_id: str) -> dict | None:
+    for game in (matchday.darthelfer_data or {}).get("games") or []:
+        if game.get("entityId") and game.get("entityId") == entity_id:
+            return game
+    return None
+
+
+def game_stats(matchday: Matchday, entity_id: str) -> dict | None:
+    """One game of a linked matchday: both sides' numbers, every leg with
+    its visits. Home side first (as Darthelfer). ``None``: no such game."""
+    game = _game_of(matchday, entity_id)
+    if game is None or not matchday.darthelfer_id:
+        return None
+    data = (
+        _cached(
+            f"dh-game-{entity_id}",
+            f"/api/public/gameausarchiv/x01/{matchday.darthelfer_id}/{entity_id}/tournamentgameid",
+        )
+        or {}
+    )
+    one, two = data.get("player1Id"), data.get("player2Id")
+    first_is_home = not (game.get("homeId") and two == game.get("homeId"))
+    sides = [
+        {
+            "id": one,
+            "name": " ".join(str(data.get("player1Name") or "").split()),
+            "stats": _player_stats(data.get("player1Statistik")),
+            "legs": data.get("gameDetailsPlayer1") or [],
+        },
+        {
+            "id": two,
+            "name": " ".join(str(data.get("player2Name") or "").split()),
+            "stats": _player_stats(data.get("player2Statistik")),
+            "legs": data.get("gameDetailsPlayer2") or [],
+        },
+    ]
+    if not first_is_home:
+        sides.reverse()
+    visits = {
+        block.get("gamedetailId"): [
+            {"score": _num(v.get("aufnahme")), "rest": _num(v.get("togo"))}
+            for v in block.get("scores") or []
+            if v.get("scoregueltig")
+        ]
+        for block in data.get("scores") or []
+    }
+
+    def per_leg(side):
+        return {
+            _num(d.get("leg")): {
+                "won": bool(d.get("gewonnen")),
+                "darts": _num(d.get("wuerfe")),
+                "average": _float(d.get("average")),
+                "first9": _float(d.get("first9Average")),
+                "visits": visits.get(d.get("id"), []),
+                "done": bool(d.get("abgeschlossen")),
+            }
+            for d in side["legs"]
+        }
+
+    home_legs, guest_legs = per_leg(sides[0]), per_leg(sides[1])
+    legs = [
+        {"leg": n, "home": home_legs.get(n), "guest": guest_legs.get(n)}
+        for n in sorted({*home_legs, *guest_legs} - {None})
+    ]
+    winner = data.get("gewonnenPlayerid")
+    return {
+        "no": game.get("no"),
+        "type": game.get("type") or "",
+        "minutes": _num(data.get("dauer")),
+        "home": {
+            "name": sides[0]["name"] or game.get("home"),
+            "stats": sides[0]["stats"],
+            "won": bool(winner) and winner == sides[0]["id"],
+        },
+        "guest": {
+            "name": sides[1]["name"] or game.get("guest"),
+            "stats": sides[1]["stats"],
+            "won": bool(winner) and winner == sides[1]["id"],
+        },
+        "legs": legs,
+    }
+
+
+def matchday_stats(matchday: Matchday) -> dict | None:
+    """Both teams of a linked matchday: totals and every player (or pair).
+
+    Home side first; the sides come from the league games (player 1 = home).
+    """
+    if not matchday.darthelfer_id:
+        return None
+    data = (
+        _cached(
+            f"dh-matchday-{matchday.darthelfer_id}",
+            f"/api/public/tournament/{matchday.darthelfer_id}",
+        )
+        or {}
+    )
+    main = data.get("turnierMain") or {}
+    games = main.get("tournamentLeagueGameEntities") or []
+    home_ids = {g.get("player1Id") for g in games} - {None}
+    guest_ids = {g.get("player2Id") for g in games} - {None}
+    names = {
+        p.get("id"): " ".join(str(p.get("name") or "").split())
+        for p in (main.get("tournamentPlayerEntities") or [])
+        + (main.get("ranglistePlayerEntities") or [])
+    }
+    rows = {"home": [], "guest": []}
+    for st in (data.get("ranglisteWrapper") or {}).get("playerStatistiks") or []:
+        pid = st.get("playerid")
+        side = "home" if pid in home_ids else "guest" if pid in guest_ids else None
+        if side is None:
+            continue
+        stats = _player_stats(st)
+        stats["won"] = _num(st.get("gewonneneSpiele")) or 0
+        stats["lost"] = _num(st.get("verloreneSpiele")) or 0
+        rows[side].append(
+            {"name": names.get(pid, ""), "pair": " / " in names.get(pid, ""), **stats}
+        )
+
+    def total(players):
+        points = sum(p["points"] or 0 for p in players)
+        darts = sum(p["darts"] or 0 for p in players)
+        legs = [p["bestLeg"] for p in players if p["bestLeg"]]
+        finishes = [f for p in players for f in p["highFinishes"]]
+        return {
+            "average": round(points / darts * 3, 2) if darts else None,
+            "darts": darts,
+            "legsWon": sum(p["legsWon"] or 0 for p in players),
+            "legsLost": sum(p["legsLost"] or 0 for p in players),
+            "t100": sum(p["t100"] for p in players),
+            "t140": sum(p["t140"] for p in players),
+            "t171": sum(p["t171"] for p in players),
+            "t180": sum(p["t180"] for p in players),
+            "bestLeg": min(legs) if legs else None,
+            "highFinish": max(finishes) if finishes else None,
+        }
+
+    for players in rows.values():
+        players.sort(key=lambda p: (p["pair"], -(p["average"] or 0)))
+    return {
+        "home": {
+            "team": main.get("mannschaftHeim") or "",
+            "total": total(rows["home"]),
+            "players": rows["home"],
+        },
+        "guest": {
+            "team": main.get("mannschaftGast") or "",
+            "total": total(rows["guest"]),
+            "players": rows["guest"],
+        },
+    }
 
 
 # ------------------------------------------------------------------ display
