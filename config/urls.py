@@ -29,6 +29,7 @@ from app.backup.views import (
     DataTransferView,
     RestoreView,
 )
+from app.core import live_views
 from app.core import views as core_views
 from app.core.branding import LogoAdminView, LogoFileView
 from app.core.modules import ELO, PENALTY, enabled_modules
@@ -100,6 +101,23 @@ urlpatterns += i18n_patterns(
             path("schedule/", core_views.ScheduleView.as_view(), name="schedule"),
             # Every matchday of the club played today, live from Darthelfer.
             path("live/", core_views.LiveTickerView.as_view(), name="live_ticker"),
+            # Live screens: the live view on a screen without an account.
+            path(
+                "live/pair/status/",
+                live_views.LivePairStatusView.as_view(),
+                name="live_pair_status",
+            ),
+            path(
+                "live/pair/<str:code>/",
+                live_views.LivePairApproveView.as_view(),
+                name="live_pair_approve",
+            ),
+            path("live/screens/", live_views.LiveScreensView.as_view(), name="live_screens"),
+            path(
+                "live/screens/<int:pk>/revoke/",
+                live_views.LiveScreenRevokeView.as_view(),
+                name="live_screen_revoke",
+            ),
             path("live/<int:pk>/stats/", core_views.LiveStatsView.as_view(), name="live_stats"),
             path(
                 "live/<int:pk>/game/<slug:entity>/",

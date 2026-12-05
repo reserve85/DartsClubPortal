@@ -64,6 +64,8 @@ class AuditAction(models.TextChoices):
     ELO_PLAYER_REACTIVATED = "elo_player_reactivated", _("Elo player reactivated")
     DATA_IMPORTED = "data_imported", _("Data imported")
     DATA_EXPORTED = "data_exported", _("Data exported")
+    LIVE_SCREEN_APPROVED = "live_screen_approved", _("Live screen approved")
+    LIVE_SCREEN_REVOKED = "live_screen_revoked", _("Live screen signed out")
 
 
 class AuditLog(models.Model):
@@ -93,3 +95,45 @@ class AuditLog(models.Model):
         ordering: ClassVar[list] = ["-created_at"]
         verbose_name = _("audit log entry")
         verbose_name_plural = _("audit log entries")
+
+
+class LiveScreen(models.Model):
+    """A screen (e.g. the TV in the club house) that shows the live view
+    without an account: approved by a signed-in member from a phone.
+
+    The screen keeps a random pass in a cookie; only its hash is stored. The
+    pass opens the live view and nothing else (no Elo, no penalties).
+    """
+
+    name = models.CharField(max_length=80, verbose_name=_("name"))
+    token_hash = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("approved by"),
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("created at"))
+    last_seen_at = models.DateTimeField(null=True, blank=True, verbose_name=_("last seen"))
+    revoked_at = models.DateTimeField(null=True, blank=True, verbose_name=_("signed out"))
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering: ClassVar[list] = ["-created_at"]
+        verbose_name = _("live screen")
+        verbose_name_plural = _("live screens")
+
+
+class LivePairing(models.Model):
+    """A screen waiting for approval: the code shown on it (and in its QR
+    code) and the hash of the secret in its cookie. Valid for a few minutes."""
+
+    code = models.CharField(max_length=6, unique=True)
+    secret_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    screen = models.ForeignKey(LiveScreen, on_delete=models.CASCADE, null=True, blank=True)

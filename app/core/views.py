@@ -166,11 +166,31 @@ class LeagueTableView(LoginRequiredMixin, View):
         )
 
 
-class LiveTickerView(LoginRequiredMixin, View):
+class LiveTickerView(View):
     """Live ticker of the whole club: every matchday of today with score,
-    the games on the boards and the finished games (from Darthelfer)."""
+    the games on the boards and the finished games (from Darthelfer).
+
+    Without an account: an approved live screen (pass cookie) sees the TV
+    view - nothing else; any other browser gets the code to approve it
+    (see ``app.core.live_screens``).
+    """
 
     def get(self, request):
+        if request.user.is_authenticated:
+            return self._ticker(request)
+        from app.core import live_screens
+
+        token = request.COOKIES.get(live_screens.PASS_COOKIE)
+        screen = live_screens.screen_for_pass(token)
+        if screen is None:
+            from app.core.live_views import pairing_page
+
+            return pairing_page(request)
+        response = self._ticker(request, screen=screen)
+        live_screens.set_pass_cookie(response, token)
+        return response
+
+    def _ticker(self, request, screen=None):
         from datetime import timedelta
 
         from app.matchdays import darthelfer
@@ -199,7 +219,9 @@ class LiveTickerView(LoginRequiredMixin, View):
             # Read in parallel: one slow answer must not hold up the page.
             darthelfer.refresh_stale(follow, seconds=10)
         user = request.user
-        own = {user.team_id} if user.team_id else set()
+        # A live screen has no account: no own team.
+        team_id = getattr(user, "team_id", None)
+        own = {team_id} if team_id else set()
         player = getattr(user, "player_link", None)
         if player is not None and season is not None:
             own |= set(
@@ -270,12 +292,13 @@ class LiveTickerView(LoginRequiredMixin, View):
         items = sorted((item(m) for m in shown), key=lambda e: order[phase(e)])
         # TV view (?tv=1): the ticker on a screen in the club house - without
         # the menu, and the next matchdays when nobody plays today.
-        tv = request.GET.get("tv") == "1"
+        tv = screen is not None or request.GET.get("tv") == "1"
         upcoming = []
         if tv:
-            # The screen stays signed in while it shows the ticker (the
-            # session's two weeks start again with every update).
-            request.session.modified = True
+            if screen is None:
+                # The screen stays signed in while it shows the ticker (the
+                # session's two weeks start again with every update).
+                request.session.modified = True
             if not items:
                 from app.core.overview import _next_matchdays
 
@@ -290,6 +313,10 @@ class LiveTickerView(LoginRequiredMixin, View):
                 "now": timezone.localtime().isoformat(),
                 "tv": tv,
                 "upcoming": upcoming,
+                # An approved live screen: no account, nothing to leave to.
+                "screen": screen is not None,
+                # Where a TV opens the live view (shown on the ticker).
+                "liveUrl": request.build_absolute_uri(reverse("live_ticker")),
             },
         )
 

@@ -4123,3 +4123,136 @@ msgstr "Plays the cup only: shown in the schedule, the calendar and the live tic
 
 msgid "A cup team plays without participants and penalties: the matchday shows in the schedule, the calendar and the live ticker."
 msgstr "A cup team plays without participants and penalties: the matchday shows in the schedule, the calendar and the live ticker."
+
+# Live screens
+msgid "Add a screen"
+msgstr "Add a screen"
+
+msgid "Approve live screen"
+msgstr "Approve live screen"
+
+msgid "Approved screens"
+msgstr "Approved screens"
+
+msgid "Approved: the screen shows the live view in a few seconds."
+msgstr "Approved: the screen shows the live view in a few seconds."
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Code on the screen"
+msgstr "Code on the screen"
+
+msgid "Does the screen show the same code? Only then approve."
+msgstr "Does the screen show the same code? Only then approve."
+
+msgid "Live screen"
+msgstr "Live screen"
+
+msgid "Live screen approved"
+msgstr "Live screen approved"
+
+msgid "Live screen signed out"
+msgstr "Live screen signed out"
+
+msgid "Live screens"
+msgstr "Live screens"
+
+msgid "Live view on this screen"
+msgstr "Live view on this screen"
+
+msgid "Name of the screen"
+msgstr "Name of the screen"
+
+msgid "No live screen yet."
+msgstr "No live screen yet."
+
+msgid "Open %(url)s on the screen (e.g. the TV in the club house) and scan the code with your phone."
+msgstr "Open %(url)s on the screen (e.g. the TV in the club house) and scan the code with your phone."
+
+msgid "Scan the code with your phone."
+msgstr "Scan the code with your phone."
+
+msgid "Screens that show the live view without an account"
+msgstr "Screens that show the live view without an account"
+
+msgid "Screens that show the live view without an account."
+msgstr "Screens that show the live view without an account."
+
+msgid "Sign in and compare the code."
+msgstr "Sign in and compare the code."
+
+msgid "Sign in on this device"
+msgstr "Sign in on this device"
+
+msgid "Sign out"
+msgstr "Sign out"
+
+msgid "Sign this screen out? It shows the code again."
+msgstr "Sign this screen out? It shows the code again."
+
+msgid "Signed out: %(name)s."
+msgstr "Signed out: %(name)s."
+
+msgid "Tap \"Approve\" - the live view starts here."
+msgstr "Tap \"Approve\" - the live view starts here."
+
+msgid "The approval lasts %(n)s days from the last use. Every member can sign the screen out under Live screens."
+msgstr "The approval lasts %(n)s days from the last use. Every member can sign the screen out under Live screens."
+
+msgid "The code has expired or was used already. Scan the new code on the screen."
+msgstr "The code has expired or was used already. Scan the new code on the screen."
+
+msgid "The screen only shows the live view - no Elo, no penalties, no account."
+msgstr "The screen only shows the live view - no Elo, no penalties, no account."
+
+msgid "The screen shows only the live view: no Elo, no penalties, no account."
+msgstr "The screen shows only the live view: no Elo, no penalties, no account."
+
+msgid "The screen shows only the live view: no Elo, no penalties, no account. An approval lasts %(n)s days from the last use."
+msgstr "The screen shows only the live view: no Elo, no penalties, no account. An approval lasts %(n)s days from the last use."
+
+msgid "The screen shows the live view without an account."
+msgstr "The screen shows the live view without an account."
+
+msgid "Too many screens are waiting right now. Try again in a few minutes."
+msgstr "Too many screens are waiting right now. Try again in a few minutes."
+
+msgid "Valid until %(time)s - then a new code appears."
+msgstr "Valid until %(time)s - then a new code appears."
+
+msgid "approved by"
+msgstr "approved by"
+
+msgid "approved by %(name)s on %(date)s"
+msgstr "approved by %(name)s on %(date)s"
+
+msgid "e.g. club house"
+msgstr "e.g. club house"
+
+msgid "last active %(date)s"
+msgstr "last active %(date)s"
+
+msgid "last seen"
+msgstr "last seen"
+
+msgid "live screen"
+msgstr "live screen"
+
+msgid "live screens"
+msgstr "live screens"
+
+msgid "signed out"
+msgstr "signed out"
+
+msgid "waiting for the screen"
+msgstr "waiting for the screen"
+
+msgid "Live view on a TV"
+msgstr "Live view on a TV"
+
+msgid "Open this address on the TV - no account needed. It shows a QR code: scan it with your phone and approve the screen."
+msgstr "Open this address on the TV - no account needed. It shows a QR code: scan it with your phone and approve the screen."
+
+msgid "Copy"
+msgstr "Copy"

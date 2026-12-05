@@ -5549,3 +5549,136 @@ msgstr "Spielt nur den Pokal: erscheint im Spielplan, im Kalender und im Live-Ti
 
 msgid "A cup team plays without participants and penalties: the matchday shows in the schedule, the calendar and the live ticker."
 msgstr "Eine Pokalmannschaft spielt ohne Teilnehmer und Strafen: Der Spieltag erscheint im Spielplan, im Kalender und im Live-Ticker."
+
+# Live screens
+msgid "Add a screen"
+msgstr "Bildschirm hinzufügen"
+
+msgid "Approve live screen"
+msgstr "Live-Bildschirm freigeben"
+
+msgid "Approved screens"
+msgstr "Freigegebene Bildschirme"
+
+msgid "Approved: the screen shows the live view in a few seconds."
+msgstr "Freigegeben: Der Bildschirm zeigt in wenigen Sekunden die Live-Ansicht."
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Code on the screen"
+msgstr "Code auf dem Bildschirm"
+
+msgid "Does the screen show the same code? Only then approve."
+msgstr "Zeigt der Bildschirm denselben Code? Nur dann freigeben."
+
+msgid "Live screen"
+msgstr "Live-Bildschirm"
+
+msgid "Live screen approved"
+msgstr "Live-Bildschirm freigegeben"
+
+msgid "Live screen signed out"
+msgstr "Live-Bildschirm abgemeldet"
+
+msgid "Live screens"
+msgstr "Live-Bildschirme"
+
+msgid "Live view on this screen"
+msgstr "Live-Ansicht auf diesem Bildschirm"
+
+msgid "Name of the screen"
+msgstr "Name des Bildschirms"
+
+msgid "No live screen yet."
+msgstr "Noch kein Live-Bildschirm."
+
+msgid "Open %(url)s on the screen (e.g. the TV in the club house) and scan the code with your phone."
+msgstr "Öffne %(url)s auf dem Bildschirm (z. B. dem Fernseher im Vereinsheim) und scanne den Code mit dem Handy."
+
+msgid "Scan the code with your phone."
+msgstr "Code mit dem Handy scannen."
+
+msgid "Screens that show the live view without an account"
+msgstr "Bildschirme, die die Live-Ansicht ohne Konto zeigen"
+
+msgid "Screens that show the live view without an account."
+msgstr "Bildschirme, die die Live-Ansicht ohne Konto zeigen."
+
+msgid "Sign in and compare the code."
+msgstr "Anmelden und Code vergleichen."
+
+msgid "Sign in on this device"
+msgstr "Auf diesem Gerät anmelden"
+
+msgid "Sign out"
+msgstr "Abmelden"
+
+msgid "Sign this screen out? It shows the code again."
+msgstr "Diesen Bildschirm abmelden? Er zeigt dann wieder den Code."
+
+msgid "Signed out: %(name)s."
+msgstr "Abgemeldet: %(name)s."
+
+msgid "Tap \"Approve\" - the live view starts here."
+msgstr "Auf „Freigeben“ tippen - die Live-Ansicht startet hier."
+
+msgid "The approval lasts %(n)s days from the last use. Every member can sign the screen out under Live screens."
+msgstr "Die Freigabe gilt %(n)s Tage ab der letzten Nutzung. Jedes Mitglied kann den Bildschirm unter Live-Bildschirme abmelden."
+
+msgid "The code has expired or was used already. Scan the new code on the screen."
+msgstr "Der Code ist abgelaufen oder wurde schon benutzt. Scanne den neuen Code auf dem Bildschirm."
+
+msgid "The screen only shows the live view - no Elo, no penalties, no account."
+msgstr "Der Bildschirm zeigt nur die Live-Ansicht - keine Elo, keine Strafen, kein Konto."
+
+msgid "The screen shows only the live view: no Elo, no penalties, no account."
+msgstr "Der Bildschirm zeigt nur die Live-Ansicht: keine Elo, keine Strafen, kein Konto."
+
+msgid "The screen shows only the live view: no Elo, no penalties, no account. An approval lasts %(n)s days from the last use."
+msgstr "Der Bildschirm zeigt nur die Live-Ansicht: keine Elo, keine Strafen, kein Konto. Eine Freigabe gilt %(n)s Tage ab der letzten Nutzung."
+
+msgid "The screen shows the live view without an account."
+msgstr "Der Bildschirm zeigt die Live-Ansicht ohne Konto."
+
+msgid "Too many screens are waiting right now. Try again in a few minutes."
+msgstr "Gerade warten zu viele Bildschirme. Versuche es in ein paar Minuten noch einmal."
+
+msgid "Valid until %(time)s - then a new code appears."
+msgstr "Gültig bis %(time)s - dann erscheint ein neuer Code."
+
+msgid "approved by"
+msgstr "freigegeben von"
+
+msgid "approved by %(name)s on %(date)s"
+msgstr "freigegeben von %(name)s am %(date)s"
+
+msgid "e.g. club house"
+msgstr "z. B. Vereinsheim"
+
+msgid "last active %(date)s"
+msgstr "zuletzt aktiv %(date)s"
+
+msgid "last seen"
+msgstr "zuletzt gesehen"
+
+msgid "live screen"
+msgstr "Live-Bildschirm"
+
+msgid "live screens"
+msgstr "Live-Bildschirme"
+
+msgid "signed out"
+msgstr "abgemeldet"
+
+msgid "waiting for the screen"
+msgstr "wartet auf den Bildschirm"
+
+msgid "Live view on a TV"
+msgstr "Live-Ansicht auf einem Fernseher"
+
+msgid "Open this address on the TV - no account needed. It shows a QR code: scan it with your phone and approve the screen."
+msgstr "Öffne diese Adresse auf dem Fernseher - ohne Konto. Er zeigt einen QR-Code: mit dem Handy scannen und den Bildschirm freigeben."
+
+msgid "Copy"
+msgstr "Kopieren"

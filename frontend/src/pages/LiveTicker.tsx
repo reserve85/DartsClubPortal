@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from "@inertiajs/react";
-import { Badge, Box, Button, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton, useComputedColorScheme } from "@mantine/core";
-import { IconBroadcast, IconChartBar, IconChevronDown, IconChevronUp, IconDeviceTv, IconExternalLink, IconMaximize, IconTarget, IconX } from "@tabler/icons-react";
+import { Badge, Box, Button, CopyButton, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton, useComputedColorScheme } from "@mantine/core";
+import { IconBroadcast, IconChartBar, IconChevronDown, IconCheck, IconChevronUp, IconCopy, IconDeviceTv, IconExternalLink, IconMaximize, IconQrcode, IconTarget, IconX } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Flash } from "../components/Flash";
@@ -61,6 +61,10 @@ interface Props {
   tv?: boolean;
   /** TV view, nobody plays today: the next matchdays. */
   upcoming?: MatchdayRowData[];
+  /** An approved live screen without an account: nothing to leave to. */
+  screen?: boolean;
+  /** Where a TV opens the live view (shown below the ticker). */
+  liveUrl?: string;
 }
 
 /** One matchday as shown: the server's data with the boards pushed live on top. */
@@ -122,7 +126,7 @@ function merge(m: TickerMatchday, pushed: Board[] | undefined): View {
 }
 
 /** Live ticker of the whole club: every matchday of today, live from Darthelfer. */
-export default function LiveTicker({ matchdays, now, socket = "", tv = false, upcoming = [] }: Props) {
+export default function LiveTicker({ matchdays, now, socket = "", tv = false, upcoming = [], screen = false, liveUrl = "" }: Props) {
   const t = useT();
   const [pushed, setPushed] = useState<Record<string, Board[]>>({});
   const eventIds = matchdays.map((m) => m.eventId || "").filter(Boolean);
@@ -224,14 +228,30 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
 
   const celebration = party.length > 0 && <PointCelebration key={party[0].key} item={party[0]} onDone={partyDone} />;
   if (tv) {
+    // Large cards for the running matchdays only; the finished (and later)
+    // ones as one large line each, so everything stays readable from afar.
+    const running = views.filter((v) => v.m.darthelfer?.live);
+    const big = running.length > 0 ? running : views.length <= 2 ? views : [];
+    const small = views.filter((v) => !big.includes(v));
     return (
-      <TvView now={now} live={live} realtime={realtime} celebration={celebration} upcoming={upcoming}>
+      <TvView now={now} live={live} realtime={realtime} celebration={celebration} upcoming={upcoming} screen={screen}>
         {matchdays.length > 0 && (
-          <div className={views.length > 1 ? "tv-grid is-multi" : "tv-grid"}>
-            {views.map((v) => (
-              <TickerCard key={v.m.id} v={v} showGames={views.length === 1} tv />
-            ))}
-          </div>
+          <Stack gap={16}>
+            {big.length > 0 && (
+              <div className={big.length > 1 ? "tv-grid is-multi" : "tv-grid"}>
+                {big.map((v) => (
+                  <TickerCard key={v.m.id} v={v} showGames={big.length === 1 && small.length === 0} tv />
+                ))}
+              </div>
+            )}
+            {small.length > 0 && (
+              <div className={small.length > 1 ? "tv-results is-multi" : "tv-results"}>
+                {small.map((v) => (
+                  <TvResult key={v.m.id} v={v} />
+                ))}
+              </div>
+            )}
+          </Stack>
         )}
       </TvView>
     );
@@ -266,6 +286,16 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
             >
               {t("TV view")}
             </Button>
+            <Button
+              component={Link}
+              href="/live/screens/"
+              variant="default"
+              visibleFrom="sm"
+              leftSection={<IconQrcode size={16} />}
+              title={t("Screens that show the live view without an account")}
+            >
+              {t("Live screens")}
+            </Button>
           </Group>
         }
       >
@@ -293,7 +323,47 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
           ))}
         </Stack>
       )}
+      {liveUrl && <TvHint url={liveUrl} />}
     </>
+  );
+}
+
+/** Where to find the live view for a TV: the address, no account needed. */
+function TvHint({ url }: { url: string }) {
+  const t = useT();
+  return (
+    <Paper withBorder radius="md" p="md" mt="lg">
+      <Group gap="md" wrap="nowrap" align="flex-start">
+        <IconDeviceTv size={32} stroke={1.5} style={{ flexShrink: 0, marginTop: 2 }} />
+        <Stack gap={6} style={{ minWidth: 0, flex: 1 }}>
+          <Text fw={800}>{t("Live view on a TV")}</Text>
+          <Text size="sm" c="dimmed">
+            {t("Open this address on the TV - no account needed. It shows a QR code: scan it with your phone and approve the screen.")}
+          </Text>
+          <Group gap="xs" wrap="wrap">
+            <Text fw={800} fz="lg" className="num" style={{ overflowWrap: "anywhere" }}>{url}</Text>
+            <CopyButton value={url}>
+              {({ copied, copy }) => (
+                <Button
+                  size="compact-sm"
+                  variant="light"
+                  color={copied ? "teal" : undefined}
+                  leftSection={copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                  onClick={copy}
+                >
+                  {copied ? t("Copied") : t("Copy")}
+                </Button>
+              )}
+            </CopyButton>
+          </Group>
+          <Group gap="xs">
+            <Button component={Link} href="/live/screens/" size="compact-sm" variant="default" leftSection={<IconQrcode size={14} />}>
+              {t("Live screens")}
+            </Button>
+          </Group>
+        </Stack>
+      </Group>
+    </Paper>
   );
 }
 
@@ -559,6 +629,39 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
   );
 }
 
+/** TV view: a matchday that does not run (finished, later today) in one large line. */
+function TvResult({ v }: { v: View }) {
+  const t = useT();
+  const { m, own, opponent } = v;
+  const dh = m.darthelfer;
+  const lead = m.derby || own === null || opponent === null ? 0 : Math.sign(own - opponent);
+  return (
+    <Paper withBorder radius="lg" className="tv-result">
+      <Group gap={8} className="tv-result-status" wrap="nowrap">
+        {dh?.finished ? (
+          <Badge color="gray" variant="filled">{t("Final score")}</Badge>
+        ) : (
+          <Badge color="gray" variant="light">{m.time ? t("from %(time)s", { time: m.time }) : t("not started")}</Badge>
+        )}
+        {m.derby ? <Badge variant="filled" color="orange">{t("Derby")}</Badge> : <Badge variant="light" color="brand">{m.venue}</Badge>}
+      </Group>
+      <div className="tv-result-line">
+        <Text fw={800} ta="right" lineClamp={2} className="tv-result-name">{m.team}</Text>
+        {own === null ? (
+          <span className="tv-result-score is-time num">{m.time || "–"}</span>
+        ) : (
+          <span className="tv-result-score num">
+            <span style={{ color: lead > 0 ? "var(--mantine-color-teal-5)" : undefined }}>{own}</span>
+            <span className="scoreboard-colon">:</span>
+            <span style={{ color: lead < 0 ? "var(--mantine-color-red-5)" : undefined }}>{opponent ?? "–"}</span>
+          </span>
+        )}
+        <Text fw={800} lineClamp={2} className="tv-result-name">{m.opponent}</Text>
+      </div>
+    </Paper>
+  );
+}
+
 function SectionTitle({ children, mb = 8 }: { children: ReactNode; mb?: number }) {
   return (
     <Text size="xs" fw={800} tt="uppercase" c="dimmed" mb={mb} style={{ letterSpacing: ".06em" }}>
@@ -632,7 +735,7 @@ const TV_WIDTH = 1280;
  * the screen kept on (wake lock), full screen at a click. The buttons hide
  * (with the pointer) after a few seconds without input.
  */
-function TvView({ now, live, realtime, celebration, upcoming, children }: { now: string; live: number; realtime: boolean; celebration: ReactNode; upcoming: MatchdayRowData[]; children: ReactNode }) {
+function TvView({ now, live, realtime, celebration, upcoming, screen = false, children }: { now: string; live: number; realtime: boolean; celebration: ReactNode; upcoming: MatchdayRowData[]; screen?: boolean; children: ReactNode }) {
   const t = useT();
   const { site } = usePage<SharedProps>().props;
   const scheme = useComputedColorScheme("dark");
@@ -728,9 +831,9 @@ function TvView({ now, live, realtime, celebration, upcoming, children }: { now:
             <Group gap="md" wrap="nowrap" style={{ minWidth: 0 }}>
               {logo ? <img src={logo} alt="" className="tv-logo" /> : <IconBroadcast size={44} stroke={1.5} />}
               <Box style={{ minWidth: 0 }}>
-                <Text fw={900} fz={26} lh={1.1} truncate>{site.name}</Text>
+                <Text fw={900} fz={32} lh={1.1} truncate>{site.name}</Text>
                 <Group gap="xs" wrap="nowrap" mt={4}>
-                  <Text c="dimmed" fw={600}>{t("Live ticker")} · {dayjs(now).format("dd, DD.MM.YYYY")}</Text>
+                  <Text c="dimmed" fw={700} fz={20}>{t("Live ticker")} · {dayjs(now).format("dd, DD.MM.YYYY")}</Text>
                   {live > 0 && <Badge color="red" variant="filled" leftSection={<span className="live-dot-sm" />}>{t("%(n)s live", { n: live })}</Badge>}
                   {realtime && <Badge variant="light" color="teal">{t("Real time")}</Badge>}
                 </Group>
@@ -743,11 +846,13 @@ function TvView({ now, live, realtime, celebration, upcoming, children }: { now:
                     {t("Full screen")}
                   </Button>
                 )}
-                <Button variant="default" leftSection={<IconX size={16} />} onClick={leave}>
-                  {t("Exit TV view")}
-                </Button>
+                {!screen && (
+                  <Button variant="default" leftSection={<IconX size={16} />} onClick={leave}>
+                    {t("Exit TV view")}
+                  </Button>
+                )}
               </Group>
-              <Text fw={900} fz={40} lh={1} className="num tv-clock">{clock.format("HH:mm")}</Text>
+              <Text fw={900} fz={52} lh={1} className="num tv-clock">{clock.format("HH:mm")}</Text>
             </Group>
           </header>
           {children || <TvIdle upcoming={upcoming} />}
@@ -762,7 +867,7 @@ function TvIdle({ upcoming }: { upcoming: MatchdayRowData[] }) {
   const t = useT();
   return (
     <Paper withBorder radius="lg" p="xl" className="tv-idle">
-      <Text fw={900} fz={30} ta="center">{t("No team plays today.")}</Text>
+      <Text fw={900} fz={40} ta="center">{t("No team plays today.")}</Text>
       {upcoming.length > 0 && (
         <>
           <Text size="sm" fw={800} tt="uppercase" c="dimmed" ta="center" mt="xl" mb="md" style={{ letterSpacing: ".08em" }}>
@@ -771,9 +876,9 @@ function TvIdle({ upcoming }: { upcoming: MatchdayRowData[] }) {
           <Stack gap="xs" maw={860} mx="auto">
             {upcoming.map((r) => (
               <Group key={r.id} wrap="nowrap" gap="lg" className="tv-next">
-                <Text fw={800} className="num" w={170}>{dayjs(r.date).format("dd, DD.MM.")}{r.time ? ` · ${r.time}` : ""}</Text>
+                <Text fw={800} className="num" w={270}>{dayjs(r.date).format("dd, DD.MM.")}{r.time ? ` · ${r.time}` : ""}</Text>
                 <Text fw={800} style={{ flex: 1, minWidth: 0 }} truncate>{r.team}</Text>
-                <Text c="dimmed" fw={600} w={70} ta="center">{r.derby ? t("Derby") : r.home ? t("vs.") : t("at")}</Text>
+                <Text c="dimmed" fw={600} w={110} ta="center">{r.derby ? t("Derby") : r.home ? t("vs.") : t("at")}</Text>
                 <Text fw={600} style={{ flex: 1, minWidth: 0 }} truncate>{r.opponent}</Text>
               </Group>
             ))}

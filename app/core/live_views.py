@@ -1,0 +1,140 @@
+"""Live screens: approve a screen for the live view, list and sign them out.
+
+See ``app.core.live_screens`` for how it works.
+"""
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.views import View
+from inertia import render as inertia_render
+
+from app.core import live_screens
+from app.core.models import LiveScreen
+
+
+def pairing_page(request):
+    """A screen without a pass: the code (and QR code) to approve it."""
+    from app.accounts.qr import _qr_png_data_uri
+
+    try:
+        pairing, secret = live_screens.start_pairing(request.COOKIES.get(live_screens.PAIR_COOKIE))
+    except live_screens.TooManyWaiting:
+        pairing, secret = None, None
+    props = {
+        "code": live_screens.format_code(pairing.code) if pairing else "",
+        "qr": "",
+        "approveUrl": "",
+        "expiresAt": timezone.localtime(pairing.expires_at).isoformat() if pairing else "",
+        "statusUrl": reverse("live_pair_status"),
+        "loginUrl": f"{reverse(settings.LOGIN_URL)}?next={reverse('live_ticker')}",
+        "busy": pairing is None,
+    }
+    if pairing is not None:
+        url = request.build_absolute_uri(reverse("live_pair_approve", args=[pairing.code]))
+        props["qr"] = _qr_png_data_uri(url)
+        props["approveUrl"] = url
+    response = inertia_render(request, "LivePair", props=props)
+    if secret:
+        live_screens.set_pair_cookie(response, secret)
+    return response
+
+
+class LivePairStatusView(View):
+    """Asked every few seconds by a waiting screen: approved yet?"""
+
+    def get(self, request):
+        state, token = live_screens.collect_pass(request.COOKIES.get(live_screens.PAIR_COOKIE))
+        response = JsonResponse({"state": state})
+        response["Cache-Control"] = "no-store"
+        if token:
+            live_screens.set_pass_cookie(response, token)
+            response.delete_cookie(live_screens.PAIR_COOKIE)
+        return response
+
+
+class LivePairApproveView(LoginRequiredMixin, View):
+    """The page the QR code leads to: compare the code, name the screen, approve.
+
+    Every signed-in member may approve a screen.
+    """
+
+    def get(self, request, code):
+        pairing = live_screens.waiting_pairing(code)
+        return inertia_render(
+            request,
+            "LivePairApprove",
+            props={
+                "code": live_screens.format_code(live_screens.normalize_code(code)),
+                "valid": pairing is not None,
+                "postUrl": reverse("live_pair_approve", args=[code]),
+                "screensUrl": reverse("live_screens"),
+                "days": live_screens.VALID_DAYS,
+            },
+        )
+
+    def post(self, request, code):
+        pairing = live_screens.waiting_pairing(code)
+        if pairing is None:
+            messages.error(
+                request,
+                _("The code has expired or was used already. Scan the new code on the screen."),
+            )
+            return redirect("live_pair_approve", code=code)
+        name = (request.POST.get("name") or "").strip() or _("Live screen")
+        live_screens.approve(pairing, request.user, name)
+        messages.success(request, _("Approved: the screen shows the live view in a few seconds."))
+        return redirect("live_screens")
+
+
+class LiveScreensView(LoginRequiredMixin, View):
+    """Every approved live screen; every member may sign one out."""
+
+    def get(self, request):
+        from app.teams.services import person_label
+
+        now = timezone.now()
+        screens = [
+            s
+            for s in LiveScreen.objects.filter(revoked_at__isnull=True).select_related(
+                "approved_by__player_link"
+            )
+            if live_screens.is_active(s, now)
+        ]
+        return inertia_render(
+            request,
+            "LiveScreens",
+            props={
+                "screens": [
+                    {
+                        "id": s.pk,
+                        "name": s.name,
+                        "approvedBy": person_label(s.approved_by),
+                        "createdAt": timezone.localtime(s.created_at).isoformat(),
+                        "lastSeenAt": (
+                            timezone.localtime(s.last_seen_at).isoformat() if s.last_seen_at else ""
+                        ),
+                        "connected": bool(s.token_hash),
+                        "revokeUrl": reverse("live_screen_revoke", args=[s.pk]),
+                    }
+                    for s in screens
+                ],
+                "liveUrl": request.build_absolute_uri(reverse("live_ticker")),
+                "days": live_screens.VALID_DAYS,
+            },
+        )
+
+
+class LiveScreenRevokeView(LoginRequiredMixin, View):
+    """POST: sign a live screen out - its pass stops working at once."""
+
+    def post(self, request, pk):
+        screen = get_object_or_404(LiveScreen, pk=pk, revoked_at__isnull=True)
+        live_screens.revoke(screen, request.user)
+        messages.success(request, _("Signed out: %(name)s.") % {"name": screen.name})
+        return redirect("live_screens")

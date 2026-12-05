@@ -194,8 +194,21 @@ name on the right side and the same opponent. Nothing has to be set up.
     the games in two columns when one matchday runs. *Full screen* hides the
     browser bar where the browser allows it, the screen is kept on (wake
     lock) and the buttons and pointer hide after a few seconds. On days
-    without a match it shows the next matchdays. Sign in on the TV once
-    with an account; the session stays alive while the TV view is open.
+    without a match it shows the next matchdays.
+  - **Live screens** (TV without an account): open `/live/` on the TV (the
+    full address is shown at the bottom of the live ticker, with *Copy*)
+    without signing in. It shows a QR code and a short code (valid 10
+    minutes, then a new one appears). Any signed-in member scans it with the
+    phone, compares the code, names the screen (e.g. "Club house") and taps
+    *Approve*; a few seconds later the TV shows the TV view. The screen gets
+    a pass (a cookie) that opens the live view only - no Elo, no penalties,
+    no account, no statistics dialog. It lasts 90 days from the last use, so
+    a TV that shows the ticker regularly stays approved. *Live screens* on
+    the ticker lists every approved screen with who approved it and when it
+    was last active; every member can sign one out there, the TV then shows
+    the code again. Approving and signing out are in the audit log. Only
+    hashes of the code secret and of the pass are stored. A TV that signs
+    in with an account instead keeps working as before.
   - Changed values light up briefly. *My overview* shows a "Live now"
     banner that leads to the ticker.
 - Darthelfer has no official interface; the portal reads its public pages

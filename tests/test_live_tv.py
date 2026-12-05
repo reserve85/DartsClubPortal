@@ -50,6 +50,8 @@ class TestTvView:
         assert "sessionid" in response.cookies
         assert "sessionid" not in admin_client.get("/live/").cookies
 
-    def test_login_required(self, client, season):
+    def test_anonymous_gets_the_pairing_page(self, client, season):
+        # Without an account the screen shows a code to approve it (live screens).
         response = client.get("/live/?tv=1")
-        assert response.status_code == 302
+        assert response.status_code == 200
+        assert "matchdays" not in inertia_props(response)
