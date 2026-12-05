@@ -135,6 +135,15 @@ name on the right side and the same opponent. Nothing has to be set up.
 - **Link by hand:** when the event on Darthelfer is not up to date (another
   day, home/away swapped), paste its address into *Edit matchday →
   Darthelfer link*. Empty the field to let the portal link it again.
+- **Our team at Darthelfer:** the portal finds our side of the event by the
+  team names (falling back to home/away from nuLiga). When the names there
+  differ, choose it in *Edit matchday → Our team at Darthelfer* (automatic,
+  home or guest).
+- **Derby:** when two teams of the club play each other, nuLiga lists the
+  match for both teams; both matchdays keep their own participants and
+  penalties and share the one Darthelfer event. Schedule, overview,
+  calendar and live ticker show the match once with a *Derby* badge; every
+  game won is ours (green, celebrated with the winning team first).
 - **Schedule and overview:** every linked matchday has a *Darthelfer* link;
   played ones show the final score (green won, red lost).
 - **Live ticker** (menu *Penalty & league play → Live ticker*): every
@@ -156,6 +165,12 @@ name on the right side and the same opponent. Nothing has to be set up.
   - **Game shot:** when a game is decided the ticker shows "Game shot and
     the match!" with both sides and the new score - for our win with the
     club logo bursting, for the opponent's win calmly.
+  - **Statistics:** a tap on a played or running game shows both players'
+    average, first-9 average, legs, darts, 100+/140+/171+/180, best leg,
+    high scores, checkout rate and every leg with its visits. *Statistics*
+    on the matchday compares both teams and lists every player. The numbers
+    are read from Darthelfer when opened and only shown: nothing is stored
+    and nothing is linked to the club's players.
   - Changed values light up briefly. *My overview* shows a "Live now"
     banner that leads to the ticker.
 - Darthelfer has no official interface; the portal reads its public pages

@@ -47,7 +47,10 @@ cashier.
   play at once, the score, the games on the boards (who is throwing, last
   visits, legs, rest) and every game; in real time via Darthelfer's
   websocket, changed values light up and every decided game gets its
-  "Game shot and the match!". A "Live now" banner leads there.
+  "Game shot and the match!". A tap on a game or on *Statistics* shows the
+  averages, legs and visits from Darthelfer. Derbies (two teams of the club
+  against each other) show once, every win counts as ours. A "Live now"
+  banner leads there.
 
 **My overview** - the start page
 - The next matchdays by date (every one of the next two weeks, always the
