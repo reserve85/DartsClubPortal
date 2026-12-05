@@ -153,6 +153,10 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 /* Our block: the club logo left of our players and team. */
 .boom-side.is-ours { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: clamp(8px, 2vw, 14px); row-gap: 8px; align-content: center; }
 .boom-side.is-ours .boom-mark { grid-row: 1 / span 2; }
+/* Derby: the other side is ours too - mirrored, the logo right. */
+.boom-side.is-theirs.has-mark { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: clamp(8px, 2vw, 14px); row-gap: 8px; align-content: center; }
+.boom-side.is-theirs.has-mark .boom-mark { grid-column: 2; grid-row: 1 / span 2; }
+.boom-side.is-theirs.has-mark .boom-players, .boom-side.is-theirs.has-mark .boom-team { grid-column: 1; }
 .boom-mark { display: grid; place-items: center; color: white; align-self: center; }
 .boom-mark img, .boom-mark svg { height: clamp(40px, 11vw, 78px); width: auto; object-fit: contain; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.45)); }
 .boom-players { position: relative; font-size: clamp(16px, 4.4vw, 28px); line-height: 1.15; }

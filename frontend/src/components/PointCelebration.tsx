@@ -9,6 +9,8 @@ export interface Celebration {
   key: string;
   /** true: we won the game (logo, shake, burst); false: the opponent (calm). */
   ours: boolean;
+  /** Derby: both teams are ours (club logo on both sides). */
+  derby?: boolean;
   /** Our team and the opponent team, with the matchday score after the game. */
   team: string;
   opponentTeam: string;
@@ -76,7 +78,12 @@ export function PointCelebration({ item, onDone }: { item: Celebration; onDone: 
           <span className="boom-legs num">{legs}</span>
           <span className="boom-score num">{item.own}:{item.opponent}</span>
         </div>
-        <div className={`boom-side is-theirs ${right}`}>
+        <div className={`boom-side is-theirs ${right}${item.derby ? " has-mark" : ""}`}>
+          {item.derby && (
+            <span className="boom-mark" aria-hidden>
+              {logo ? <img src={logo} alt="" /> : <IconTarget size={64} stroke={1.4} />}
+            </span>
+          )}
           <Names className="boom-players" names={item.theirPlayer} />
           <span className="boom-team">{item.opponentTeam}</span>
         </div>

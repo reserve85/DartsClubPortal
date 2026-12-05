@@ -158,6 +158,7 @@ export default function LiveTicker({ matchdays, now, socket = "" }: Props) {
           decided.push({
             key: `${v.m.id}-${g.no}`,
             ours: true,
+            derby: true,
             team: win,
             opponentTeam: lose,
             own: homeWon ? v.own : v.opponent,
