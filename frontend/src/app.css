@@ -295,3 +295,14 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .tv-grid:not(.is-multi) .games-list > .game-head { column-span: all; }
 .tv-idle { max-width: 1000px; margin: 40px auto 0; }
 .tv-next { padding: 10px 14px; border-radius: 10px; background: var(--mantine-color-default-hover); font-size: 1.1rem; }
+
+/* Live view of a running game in the statistics dialog. */
+.live-rest { align-items: end; }
+.live-marker { display: inline-block; margin: 0 6px; vertical-align: middle; }
+.leg-line.is-static { cursor: default; }
+.visit-bust { color: var(--mantine-color-red-5); text-decoration: line-through; }
+.board-card.is-link { cursor: pointer; transition: box-shadow .15s ease; }
+.board-card.is-link:hover { box-shadow: 0 0 0 1px var(--mantine-color-default-border); }
+.visit-row b.visit-180 { color: var(--mantine-color-yellow-5); }
+.visit-row b.visit-140 { color: var(--mantine-color-orange-5); }
+.visit-row b.visit-100 { color: var(--mantine-color-teal-5); }

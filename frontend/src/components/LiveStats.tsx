@@ -3,6 +3,7 @@ import { useMediaQuery } from "@mantine/hooks";
 import { IconChevronDown, IconChevronUp } from "@tabler/icons-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "../i18n";
+import type { Board, BoardSide } from "./darthelferLive";
 
 /** The numbers Darthelfer shows for a player, a pair or a team. */
 export interface Numbers {
@@ -93,6 +94,10 @@ function Loading({ error }: { error: boolean }) {
   );
 }
 
+/** A strong visit stands out in the visit lists (180, 140+, 100+). */
+const strong = (score: number | null | undefined) =>
+  score === null || score === undefined ? undefined : score >= 180 ? "visit-180" : score >= 140 ? "visit-140" : score >= 100 ? "visit-100" : undefined;
+
 const num = (v: number | null | undefined, digits = 0) =>
   v === null || v === undefined || Number.isNaN(v) ? "–" : digits ? v.toFixed(digits) : String(v);
 
@@ -118,7 +123,7 @@ function CompareTable({ a, b }: { a: Numbers; b: Numbers }) {
       <Compare label={t("Average")} a={a.average} b={b.average} digits={2} />
       {(a.first9 !== undefined || b.first9 !== undefined) && <Compare label={t("First 9 average")} a={a.first9} b={b.first9} digits={2} />}
       <Compare label={t("Legs")} a={a.legsWon} b={b.legsWon} />
-      <Compare label={t("Darts")} a={a.darts} b={b.darts} better="none" />
+      {(a.darts !== null || b.darts !== null) && <Compare label={t("Darts")} a={a.darts} b={b.darts} better="none" />}
       <Compare label="100+" a={a.t100} b={b.t100} />
       <Compare label="140+" a={a.t140} b={b.t140} />
       <Compare label="171+" a={a.t171} b={b.t171} />
@@ -147,7 +152,7 @@ function CompareTable({ a, b }: { a: Numbers; b: Numbers }) {
 }
 
 /** Two names over the comparison, ours left (as in the ticker). */
-function Heads({ left, right, leftWon, rightWon, mid }: { left: string; right: string; leftWon?: boolean; rightWon?: boolean; mid?: ReactNode }) {
+function Heads({ left, right, leftWon, rightWon, mid }: { left: ReactNode; right: ReactNode; leftWon?: boolean; rightWon?: boolean; mid?: ReactNode }) {
   return (
     <Box className="cmp-head">
       <Text fw={leftWon ? 900 : 700} ta="right" className="cmp-name">{left}</Text>
@@ -157,15 +162,128 @@ function Heads({ left, right, leftWon, rightWon, mid }: { left: string; right: s
   );
 }
 
-/** Statistics of one game: both sides, then every leg with its visits. */
-export function GameStatsModal({ url, swap, onClose }: { url: string | null; swap: boolean; onClose: () => void }) {
+const float = (v: string | number | null | undefined) => {
+  const n = v === null || v === undefined || v === "" ? NaN : Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/** A board side as the numbers of the comparison (the game so far). */
+function liveNumbers(side: BoardSide): Numbers {
+  const st = side.stats;
+  return {
+    average: float(side.average),
+    first9: float(st?.first9),
+    darts: null,
+    legsWon: side.legs,
+    legsLost: null,
+    t100: st?.t100 ?? 0,
+    t140: st?.t140 ?? 0,
+    t171: st?.t171 ?? 0,
+    t180: side.t180 ?? 0,
+    bestLeg: st?.bestLeg ?? null,
+    highFinish: st?.highFinish ?? null,
+  };
+}
+
+/**
+ * A running game as it stands, from the boards (pushed live with every
+ * visit): the game so far and every visit of the current leg. Darthelfer
+ * shows the visits of earlier legs only once the game is over.
+ */
+function LiveGame({ board, swap }: { board: Board; swap: boolean }) {
   const t = useT();
-  const { data, error } = useJson<GameStats>(url);
+  const [a, b] = swap ? [board.guest, board.home] : [board.home, board.guest];
+  const la = a.leg ?? [];
+  const lb = b.leg ?? [];
+  const rows = Math.max(la.length, lb.length);
+  const name = (side: BoardSide) => (
+    <>
+      {side.active && !board.done && <span className="throw-marker is-on live-marker" title={t("Throwing")} />}
+      {side.name}
+    </>
+  );
+  const rest = (side: BoardSide, align: "left" | "right") => (
+    <Stack gap={0} align={align === "right" ? "flex-end" : "flex-start"}>
+      <Text fw={900} fz={30} lh={1} className="num" c={side.canCheck ? "teal" : undefined}>{side.rest ?? "–"}</Text>
+      <Text size="xs" c={side.canCheck ? "teal" : "dimmed"}>{side.canCheck ? t("Checkout possible") : t("Rest")}</Text>
+    </Stack>
+  );
+  const visit = (v: { score: number | null; rest: number | null; bust: boolean } | undefined) =>
+    v ? (
+      <>
+        <b className={v.bust ? "visit-bust" : strong(v.score)} title={v.bust ? t("Does not count") : undefined}>{num(v.score)}</b>
+        <span className="visit-rest">{num(v.rest)}</span>
+      </>
+    ) : null;
+  return (
+    <Stack gap="md">
+      <Heads
+        left={name(a)}
+        right={name(b)}
+        mid={
+          <Stack gap={4} align="center">
+            <Text fw={900} fz={28} lh={1} className="num">{num(a.legs)}:{num(b.legs)}</Text>
+            {board.done ? (
+              <Badge color="gray" variant="filled" size="sm">{t("finished")}</Badge>
+            ) : (
+              <Badge color="red" variant="filled" size="sm" leftSection={<span className="live-dot-sm" />}>{t("Live")}</Badge>
+            )}
+          </Stack>
+        }
+      />
+      {!board.done && (
+        <Box className="cmp-head live-rest">
+          {rest(a, "right")}
+          <Text size="xs" fw={800} tt="uppercase" c="dimmed" ta="center" style={{ letterSpacing: ".06em" }}>
+            {board.leg ? t("Leg %(n)s", { n: board.leg }) : t("Leg")}
+          </Text>
+          {rest(b, "left")}
+        </Box>
+      )}
+      <CompareTable a={liveNumbers(a)} b={liveNumbers(b)} />
+      {rows > 0 && !board.done && (
+        <Box className="leg-box">
+          <Box className="leg-line is-static">
+            <Text size="sm" fw={600} ta="right" className="num">Ø {num(float(a.stats?.legAverage), 1)}</Text>
+            <Badge variant="light" color="red" className="leg-no">{t("Current leg")}</Badge>
+            <Text size="sm" fw={600} className="num">Ø {num(float(b.stats?.legAverage), 1)}</Text>
+          </Box>
+          <Box className="visit-grid" mt={6}>
+            {Array.from({ length: rows }, (_, k) => (
+              <Box key={k} className="visit-row">
+                <Text size="xs" ta="right" className="num">{visit(la[k])}</Text>
+                <Text size="xs" c="dimmed" ta="center" className="num">{k + 1}</Text>
+                <Text size="xs" className="num">{visit(lb[k])}</Text>
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      )}
+      <Text size="xs" c="dimmed">
+        {t("Live from the board, updated with every visit. The visits of earlier legs follow once the game is over.")}
+      </Text>
+    </Stack>
+  );
+}
+
+/**
+ * Statistics of one game: both sides, then every leg with its visits. A
+ * running game (``live``: its board) shows the game so far instead, live.
+ */
+export function GameStatsModal({ url, swap, onClose, live = null, no = null }: { url: string | null; swap: boolean; onClose: () => void; live?: Board | null; no?: number | null }) {
+  const t = useT();
+  const running = !!live && !live.done;
+  const { data, error } = useJson<GameStats>(running ? null : url);
   const [openLeg, setOpenLeg] = useState<number | null>(null);
   const [a, b] = data ? (swap ? [data.guest, data.home] : [data.home, data.guest]) : [null, null];
+  const title = data ? t("Game %(n)s", { n: data.no }) : no ? t("Game %(n)s", { n: no }) : t("Game");
+  // Just finished: until Darthelfer has the game in its archive, the board.
+  const board = running || (error && live) ? live : null;
   return (
-    <Shell opened={!!url} onClose={onClose} title={data ? t("Game %(n)s", { n: data.no }) : t("Game")}>
-      {!data || !a || !b ? (
+    <Shell opened={!!url} onClose={onClose} title={title}>
+      {board ? (
+        <LiveGame board={board} swap={swap} />
+      ) : !data || !a || !b ? (
         <Loading error={error} />
       ) : (
         <Stack gap="md">
@@ -214,11 +332,11 @@ export function GameStatsModal({ url, swap, onClose }: { url: string | null; swa
                           {Array.from({ length: Math.max(la?.visits.length ?? 0, lb?.visits.length ?? 0) }, (_, k) => (
                             <Box key={k} className="visit-row">
                               <Text size="xs" ta="right" className="num">
-                                {la?.visits[k] ? (<><b>{num(la.visits[k].score)}</b><span className="visit-rest">{num(la.visits[k].rest)}</span></>) : null}
+                                {la?.visits[k] ? (<><b className={strong(la.visits[k].score)}>{num(la.visits[k].score)}</b><span className="visit-rest">{num(la.visits[k].rest)}</span></>) : null}
                               </Text>
                               <Text size="xs" c="dimmed" ta="center" className="num">{k + 1}</Text>
                               <Text size="xs" className="num">
-                                {lb?.visits[k] ? (<><b>{num(lb.visits[k].score)}</b><span className="visit-rest">{num(lb.visits[k].rest)}</span></>) : null}
+                                {lb?.visits[k] ? (<><b className={strong(lb.visits[k].score)}>{num(lb.visits[k].score)}</b><span className="visit-rest">{num(lb.visits[k].rest)}</span></>) : null}
                               </Text>
                             </Box>
                           ))}

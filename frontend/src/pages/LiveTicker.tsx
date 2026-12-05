@@ -355,12 +355,19 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
   const dh = m.darthelfer;
   const lead = m.derby || own === null || opponent === null ? 0 : Math.sign(own - opponent);
   // Statistics (read from Darthelfer when opened, nothing stored).
-  const [gameStats, setGameStats] = useState<string | null>(null);
+  // A running game opens live (its board); a finished one Darthelfer's statistics.
+  const [gameStats, setGameStats] = useState<{ url: string; no: number } | null>(null);
   const [mdStats, setMdStats] = useState<string | null>(null);
   // Darthelfer lists the home side first; the ticker shows our side first.
   const pair = (home: string, guest: string) => (m.homeIsOwn ? [home, guest] : [guest, home]);
   const legs = (a: number | null, b: number | null) => (m.homeIsOwn ? [a, b] : [b, a]);
   const onBoard = new Set(boards.filter((b) => !b.done && b.game !== null).map((b) => b.game));
+  const statsOf = (g: Game) => `/live/${m.id}/game/${g.entityId}/`;
+  // A board of a league game opens that game live.
+  const openBoard = (no: number | null) => {
+    const g = !tv && no !== null ? games.find((x) => x.no === no && x.entityId) : undefined;
+    return g ? () => setGameStats({ url: statsOf(g), no: g.no }) : undefined;
+  };
 
   return (
     <Paper id={`md-${m.id}`} withBorder radius="lg" p={0} className={dh?.live ? "ticker-card is-live" : "ticker-card"} style={{ overflow: "hidden", scrollMarginTop: 72 }}>
@@ -410,7 +417,13 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
         </Group>}
       </Group>
       <MatchdayStatsModal url={mdStats} swap={!m.homeIsOwn} names={[m.team, m.opponent]} onClose={() => setMdStats(null)} />
-      <GameStatsModal url={gameStats} swap={!m.homeIsOwn} onClose={() => setGameStats(null)} />
+      <GameStatsModal
+        url={gameStats?.url ?? null}
+        no={gameStats?.no ?? null}
+        live={gameStats ? boards.find((r) => r.game === gameStats.no) ?? null : null}
+        swap={!m.homeIsOwn}
+        onClose={() => setGameStats(null)}
+      />
 
       {/* Scoreboard: our team - score - opponent */}
       <Box px="md" py="md" className="scoreboard">
@@ -447,7 +460,15 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
             {boards.map((r) => {
               const [a, b] = m.homeIsOwn ? [r.home, r.guest] : [r.guest, r.home];
               return (
-                <Paper key={r.key || r.board} radius="md" p="sm" className={r.done ? "board-card is-done" : "board-card"}>
+                <Paper
+                  key={r.key || r.board}
+                  radius="md"
+                  p="sm"
+                  className={[r.done ? "board-card is-done" : "board-card", openBoard(r.game) ? "is-link" : ""].join(" ").trim()}
+                  onClick={openBoard(r.game)}
+                  role={openBoard(r.game) ? "button" : undefined}
+                  title={openBoard(r.game) ? t("Statistics") : undefined}
+                >
                   <Group justify="space-between" mb={6} wrap="nowrap" gap="xs">
                     <Text size="xs" fw={800} tt="uppercase" c="dimmed" style={{ letterSpacing: ".06em" }} truncate>
                       {[r.board || t("Board"), r.game ? t("Game %(n)s", { n: r.game }) : null].filter(Boolean).join(" · ")}
@@ -507,13 +528,13 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
               const running = !g.done && (onBoard.has(g.no) || (la !== null && lb !== null && la + lb > 0));
               // Derby: every game won is ours (green), whoever wins it.
               const cls = win === null ? (running ? "game-score is-running" : "game-score") : win || m.derby ? "game-score is-win" : "game-score is-loss";
-              const statsUrl = !tv && g.entityId && (g.done || running) ? `/live/${m.id}/game/${g.entityId}/` : null;
+              const statsUrl = !tv && g.entityId && (g.done || running) ? statsOf(g) : null;
               return (
                 <Box
                   key={g.no}
                   className={statsUrl ? "game-row is-link" : "game-row"}
                   style={{ opacity: g.done || running ? 1 : 0.5 }}
-                  onClick={statsUrl ? () => setGameStats(statsUrl) : undefined}
+                  onClick={statsUrl ? () => setGameStats({ url: statsUrl, no: g.no }) : undefined}
                   role={statsUrl ? "button" : undefined}
                   title={statsUrl ? t("Statistics") : undefined}
                 >

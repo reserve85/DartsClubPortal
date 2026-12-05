@@ -368,10 +368,9 @@ def _side(info: dict, n: int) -> dict:
     """One player (or doubles pair) of a board: ``n`` is 1 or 2."""
     pid = info.get(f"spieler{n}Id") or ""
     leg = info.get(f"legSpieler{n}") or {}
+    scores = sorted(leg.get("scores") or [], key=lambda s: s.get("counter") or 0)
     visits = [
-        _num(s.get("value"))
-        for s in sorted(leg.get("scores") or [], key=lambda s: s.get("counter") or 0)
-        if s.get("value") is not None and not s.get("invalid")
+        _num(s.get("value")) for s in scores if s.get("value") is not None and not s.get("invalid")
     ]
     return {
         "id": pid,
@@ -385,6 +384,27 @@ def _side(info: dict, n: int) -> dict:
         "starter": bool(pid) and info.get("spielerIdLegAnwurf") == pid,
         "canCheck": bool(info.get(f"canCheckSpieler{n}")),
         "t180": _num(info.get(f"spieler{n}Count180er")) or 0,
+        # The game so far (live view of a running game).
+        "stats": {
+            "first9": info.get(f"spieler{n}AverageFirst9"),
+            "legAverage": info.get(f"spieler{n}AverageLeg"),
+            "bestLeg": _num(info.get(f"spieler{n}Best")),
+            "worstLeg": _num(info.get(f"spieler{n}WorstLeg")),
+            "highFinish": _num(info.get(f"spieler{n}HighOut")),
+            "t100": _num(info.get(f"spieler{n}Count100Plus")) or 0,
+            "t140": _num(info.get(f"spieler{n}Count140Plus")) or 0,
+            "t171": _num(info.get(f"spieler{n}Count171er")) or 0,
+        },
+        # Every visit of the current leg: score, rest, bust.
+        "leg": [
+            {
+                "score": _num(s.get("value")),
+                "rest": _num(s.get("togo")),
+                "bust": bool(s.get("invalid")),
+            }
+            for s in scores
+            if s.get("value") is not None
+        ],
     }
 
 
@@ -420,6 +440,7 @@ def parse_running(short: dict, games: list[dict]) -> list[dict]:
                 "done": bool(info.get("abgeschlossen")),
                 "soon": bool(info.get("startssoon")),
                 "bestOf": _num(info.get("bestOfLegs")),
+                "leg": _num((info.get("legSpieler1") or {}).get("legnummer")),
             }
         )
     running.sort(key=lambda r: (r["done"], _natural(r["board"])))

@@ -4096,3 +4096,15 @@ msgstr "Full screen"
 
 msgid "Exit TV view"
 msgstr "Exit TV view"
+
+msgid "Current leg"
+msgstr "Current leg"
+
+msgid "Does not count"
+msgstr "Does not count"
+
+msgid "Live from the board, updated with every visit. The visits of earlier legs follow once the game is over."
+msgstr "Live from the board, updated with every visit. The visits of earlier legs follow once the game is over."
+
+msgid "Leg"
+msgstr "Leg"

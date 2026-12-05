@@ -20,6 +20,21 @@ export interface BoardSide {
   starter?: boolean;
   canCheck?: boolean;
   t180?: number;
+  /** The game so far (live view of a running game). */
+  stats?: LiveNumbers;
+  /** Every visit of the current leg. */
+  leg?: { score: number | null; rest: number | null; bust: boolean }[];
+}
+
+export interface LiveNumbers {
+  first9: string | number | null;
+  legAverage: string | number | null;
+  bestLeg: number | null;
+  worstLeg: number | null;
+  highFinish: number | null;
+  t100: number;
+  t140: number;
+  t171: number;
 }
 
 export interface Board {
@@ -32,6 +47,8 @@ export interface Board {
   done?: boolean;
   soon?: boolean;
   bestOf?: number | null;
+  /** Number of the current leg. */
+  leg?: number | null;
 }
 
 export interface GameLink {
@@ -54,11 +71,9 @@ type Info = Record<string, any>; // eslint-disable-line @typescript-eslint/no-ex
 
 function side(info: Info, n: 1 | 2): BoardSide {
   const id: string = info[`spieler${n}Id`] || "";
-  const scores: Info[] = info[`legSpieler${n}`]?.scores || [];
-  const visits = [...scores]
-    .sort((a, b) => (a.counter || 0) - (b.counter || 0))
-    .filter((s) => s.value !== null && s.value !== undefined && !s.invalid)
-    .map((s) => num(s.value));
+  const scores: Info[] = [...(info[`legSpieler${n}`]?.scores || [])].sort((a, b) => (a.counter || 0) - (b.counter || 0));
+  const thrown = scores.filter((s) => s.value !== null && s.value !== undefined);
+  const visits = thrown.filter((s) => !s.invalid).map((s) => num(s.value));
   return {
     id,
     name: String(info[`spieler${n}Name`] || "").replace(/\s+/g, " ").trim(),
@@ -71,6 +86,17 @@ function side(info: Info, n: 1 | 2): BoardSide {
     starter: !!id && info.spielerIdLegAnwurf === id,
     canCheck: !!info[`canCheckSpieler${n}`],
     t180: num(info[`spieler${n}Count180er`]) || 0,
+    stats: {
+      first9: info[`spieler${n}AverageFirst9`] ?? null,
+      legAverage: info[`spieler${n}AverageLeg`] ?? null,
+      bestLeg: num(info[`spieler${n}Best`]),
+      worstLeg: num(info[`spieler${n}WorstLeg`]),
+      highFinish: num(info[`spieler${n}HighOut`]),
+      t100: num(info[`spieler${n}Count100Plus`]) || 0,
+      t140: num(info[`spieler${n}Count140Plus`]) || 0,
+      t171: num(info[`spieler${n}Count171er`]) || 0,
+    },
+    leg: thrown.map((s) => ({ score: num(s.value), rest: num(s.togo), bust: !!s.invalid })),
   };
 }
 
@@ -98,6 +124,7 @@ export function parseBoards(infos: Info[], games: GameLink[]): Board[] {
       done: !!info.abgeschlossen,
       soon: !!info.startssoon,
       bestOf: num(info.bestOfLegs),
+      leg: num(info.legSpieler1?.legnummer),
     };
   });
   return boards.sort((a, b) => Number(a.done) - Number(b.done) || natural(a.board).localeCompare(natural(b.board)));

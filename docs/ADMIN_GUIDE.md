@@ -167,7 +167,11 @@ name on the right side and the same opponent. Nothing has to be set up.
     club logo bursting, for the opponent's win calmly.
   - **Statistics:** a tap on a played or running game shows both players'
     average, first-9 average, legs, darts, 100+/140+/171+/180, best leg,
-    high scores, checkout rate and every leg with its visits. *Statistics*
+    high scores, checkout rate and every leg with its visits. A running
+    game (also a tap on its board) opens live: legs, rest, who is throwing,
+    the numbers so far and every visit of the current leg, updated with
+    every visit; the visits of earlier legs follow once the game is over.
+    *Statistics*
     on the matchday compares both teams and lists every player. The numbers
     are read from Darthelfer when opened and only shown: nothing is stored
     and nothing is linked to the club's players.

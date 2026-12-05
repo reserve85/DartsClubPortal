@@ -5522,3 +5522,15 @@ msgstr "Vollbild"
 
 msgid "Exit TV view"
 msgstr "TV-Ansicht beenden"
+
+msgid "Current leg"
+msgstr "Aktuelles Leg"
+
+msgid "Does not count"
+msgstr "Zählt nicht"
+
+msgid "Live from the board, updated with every visit. The visits of earlier legs follow once the game is over."
+msgstr "Live vom Board, aktualisiert bei jeder Aufnahme. Die Aufnahmen früherer Legs folgen nach Spielende."
+
+msgid "Leg"
+msgstr "Leg"

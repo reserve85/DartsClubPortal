@@ -248,6 +248,55 @@ class TestScore:
         assert boards[2]["done"] and boards[2]["home"]["legs"] == 3
         assert boards[0]["soon"] and boards[0]["game"] is None
 
+    def test_board_has_the_game_so_far_and_the_whole_leg(self):
+        """Live view of a running game: the numbers of the game so far and
+        every visit of the current leg (busts kept, marked)."""
+        info = {
+            "gameId": "game-x",
+            "boardName": "Board 1",
+            "spieler1Id": "a",
+            "spieler1Name": "Anna",
+            "spieler1AverageFirst9": "69.33",
+            "spieler1AverageLeg": "48.17",
+            "spieler1Best": 20,
+            "spieler1WorstLeg": 24,
+            "spieler1HighOut": 40,
+            "spieler1Count100Plus": "2",
+            "spieler1Count140Plus": "1",
+            "spieler1Count171er": "0",
+            "legSpieler1": {
+                "legnummer": "2",
+                "scores": [
+                    {"counter": 3, "value": 60, "togo": 381},
+                    {"counter": 1, "value": 60, "togo": 441},
+                    {"counter": 5, "value": 99, "togo": 381, "invalid": True},
+                    {"counter": 7, "value": None, "togo": None},
+                ],
+            },
+            "spieler2Id": "b",
+            "spieler2Name": "Ben",
+        }
+        board = darthelfer.parse_running({"gameShortInfos": [info]}, [])[0]
+        assert board["leg"] == 2
+        anna = board["home"]
+        assert anna["stats"] == {
+            "first9": "69.33",
+            "legAverage": "48.17",
+            "bestLeg": 20,
+            "worstLeg": 24,
+            "highFinish": 40,
+            "t100": 2,
+            "t140": 1,
+            "t171": 0,
+        }
+        assert anna["leg"] == [
+            {"score": 60, "rest": 441, "bust": False},
+            {"score": 60, "rest": 381, "bust": False},
+            {"score": 99, "rest": 381, "bust": True},
+        ]
+        assert anna["visits"] == [60, 60]
+        assert board["guest"]["leg"] == [] and board["guest"]["stats"]["t100"] == 0
+
     def test_matchdays_are_read_in_parallel(self, season, team):
         """The ticker reads every stale matchday at once (threads), the
         database is written afterwards; fresh ones are not read."""
