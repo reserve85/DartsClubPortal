@@ -1,6 +1,6 @@
 import { Head, Link, router } from "@inertiajs/react";
 import { Alert, Avatar, Badge, Box, Button, Checkbox, Group, Modal, Paper, ScrollArea, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
-import { IconAlertTriangle, IconEdit, IconPlus, IconUsers } from "@tabler/icons-react";
+import { IconAlertTriangle, IconEdit, IconInfoCircle, IconPlus, IconTrophy, IconUsers } from "@tabler/icons-react";
 import { useState } from "react";
 import { PlayerAvatar } from "../../components/PlayerAvatar";
 import { EmptyState, PageHeader, ReadOnlyBadge, Section, StatGrid, StatTile } from "../../components/ui";
@@ -37,6 +37,8 @@ interface Props {
     nuligaManual: boolean;
     description: string;
     isToday: boolean;
+    /** Cup team: no participants, no penalties. */
+    cup: boolean;
   };
   canManage: boolean;
   participants: Person[];
@@ -118,7 +120,7 @@ export default function MatchdayDetail({ matchday: m, canManage, participants, e
         actions={
           canManage ? (
             <>
-              <Button component={Link} href={`/matchdays/${m.id}/penalties/add/`} leftSection={<IconPlus size={18} />}>{t("Add penalty")}</Button>
+              {!m.cup && <Button component={Link} href={`/matchdays/${m.id}/penalties/add/`} leftSection={<IconPlus size={18} />}>{t("Add penalty")}</Button>}
               <Button color="yellow" component={Link} href={`/matchdays/${m.id}/edit/`} leftSection={<IconEdit size={18} />}>{t("Edit")}</Button>
             </>
           ) : (
@@ -126,7 +128,12 @@ export default function MatchdayDetail({ matchday: m, canManage, participants, e
           )
         }
       >
-        {m.isToday && <Badge color="teal" variant="filled" mb={m.description ? "xs" : 0}>{t("Today")}</Badge>}
+        {(m.isToday || m.cup) && (
+          <Group gap="xs" mb={m.description ? "xs" : 0}>
+            {m.isToday && <Badge color="teal" variant="filled">{t("Today")}</Badge>}
+            {m.cup && <Badge color="yellow" variant="light" leftSection={<IconTrophy size={12} />}>{t("Cup")}</Badge>}
+          </Group>
+        )}
         {m.description && <Text size="sm">{m.description}</Text>}
       </PageHeader>
       {m.nuligaRemoved && (
@@ -135,6 +142,12 @@ export default function MatchdayDetail({ matchday: m, canManage, participants, e
         </Alert>
       )}
 
+      {m.cup ? (
+        <Alert color="blue" variant="light" icon={<IconInfoCircle />}>
+          {t("A cup team plays without participants and penalties: the matchday shows in the schedule, the calendar and the live ticker.")}
+        </Alert>
+      ) : (
+      <>
       <StatGrid>
         <StatTile label={t("Participants")} value={participants.length} />
         <StatTile label={t("Penalties")} value={penalties.length} />
@@ -191,8 +204,10 @@ export default function MatchdayDetail({ matchday: m, canManage, participants, e
           </Stack>
         )}
       </Section>
+      </>
+      )}
 
-      {canManage && editing && (
+      {canManage && editing && !m.cup && (
         <ParticipantEditor
           opened={editing}
           onClose={() => setEditing(false)}

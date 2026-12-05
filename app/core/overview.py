@@ -132,8 +132,8 @@ def _next_matchdays(user) -> list:
             "date": m.date.isoformat(),
             "time": m.start_time.strftime("%H:%M") if m.start_time else "",
             "teamId": m.team_id,
-            "team": m.team.name,
-            "opponent": partner[m.pk].team.name if m.pk in partner else m.opponent,
+            "team": m.team.label,
+            "opponent": partner[m.pk].team.label if m.pk in partner else m.opponent,
             "derby": m.pk in partner,
             "partnerTeamId": partner[m.pk].team_id if m.pk in partner else None,
             "venue": m.get_venue_display(),
@@ -215,8 +215,8 @@ def _live_now(user) -> list:
         out.append(
             {
                 "id": m.pk,
-                "team": m.team.name,
-                "opponent": other.team.name if other else m.opponent,
+                "team": m.team.label,
+                "opponent": other.team.label if other else m.opponent,
                 "derby": other is not None,
                 "own": m.team_id in own or (other is not None and other.team_id in own),
                 "score": info.get("score"),

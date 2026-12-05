@@ -146,8 +146,8 @@ class Matchday(models.Model):
         """
         date = self.date.strftime("%d.%m.%Y")
         if self.venue == VenueChoice.HOME:
-            return f"{date} - {self.team.name} - {self.opponent}"
-        return f"{date} - {self.opponent} - {self.team.name}"
+            return f"{date} - {self.team.label} - {self.opponent}"
+        return f"{date} - {self.opponent} - {self.team.label}"
 
     def __str__(self):
         return self.display_label

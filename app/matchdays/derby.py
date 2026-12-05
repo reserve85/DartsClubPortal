@@ -27,7 +27,8 @@ def team_names(season=None) -> dict[int, set[str]]:
     from app.teams.models import Team
 
     names: dict[int, set[str]] = defaultdict(set)
-    for team in Team.objects.all():
+    # A cup team may carry a league team's name: never a derby.
+    for team in Team.objects.filter(is_cup=False):
         names[team.pk] |= {norm(team.name), norm(team.league_name)}
     links = NuligaLink.objects.exclude(nuliga_name="")
     if season is not None:

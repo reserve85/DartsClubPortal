@@ -97,14 +97,14 @@ class ScheduleView(LoginRequiredMixin, View):
         props = {
             "season": season.name if season else "",
             "showPast": show_past,
-            "teams": [{"id": t.pk, "name": t.name, "own": t.pk in own} for t in teams],
+            "teams": [{"id": t.pk, "name": t.label, "own": t.pk in own} for t in teams],
             "rows": [
                 {
                     "id": m.pk,
                     "date": m.date.isoformat(),
                     "time": m.start_time.strftime("%H:%M") if m.start_time else "",
                     "teamId": m.team_id,
-                    "team": m.team.name,
+                    "team": m.team.label,
                     "opponent": m.opponent,
                     "venue": m.get_venue_display(),
                     "home": m.venue == "home",
@@ -220,16 +220,16 @@ class LiveTickerView(LoginRequiredMixin, View):
             info = darthelfer.row_info(m)
             partner = by_pk.get(partner_of.get(m.pk))
             team, opponent, home_is_own = (
-                m.team.name,
+                m.team.label,
                 m.opponent,
                 data.get("homeIsOwn", m.venue == "home"),
             )
             if partner is not None:
                 # Darthelfer's home side first, both with our team names.
                 team, opponent = (
-                    (m.team.name, partner.team.name)
+                    (m.team.label, partner.team.label)
                     if home_is_own
-                    else (partner.team.name, m.team.name)
+                    else (partner.team.label, m.team.label)
                 )
                 home_is_own = True
             return {

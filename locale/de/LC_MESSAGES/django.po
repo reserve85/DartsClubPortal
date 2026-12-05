@@ -5534,3 +5534,18 @@ msgstr "Live vom Board, aktualisiert bei jeder Aufnahme. Die Aufnahmen früherer
 
 msgid "Leg"
 msgstr "Leg"
+
+msgid "Cup"
+msgstr "Pokal"
+
+msgid "Cup team"
+msgstr "Pokalmannschaft"
+
+msgid "Cup team: no players, no penalties"
+msgstr "Pokalmannschaft: keine Spieler, keine Strafen"
+
+msgid "Plays the cup only: shown in the schedule, the calendar and the live ticker, without penalties and cash box. Shown as \"Name (Cup)\"."
+msgstr "Spielt nur den Pokal: erscheint im Spielplan, im Kalender und im Live-Ticker, ohne Strafen und Kasse. Angezeigt als \"Name (Pokal)\"."
+
+msgid "A cup team plays without participants and penalties: the matchday shows in the schedule, the calendar and the live ticker."
+msgstr "Eine Pokalmannschaft spielt ohne Teilnehmer und Strafen: Der Spieltag erscheint im Spielplan, im Kalender und im Live-Ticker."

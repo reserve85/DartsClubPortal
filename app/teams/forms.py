@@ -41,16 +41,18 @@ class CashierForm(forms.Form):
         from app.core.permissions import user_is_penalty_admin
 
         self.fields["user"].queryset = approved_active_users_queryset()
+        # A cup team has no cash box.
+        teams = Team.objects.filter(is_cup=False)
         if user is not None and not user_is_penalty_admin(user):
-            self.fields["team"].queryset = Team.objects.filter(pk=user.team_id)
+            self.fields["team"].queryset = teams.filter(pk=user.team_id)
         else:
-            self.fields["team"].queryset = Team.objects.all()
+            self.fields["team"].queryset = teams
 
 
 class TeamForm(forms.ModelForm):
     class Meta:
         model = Team
-        fields: ClassVar[list] = ["name", "league_name"]
+        fields: ClassVar[list] = ["name", "league_name", "is_cup"]
         widgets: ClassVar[dict] = {
             "name": forms.TextInput(attrs={"placeholder": _("e.g. Bullseye 1")}),
             "league_name": forms.TextInput(attrs={"placeholder": _("e.g. Bullseye")}),

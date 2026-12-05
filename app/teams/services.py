@@ -31,6 +31,15 @@ def teams_for_season(season=None):
     return Team.objects.filter(pk__in=active)
 
 
+def league_teams_for_season(season=None):
+    """Teams of ``season`` with players and a penalty box: every team but the cup teams.
+
+    A cup team (``Team.is_cup``) only plays its matchdays: no players are
+    assigned to it, no penalties, no cash box, no finance.
+    """
+    return teams_for_season(season).filter(is_cup=False)
+
+
 def captains_for_teams(teams) -> dict:
     """``{team_pk: [accounts]}`` — the captains assigned to the given teams.
 

@@ -71,7 +71,7 @@ class CatalogListView(LoginRequiredMixin, View):
     def get(self, request):
         assert_admin_or_captain(request.user)
         items = list(PenaltyCatalogItem.objects.order_by("type", "description"))
-        teams = list(Team.objects.order_by("name"))
+        teams = list(Team.objects.filter(is_cup=False).order_by("name"))
         rows = {
             (row.catalog_item_id, row.team_id): row
             for row in TeamCatalogAmount.objects.filter(catalog_item__in=items)
@@ -267,7 +267,7 @@ class PenaltyCreateView(LoginRequiredMixin, View):
     """Dispatch by catalog type: NORMAL -> assign_penalty, group -> assign_group_penalty."""
 
     def get_matchday(self):
-        matchday = get_object_or_404(Matchday, pk=self.kwargs["matchday_pk"])
+        matchday = get_object_or_404(Matchday, pk=self.kwargs["matchday_pk"], team__is_cup=False)
         if not user_can_manage_team(self.request.user, matchday.team):
             raise PermissionDenied
         return matchday

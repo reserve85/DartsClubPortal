@@ -36,6 +36,8 @@ cashier.
 - **Schedule** of every team for every member: imported from **nuLiga** once
   a day (date, time, home/away, opponent, venue), changes reported to the
   captain; a matchday agreed differently can be managed by hand.
+- **Cup team**: a team that only plays the cup - matchdays entered by hand,
+  shown in schedule, calendar and live ticker, without players and penalties.
 - **Calendar subscription** per team or for the whole club, with or without
   reminders - moved and cancelled matchdays update by themselves.
 - **League tables** of every team from nuLiga, own row highlighted;

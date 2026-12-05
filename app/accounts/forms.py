@@ -38,6 +38,13 @@ ROLE_CHOICES = [
     (RoleChoice.PLAYER.value, RoleChoice.PLAYER.label),
 ]
 
+
+def no_cup_captains(form) -> None:
+    """A cup team has no captains: it is no choice for the captaincy."""
+    if "team" in form.fields:
+        form.fields["team"].queryset = form.fields["team"].queryset.filter(is_cup=False)
+
+
 # Roles that may hold the optional captaincy (``User.team``) — the edit form
 # renders the team dropdown disabled for every other role (see UserUpdateForm).
 CAPTAINCY_ROLES = (GROUP_ADMIN, GROUP_CAPTAIN, GROUP_PLAYER)
@@ -207,6 +214,7 @@ class UserCreateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         name_field(self)
         drop_disabled_module_fields(self)
+        no_cup_captains(self)
         # Only NOT-yet-linked players may be picked for a NEW user.
         self.fields["player_link"].queryset = unlinked_players_queryset()
         # The team field IS a captaincy — rename it on the CREATE form too,
@@ -294,6 +302,7 @@ class InviteCreateForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         drop_disabled_module_fields(self)
+        no_cup_captains(self)
         # Refresh per request — players may have been linked since import time.
         self.fields["player"].queryset = inviteable_players_queryset()
         # Same captaincy toggle contract as UserUpdateForm: the marker lets
@@ -421,6 +430,7 @@ class UserUpdateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         name_field(self)
         drop_disabled_module_fields(self)
+        no_cup_captains(self)
         # Only NOT-yet-linked players — plus this user's own current link.
         self.fields["player_link"].queryset = unlinked_players_queryset(self.instance)
         # The team field IS a captaincy — label it accordingly on the edit form.

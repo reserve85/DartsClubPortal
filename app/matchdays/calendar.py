@@ -65,7 +65,7 @@ def calendar_links(request, teams, own: set[int]) -> list[dict]:
             "reminders": reminder_minutes(),
         }
 
-    rows = [link(t.pk, t.name) for t in teams]
+    rows = [link(t.pk, t.label) for t in teams]
     rows.sort(key=lambda r: (not r["own"], r["team"]))
     if len(rows) > 1:
         from django.utils.translation import gettext as _
@@ -140,7 +140,7 @@ def build_calendar(matchdays, name: str, host: str, alarms: bool = True) -> str:
                 f"DTSTART;VALUE=DATE:{md.date:%Y%m%d}",
                 f"DTEND;VALUE=DATE:{md.date + timedelta(days=1):%Y%m%d}",
             ]
-        pair = f"{md.team.name} - {md.opponent}" if home else f"{md.opponent} - {md.team.name}"
+        pair = f"{md.team.label} - {md.opponent}" if home else f"{md.opponent} - {md.team.label}"
         lines.append(f"SUMMARY:{_text(('[H] ' if home else '[A] ') + pair)}")
         details = []
         if md.start_time:
@@ -191,7 +191,7 @@ class MatchdayCalendarView(View):
             if team is None:
                 raise Http404
             matchdays = matchdays.filter(team=team)
-            name = team.name
+            name = team.label
         else:
             # Every team: a derby (two of our teams) is one event, not two.
             from app.matchdays.derby import fold

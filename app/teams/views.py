@@ -34,8 +34,8 @@ from app.teams.models import Team, TeamCashier
 from app.teams.services import (
     captains_for_teams,
     clear_cashier,
+    league_teams_for_season,
     set_cashier,
-    teams_for_season,
 )
 
 
@@ -83,7 +83,10 @@ class TeamListView(GroupRequiredMixin, LoginRequiredMixin, ListView):
         # --- assignment matrix -------------------------------------------------
         # Columns = the season-active subset only (per decision); the top team
         # table above shows every team with its active-state badge.
-        context["matrix_teams"] = [team for team in context["teams"] if team.active_in_season]
+        # Cup teams have no players: no column.
+        context["matrix_teams"] = [
+            team for team in context["teams"] if team.active_in_season and not team.is_cup
+        ]
         column_pks = {team.pk for team in context["matrix_teams"]}
         if user_is_penalty_admin(request.user):
             context["editable_team_pks"] = column_pks
@@ -122,11 +125,16 @@ class TeamListView(GroupRequiredMixin, LoginRequiredMixin, ListView):
             "teams": [
                 {
                     "id": team.pk,
-                    "name": team.name,
+                    "name": team.label,
+                    "cup": team.is_cup,
                     "activeInSeason": bool(team.active_in_season),
                     "captains": team.captain_count,
                     "players": team.player_count,
-                    "financeUrl": f"{reverse('dashboard:financial_overview')}?team={team.pk}",
+                    "financeUrl": (
+                        None
+                        if team.is_cup
+                        else f"{reverse('dashboard:financial_overview')}?team={team.pk}"
+                    ),
                     "editUrl": reverse("teams:team_update", args=[team.pk]) if is_admin else None,
                 }
                 for team in context["teams"]
@@ -155,7 +163,7 @@ class TeamListView(GroupRequiredMixin, LoginRequiredMixin, ListView):
     def post(self, request):
         """Save the checkbox matrix for the active season (diff per row)."""
         season = season_for_request(request)
-        columns = {t.pk: t for t in teams_for_season(season)}
+        columns = {t.pk: t for t in league_teams_for_season(season)}
         column_pks = set(columns)
         if user_is_penalty_admin(request.user):
             editable = column_pks
@@ -255,7 +263,8 @@ class TeamCreateView(GroupRequiredMixin, LoginRequiredMixin, InertiaFormMixin, C
             season.teams.add(self.object)
         # A NEW team gets the standard fee assigned for every existing catalog
         # entry (own row per item — from then on each team carries its own fee).
-        catalog_items = list(PenaltyCatalogItem.objects.all())
+        # A cup team has no penalties.
+        catalog_items = [] if self.object.is_cup else list(PenaltyCatalogItem.objects.all())
         TeamCatalogAmount.objects.bulk_create(
             [
                 TeamCatalogAmount(
@@ -292,8 +301,8 @@ class TeamUpdateView(GroupRequiredMixin, LoginRequiredMixin, InertiaFormMixin, U
     def form_page_props(self, form):
         return {
             "title": str(_("Edit team")),
-            "subtitle": self.object.name,
-            "badge": self.object.name,
+            "subtitle": self.object.label,
+            "badge": self.object.label,
             "submitLabel": str(_("Save changes")),
             "cancelUrl": reverse("teams:team_list"),
             "deleteUrl": reverse("teams:team_delete", args=[self.object.pk]),
@@ -356,7 +365,8 @@ class CashierListView(GroupRequiredMixin, LoginRequiredMixin, ListView):
     admin_scope: ClassVar[str] = "penalty"
     model = Team
     context_object_name = "teams"
-    queryset = Team.objects.all()
+    # Cup teams have no cash box.
+    queryset = Team.objects.filter(is_cup=False)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

@@ -125,7 +125,7 @@ class MatchdayListView(LoginRequiredMixin, View):
                     "id": m.pk,
                     "label": m.display_label,
                     "date": m.date.isoformat(),
-                    "team": m.team.name,
+                    "team": m.team.label,
                     "opponent": m.opponent,
                     "venue": m.get_venue_display(),
                     "time": m.start_time.strftime("%H:%M") if m.start_time else "",
@@ -139,7 +139,7 @@ class MatchdayListView(LoginRequiredMixin, View):
                 }
                 for m in page.object_list
             ],
-            "teams": [{"id": t.pk, "name": t.name} for t in teams],
+            "teams": [{"id": t.pk, "name": t.label} for t in teams],
             "teamId": selected_team.pk if selected_team else None,
             "allTeams": request.GET.get("team") == "",
             "sort": sort,
@@ -300,7 +300,7 @@ class MatchdayUpdateView(LoginRequiredMixin, InertiaFormMixin, UpdateView):
         return {
             "title": str(_("Edit matchday")),
             "subtitle": self.object.display_label,
-            "badge": self.object.team.name,
+            "badge": self.object.team.label,
             "submitLabel": str(_("Save changes")),
             "cancelUrl": reverse("matchdays:matchday_detail", args=[self.object.pk]),
             "deleteUrl": reverse("matchdays:matchday_delete", args=[self.object.pk]),
@@ -397,7 +397,7 @@ class MatchdayDetailView(LoginRequiredMixin, DetailView):
                 "id": md.pk,
                 "label": md.display_label,
                 "date": md.date.isoformat(),
-                "team": md.team.name,
+                "team": md.team.label,
                 "season": md.season.name if md.season else "",
                 "opponent": md.opponent,
                 "venue": md.get_venue_display(),
@@ -407,6 +407,7 @@ class MatchdayDetailView(LoginRequiredMixin, DetailView):
                 "nuligaManual": bool(md.nuliga_uid) and md.nuliga_manual,
                 "description": md.description,
                 "isToday": md.date == today,
+                "cup": md.team.is_cup,
             },
             "canManage": can_manage,
             "participants": [
@@ -452,7 +453,8 @@ class MatchdayParticipantsView(LoginRequiredMixin, View):
 
     def post(self, request, pk):
         assert_admin_or_captain(request.user)
-        matchday = get_object_or_404(Matchday, pk=pk)
+        # A cup team plays without participants and penalties.
+        matchday = get_object_or_404(Matchday, pk=pk, team__is_cup=False)
         if not user_can_manage_team(request.user, matchday.team):
             raise PermissionDenied
 

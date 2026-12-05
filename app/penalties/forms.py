@@ -109,9 +109,9 @@ class CatalogItemForm(forms.ModelForm):
         # Role rule: admins edit every team's fee/active flag, a captain only
         # the row of the OWN team (captains are no full admins).
         if self._admin_scope:
-            return Team.objects.all().order_by("name")
+            return Team.objects.filter(is_cup=False).order_by("name")
         team_id = getattr(self.user, "team_id", None)
-        return Team.objects.filter(pk=team_id).order_by("name")
+        return Team.objects.filter(pk=team_id, is_cup=False).order_by("name")
 
     def clean_amount_eur(self):
         amount = self.cleaned_data.get("amount_eur")
@@ -420,7 +420,7 @@ class PaymentForm(forms.Form):
     in the view (``PaymentCreateView``).
     """
 
-    team = forms.ModelChoiceField(queryset=Team.objects.all(), label=_("Team"))
+    team = forms.ModelChoiceField(queryset=Team.objects.filter(is_cup=False), label=_("Team"))
     player = forms.ModelChoiceField(queryset=Player.objects.all(), label=_("Player"))
     amount_eur = forms.DecimalField(
         max_digits=8,
@@ -447,7 +447,7 @@ class PayoutForm(forms.Form):
     the view.
     """
 
-    team = forms.ModelChoiceField(queryset=Team.objects.all(), label=_("Team"))
+    team = forms.ModelChoiceField(queryset=Team.objects.filter(is_cup=False), label=_("Team"))
     player = forms.ModelChoiceField(queryset=Player.objects.all(), label=_("Player"))
     amount_eur = forms.DecimalField(
         max_digits=8,

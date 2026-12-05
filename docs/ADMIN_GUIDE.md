@@ -144,6 +144,15 @@ name on the right side and the same opponent. Nothing has to be set up.
   penalties and share the one Darthelfer event. Schedule, overview,
   calendar and live ticker show the match once with a *Derby* badge; every
   game won is ours (green, celebrated with the winning team first).
+- **Cup team:** a team that only plays the cup (its own players, apart
+  from the league teams) is created with the checkbox *Cup team* in
+  *Teams → New team*. It is shown as "Name (Cup)" ("Name (Pokal)" in
+  German) and may carry the name of a league team. It has no players,
+  captains, cashier, penalties or finances; its matchdays are entered by
+  hand (*Matchdays → New matchday*, the cup team must be active in the
+  season) and show in the schedule, the overview, the calendars and the
+  live ticker. Paste the cup event into *Darthelfer link* and choose *Our
+  team at Darthelfer* when the team is called differently there.
 - **Schedule and overview:** every linked matchday has a *Darthelfer* link;
   played ones show the final score (green won, red lost).
 - **Live ticker** (menu *Penalty & league play → Live ticker*): every

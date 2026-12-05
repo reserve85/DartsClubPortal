@@ -8,7 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 
 class Team(models.Model):
-    name = models.CharField(max_length=120, unique=True, verbose_name=_("name"))
+    name = models.CharField(max_length=120, verbose_name=_("name"))
     # How the league calls the team, when it differs (nuLiga / Darthelfer).
     league_name = models.CharField(
         max_length=120,
@@ -20,7 +20,24 @@ class Team(models.Model):
             "name above (and the name nuLiga shows) is used."
         ),
     )
+    # A cup team plays the cup only: schedule, calendar and live ticker, but
+    # no penalties, cash box or finance. It may carry the name of a league
+    # team; "(Cup)" after the name tells them apart.
+    is_cup = models.BooleanField(
+        default=False,
+        db_default=False,
+        verbose_name=_("Cup team"),
+        help_text=_(
+            "Plays the cup only: shown in the schedule, the calendar and the live "
+            'ticker, without penalties and cash box. Shown as "Name (Cup)".'
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("created at"))
+
+    @property
+    def label(self) -> str:
+        """The name as shown: a cup team gets "(Cup)" after it."""
+        return f"{self.name} ({_('Cup')})" if self.is_cup else self.name
 
     def deletable(self) -> bool:
         """B2: a team may be hard-deleted only when it holds no history.
@@ -39,10 +56,14 @@ class Team(models.Model):
         )
 
     def __str__(self):
-        return self.name
+        return self.label
 
     class Meta:
-        ordering: ClassVar[list] = ["name"]
+        ordering: ClassVar[list] = ["name", "is_cup"]
+        constraints: ClassVar[list] = [
+            # A league team and a cup team may share a name.
+            models.UniqueConstraint(fields=["name", "is_cup"], name="team_name_unique_per_kind"),
+        ]
         verbose_name = _("team")
         verbose_name_plural = _("teams")
 

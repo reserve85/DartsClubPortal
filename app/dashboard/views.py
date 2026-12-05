@@ -29,8 +29,8 @@ from app.penalties.services import (
 from app.teams.services import (
     captains_for_teams,
     cashier_user_for,
+    league_teams_for_season,
     person_label,
-    teams_for_season,
     user_is_cashier,
 )
 
@@ -79,13 +79,13 @@ class FinancialOverviewView(LoginRequiredMixin, View):
 
     def get(self, request):
         season = season_for_request(request)
-        teams = list(teams_for_season(season).order_by("name"))
+        teams = list(league_teams_for_season(season).order_by("name"))
         # Captains of EVERY team of the season — Captain and Admin accounts
         # assigned to a team, see captains_for_teams.
         captains_by_team = captains_for_teams(teams)
         team_id = request.GET.get("team")
         if team_id:
-            team = get_object_or_404(teams_for_season(season), pk=numeric_pk(team_id))
+            team = get_object_or_404(league_teams_for_season(season), pk=numeric_pk(team_id))
         elif teams:
             # Default: the account's OWN team — the captaincy link (captains
             # and admins alike) or, for Player accounts, their roster team of

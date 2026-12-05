@@ -48,7 +48,7 @@ from app.core.services import log_action
 from app.matchdays.services import season_for_request
 from app.players.models import Player, PlayerTeam
 from app.players.services import assign_teams
-from app.teams.services import teams_for_season
+from app.teams.services import league_teams_for_season
 
 User = get_user_model()
 
@@ -82,7 +82,7 @@ def editable_teams(user, season) -> list:
     """Teams of the season this account may assign players to."""
     if PENALTY not in enabled_modules():
         return []
-    teams = list(teams_for_season(season).order_by("name"))
+    teams = list(league_teams_for_season(season).order_by("name"))
     if user_is_penalty_admin(user):
         return teams
     if is_team_captain(user) and user.team_id:
@@ -504,7 +504,7 @@ class MemberEditView(LoginRequiredMixin, View):
                     "checked": t.pk in current,
                     "editable": t.pk in editable,
                 }
-                for t in teams_for_season(season).order_by("name")
+                for t in league_teams_for_season(season).order_by("name")
             ]
             if PENALTY in enabled_modules()
             else []

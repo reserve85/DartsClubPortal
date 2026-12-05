@@ -11,10 +11,13 @@ import { colorFor } from "../../theme";
 interface TeamRow {
   id: number;
   name: string;
+  /** Cup team: no players, no penalties, no finances. */
+  cup: boolean;
   activeInSeason: boolean;
   captains: number;
   players: number;
-  financeUrl: string;
+  /** None for a cup team: it has no finances. */
+  financeUrl: string | null;
   editUrl: string | null;
 }
 interface Column {
@@ -97,9 +100,11 @@ export default function Teams(p: Props) {
                   <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
                     <Avatar color={colorFor(team.name)} variant="filled" radius="xl">{team.name.slice(0, 2).toUpperCase()}</Avatar>
                     <Box style={{ minWidth: 0 }}>
-                      <Text fw={800} truncate>{team.name}</Text>
+                      <Text fw={800} lineClamp={2}>{team.name}</Text>
                       <Text size="xs" c="dimmed">
-                        {tn("%(n)s player", "%(n)s players", team.players)} · {tn("%(n)s captain", "%(n)s captains", team.captains)}
+                        {team.cup
+                          ? t("Cup team: no players, no penalties")
+                          : <>{tn("%(n)s player", "%(n)s players", team.players)} · {tn("%(n)s captain", "%(n)s captains", team.captains)}</>}
                       </Text>
                     </Box>
                   </Group>
@@ -108,7 +113,9 @@ export default function Teams(p: Props) {
                   </Badge>
                 </Group>
                 <Group gap="xs" mt="sm">
-                  <Button size="compact-sm" component={Link} href={team.financeUrl} leftSection={<IconCash size={14} />}>{t("Finances")}</Button>
+                  {team.financeUrl && (
+                    <Button size="compact-sm" component={Link} href={team.financeUrl} leftSection={<IconCash size={14} />}>{t("Finances")}</Button>
+                  )}
                   {team.editUrl && (
                     <Button size="compact-sm" color="yellow" component={Link} href={team.editUrl} leftSection={<IconEdit size={14} />}>{t("Edit")}</Button>
                   )}
