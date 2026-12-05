@@ -1,12 +1,13 @@
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Badge, Box, Button, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton, useComputedColorScheme } from "@mantine/core";
-import { IconBroadcast, IconChartBar, IconChevronDown, IconChevronUp, IconExternalLink, IconTarget } from "@tabler/icons-react";
+import { IconBroadcast, IconChartBar, IconChevronDown, IconChevronUp, IconDeviceTv, IconExternalLink, IconMaximize, IconTarget, IconX } from "@tabler/icons-react";
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Flash } from "../components/Flash";
 import { GameStatsModal, MatchdayStatsModal } from "../components/LiveStats";
 import { PointCelebration, type Celebration } from "../components/PointCelebration";
-import type { DarthelferInfo } from "../components/Matchdays";
+import type { DarthelferInfo, MatchdayRowData } from "../components/Matchdays";
+import AppLayout from "../layout/AppLayout";
 import { parseBoards, useDarthelferSocket, type Board, type BoardSide } from "../components/darthelferLive";
 import { EmptyState, PageHeader } from "../components/ui";
 import { useT } from "../i18n";
@@ -56,6 +57,10 @@ interface Props {
   linked: boolean;
   socket?: string;
   now: string;
+  /** TV view (?tv=1): for a screen in the club house, without the menu. */
+  tv?: boolean;
+  /** TV view, nobody plays today: the next matchdays. */
+  upcoming?: MatchdayRowData[];
 }
 
 /** One matchday as shown: the server's data with the boards pushed live on top. */
@@ -117,7 +122,7 @@ function merge(m: TickerMatchday, pushed: Board[] | undefined): View {
 }
 
 /** Live ticker of the whole club: every matchday of today, live from Darthelfer. */
-export default function LiveTicker({ matchdays, now, socket = "" }: Props) {
+export default function LiveTicker({ matchdays, now, socket = "", tv = false, upcoming = [] }: Props) {
   const t = useT();
   const [pushed, setPushed] = useState<Record<string, Board[]>>({});
   const eventIds = matchdays.map((m) => m.eventId || "").filter(Boolean);
@@ -198,8 +203,10 @@ export default function LiveTicker({ matchdays, now, socket = "" }: Props) {
   const [chosen, setChosen] = useState<boolean | null>(null);
   const showGames = chosen ?? live < 2;
   const seconds = live && !realtime ? LIVE_SECONDS : IDLE_SECONDS;
+  // The TV view keeps asking: a new day, a matchday that starts.
+  const polling = active || tv;
   useEffect(() => {
-    if (!active) return;
+    if (!polling) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") // AJAX: only the data, the page stays where it is (no reload, no jump).
         router.reload({ only: ["matchdays", "now"] });
@@ -213,12 +220,27 @@ export default function LiveTicker({ matchdays, now, socket = "" }: Props) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", back);
     };
-  }, [active, seconds]);
+  }, [polling, seconds]);
+
+  const celebration = party.length > 0 && <PointCelebration key={party[0].key} item={party[0]} onDone={partyDone} />;
+  if (tv) {
+    return (
+      <TvView now={now} live={live} realtime={realtime} celebration={celebration} upcoming={upcoming}>
+        {matchdays.length > 0 && (
+          <div className={views.length > 1 ? "tv-grid is-multi" : "tv-grid"}>
+            {views.map((v) => (
+              <TickerCard key={v.m.id} v={v} showGames={views.length === 1} tv />
+            ))}
+          </div>
+        )}
+      </TvView>
+    );
+  }
 
   return (
     <>
       <Head title={t("Live ticker")} />
-      {party.length > 0 && <PointCelebration key={party[0].key} item={party[0]} onDone={partyDone} />}
+      {celebration}
       <PageHeader
         title={t("Live ticker")}
         subtitle={[dayjs(now).format("dd, DD.MM.YYYY"), live ? t("%(n)s live", { n: live }) : null].filter(Boolean).join(" · ")}
@@ -230,6 +252,19 @@ export default function LiveTicker({ matchdays, now, socket = "" }: Props) {
             )}
             <Button component={Link} href="/schedule/" variant="default">
               {t("Schedule")}
+            </Button>
+            <Button
+              variant="default"
+              visibleFrom="sm"
+              leftSection={<IconDeviceTv size={16} />}
+              title={t("Full screen for a TV in the club house: no menu, large, the screen stays on.")}
+              onClick={() => {
+                // Full screen needs the click itself; then into the TV view.
+                document.documentElement.requestFullscreen?.().catch(() => undefined);
+                router.visit("/live/?tv=1");
+              }}
+            >
+              {t("TV view")}
             </Button>
           </Group>
         }
@@ -311,7 +346,7 @@ function QuickOverview({ views }: { views: View[] }) {
   );
 }
 
-function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
+function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean; tv?: boolean }) {
   const t = useT();
   const { m, own, opponent, played, total, boards, games } = v;
   // One card can be opened or closed on its own; the switch on top resets it.
@@ -346,7 +381,7 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
           )}
           {m.own && <Badge variant="light" color="brand">{t("my team")}</Badge>}
         </Group>
-        <Group gap={4} wrap="nowrap">
+        {!tv && <Group gap={4} wrap="nowrap">
         {dh && (dh.live || dh.finished) && (
           <Button
             size="compact-xs"
@@ -372,7 +407,7 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
             Darthelfer
           </Button>
         )}
-        </Group>
+        </Group>}
       </Group>
       <MatchdayStatsModal url={mdStats} swap={!m.homeIsOwn} names={[m.team, m.opponent]} onClose={() => setMdStats(null)} />
       <GameStatsModal url={gameStats} swap={!m.homeIsOwn} onClose={() => setGameStats(null)} />
@@ -435,7 +470,7 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
         </Box>
       )}
 
-      {games.length > 0 && (
+      {games.length > 0 && !tv && (
         <Box px="md" pb="md">
           <Group justify="space-between" mb={8} wrap="nowrap" gap="xs">
             <SectionTitle mb={0}>{t("Games")}</SectionTitle>
@@ -450,8 +485,8 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
       )}
 
       {games.length > 0 && open && (
-        <Box px="md" pb="md" mt={-8}>
-          <Stack gap={0}>
+        <Box px="md" pb="md" mt={tv ? 0 : -8}>
+          <Stack gap={0} className="games-list">
             {/* Whose column is whose: our team left (with the club mark), the opponent right. */}
             <Box className="game-row game-head">
               <Text size="xs" w={22} />
@@ -472,7 +507,7 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
               const running = !g.done && (onBoard.has(g.no) || (la !== null && lb !== null && la + lb > 0));
               // Derby: every game won is ours (green), whoever wins it.
               const cls = win === null ? (running ? "game-score is-running" : "game-score") : win || m.derby ? "game-score is-win" : "game-score is-loss";
-              const statsUrl = g.entityId && (g.done || running) ? `/live/${m.id}/game/${g.entityId}/` : null;
+              const statsUrl = !tv && g.entityId && (g.done || running) ? `/live/${m.id}/game/${g.entityId}/` : null;
               return (
                 <Box
                   key={g.no}
@@ -490,9 +525,9 @@ function TickerCard({ v, showGames }: { v: View; showGames: boolean }) {
               );
             })}
           </Stack>
-          <Button variant="subtle" color="gray" size="compact-sm" fullWidth mt={6} onClick={() => setOpen(false)} rightSection={<IconChevronUp size={14} />}>
+          {!tv && <Button variant="subtle" color="gray" size="compact-sm" fullWidth mt={6} onClick={() => setOpen(false)} rightSection={<IconChevronUp size={14} />}>
             {t("Hide games")}
-          </Button>
+          </Button>}
         </Box>
       )}
 
@@ -567,3 +602,171 @@ function ClubMark() {
     </span>
   );
 }
+
+/** Width the TV view is laid out for; larger screens scale it up. */
+const TV_WIDTH = 1280;
+
+/**
+ * The ticker on a TV (club house): no menu, scaled to the screen, a clock,
+ * the screen kept on (wake lock), full screen at a click. The buttons hide
+ * (with the pointer) after a few seconds without input.
+ */
+function TvView({ now, live, realtime, celebration, upcoming, children }: { now: string; live: number; realtime: boolean; celebration: ReactNode; upcoming: MatchdayRowData[]; children: ReactNode }) {
+  const t = useT();
+  const { site } = usePage<SharedProps>().props;
+  const scheme = useComputedColorScheme("dark");
+  const logo = scheme === "dark" ? site.logo?.dark || site.logo?.light : site.logo?.light || site.logo?.dark;
+
+  // Scale: laid out for TV_WIDTH, a full HD (or larger) screen scales it up;
+  // more than fits the height (a TV does not scroll) is scaled down to fit.
+  // The layout width stays fixed, so the height does not follow the scale.
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ zoom: 1, width: TV_WIDTH });
+  useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    const measure = () => {
+      const wide = Math.min(2.5, Math.max(1, window.innerWidth / TV_WIDTH));
+      const width = window.innerWidth / wide;
+      const tall = el.offsetHeight ? (window.innerHeight - 2) / el.offsetHeight : wide;
+      const zoom = Math.max(0.55, Math.min(wide, tall));
+      setFit((f) => (Math.abs(f.zoom - zoom) > 0.005 || Math.abs(f.width - width) > 1 ? { zoom, width } : f));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  // Clock.
+  const [clock, setClock] = useState(() => dayjs());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(dayjs()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Keep the screen on while the page is shown (where the browser can).
+  useEffect(() => {
+    let lock: { release: () => Promise<void> } | null = null;
+    const nav = navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> } };
+    const take = () => {
+      if (document.visibilityState === "visible" && nav.wakeLock) {
+        nav.wakeLock.request("screen").then((l) => (lock = l)).catch(() => undefined);
+      }
+    };
+    take();
+    document.addEventListener("visibilitychange", take);
+    return () => {
+      document.removeEventListener("visibilitychange", take);
+      lock?.release().catch(() => undefined);
+    };
+  }, []);
+
+  // Full screen: offered as a button while the page is not.
+  const canFull = !!document.documentElement.requestFullscreen;
+  const [full, setFull] = useState(() => !!document.fullscreenElement);
+  useEffect(() => {
+    const change = () => setFull(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", change);
+    return () => document.removeEventListener("fullscreenchange", change);
+  }, []);
+
+  // Buttons and pointer hide after a few seconds without input.
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    let timer = window.setTimeout(() => setIdle(true), 4000);
+    const wake = () => {
+      setIdle(false);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setIdle(true), 4000);
+    };
+    const events = ["mousemove", "mousedown", "keydown", "touchstart", "wheel"] as const;
+    events.forEach((e) => window.addEventListener(e, wake, { passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, wake));
+    };
+  }, []);
+
+  const leave = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    router.visit("/live/");
+  };
+
+  return (
+    <>
+      <Head title={`${t("Live ticker")} · ${site.name}`} />
+      {celebration}
+      <div className={idle ? "tv is-idle" : "tv"}>
+        <div className="tv-zoom" ref={inner} style={{ zoom: fit.zoom, width: fit.width }}>
+          <header className="tv-head">
+            <Group gap="md" wrap="nowrap" style={{ minWidth: 0 }}>
+              {logo ? <img src={logo} alt="" className="tv-logo" /> : <IconBroadcast size={44} stroke={1.5} />}
+              <Box style={{ minWidth: 0 }}>
+                <Text fw={900} fz={26} lh={1.1} truncate>{site.name}</Text>
+                <Group gap="xs" wrap="nowrap" mt={4}>
+                  <Text c="dimmed" fw={600}>{t("Live ticker")} · {dayjs(now).format("dd, DD.MM.YYYY")}</Text>
+                  {live > 0 && <Badge color="red" variant="filled" leftSection={<span className="live-dot-sm" />}>{t("%(n)s live", { n: live })}</Badge>}
+                  {realtime && <Badge variant="light" color="teal">{t("Real time")}</Badge>}
+                </Group>
+              </Box>
+            </Group>
+            <Group gap="lg" wrap="nowrap">
+              <Group gap="xs" wrap="nowrap" className="tv-controls">
+                {canFull && !full && (
+                  <Button variant="default" leftSection={<IconMaximize size={16} />} onClick={() => document.documentElement.requestFullscreen().catch(() => undefined)}>
+                    {t("Full screen")}
+                  </Button>
+                )}
+                <Button variant="default" leftSection={<IconX size={16} />} onClick={leave}>
+                  {t("Exit TV view")}
+                </Button>
+              </Group>
+              <Text fw={900} fz={40} lh={1} className="num tv-clock">{clock.format("HH:mm")}</Text>
+            </Group>
+          </header>
+          {children || <TvIdle upcoming={upcoming} />}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** TV view, nobody plays today: the next matchdays of the club. */
+function TvIdle({ upcoming }: { upcoming: MatchdayRowData[] }) {
+  const t = useT();
+  return (
+    <Paper withBorder radius="lg" p="xl" className="tv-idle">
+      <Text fw={900} fz={30} ta="center">{t("No team plays today.")}</Text>
+      {upcoming.length > 0 && (
+        <>
+          <Text size="sm" fw={800} tt="uppercase" c="dimmed" ta="center" mt="xl" mb="md" style={{ letterSpacing: ".08em" }}>
+            {t("Next matchdays")}
+          </Text>
+          <Stack gap="xs" maw={860} mx="auto">
+            {upcoming.map((r) => (
+              <Group key={r.id} wrap="nowrap" gap="lg" className="tv-next">
+                <Text fw={800} className="num" w={170}>{dayjs(r.date).format("dd, DD.MM.")}{r.time ? ` · ${r.time}` : ""}</Text>
+                <Text fw={800} style={{ flex: 1, minWidth: 0 }} truncate>{r.team}</Text>
+                <Text c="dimmed" fw={600} w={70} ta="center">{r.derby ? t("Derby") : r.home ? t("vs.") : t("at")}</Text>
+                <Text fw={600} style={{ flex: 1, minWidth: 0 }} truncate>{r.opponent}</Text>
+              </Group>
+            ))}
+          </Stack>
+        </>
+      )}
+    </Paper>
+  );
+}
+
+// The TV view has no app shell (menu, header); the normal ticker has.
+// Inertia first asks with the props (any element means "call me with the
+// page"), then hands over the page itself.
+LiveTicker.layout = (page: ReactElement<Props> | Props) => {
+  if (!isValidElement<Props>(page)) return <></>;
+  return page.props.tv ? page : <AppLayout>{page}</AppLayout>;
+};

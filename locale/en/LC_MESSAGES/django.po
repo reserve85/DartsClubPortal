@@ -4084,3 +4084,15 @@ msgstr ""
 
 msgid "W-L"
 msgstr ""
+
+msgid "TV view"
+msgstr "TV view"
+
+msgid "Full screen for a TV in the club house: no menu, large, the screen stays on."
+msgstr "Full screen for a TV in the club house: no menu, large, the screen stays on."
+
+msgid "Full screen"
+msgstr "Full screen"
+
+msgid "Exit TV view"
+msgstr "Exit TV view"

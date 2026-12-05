@@ -268,6 +268,18 @@ class LiveTickerView(LoginRequiredMixin, View):
             if not (m.pk in partner_of and derby.secondary(m, by_pk[partner_of[m.pk]]))
         ]
         items = sorted((item(m) for m in shown), key=lambda e: order[phase(e)])
+        # TV view (?tv=1): the ticker on a screen in the club house - without
+        # the menu, and the next matchdays when nobody plays today.
+        tv = request.GET.get("tv") == "1"
+        upcoming = []
+        if tv:
+            # The screen stays signed in while it shows the ticker (the
+            # session's two weeks start again with every update).
+            request.session.modified = True
+            if not items:
+                from app.core.overview import _next_matchdays
+
+                upcoming = [r for r in _next_matchdays(user) if not r["isToday"]][:6]
         return inertia_render(
             request,
             "LiveTicker",
@@ -276,6 +288,8 @@ class LiveTickerView(LoginRequiredMixin, View):
                 "linked": darthelfer.enabled(),
                 "socket": darthelfer.socket_url(),
                 "now": timezone.localtime().isoformat(),
+                "tv": tv,
+                "upcoming": upcoming,
             },
         )
 

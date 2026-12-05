@@ -5510,3 +5510,15 @@ msgstr "Die Statistik konnte nicht von Darthelfer geladen werden."
 
 msgid "W-L"
 msgstr "S-N"
+
+msgid "TV view"
+msgstr "TV-Ansicht"
+
+msgid "Full screen for a TV in the club house: no menu, large, the screen stays on."
+msgstr "Vollbild für einen Fernseher im Vereinsheim: ohne Menü, groß, der Bildschirm bleibt an."
+
+msgid "Full screen"
+msgstr "Vollbild"
+
+msgid "Exit TV view"
+msgstr "TV-Ansicht beenden"

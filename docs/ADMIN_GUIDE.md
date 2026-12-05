@@ -171,6 +171,14 @@ name on the right side and the same opponent. Nothing has to be set up.
     on the matchday compares both teams and lists every player. The numbers
     are read from Darthelfer when opened and only shown: nothing is stored
     and nothing is linked to the club's players.
+  - **TV view:** *TV view* on the ticker (or the address `/live/?tv=1`)
+    shows it for a screen in the club house: no menu, scaled to the screen
+    (more matchdays are scaled down so all fit without scrolling), a clock,
+    the games in two columns when one matchday runs. *Full screen* hides the
+    browser bar where the browser allows it, the screen is kept on (wake
+    lock) and the buttons and pointer hide after a few seconds. On days
+    without a match it shows the next matchdays. Sign in on the TV once
+    with an account; the session stays alive while the TV view is open.
   - Changed values light up briefly. *My overview* shows a "Live now"
     banner that leads to the ticker.
 - Darthelfer has no official interface; the portal reads its public pages

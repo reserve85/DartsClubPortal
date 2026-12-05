@@ -274,3 +274,24 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .cmp-name { overflow-wrap: anywhere; }
 .stats-table th { white-space: nowrap; }
 @media (max-width: 36em) { .cmp-name { font-size: 13px; } .cmp-head { gap: 8px; } }
+
+/* TV view of the live ticker (club house screen): no app shell, laid out
+   for 1280 px and scaled up (zoom) on larger screens. */
+.tv { min-height: 100vh; background: var(--mantine-color-body); }
+.tv-zoom { padding: 20px 24px 24px; margin: 0 auto; }
+.tv .board-legend { display: none; }
+.tv-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.tv-logo { height: 56px; width: auto; object-fit: contain; flex-shrink: 0; }
+.tv-clock { letter-spacing: .02em; }
+.tv-controls { transition: opacity .4s ease; }
+.tv.is-idle { cursor: none; }
+.tv.is-idle .tv-controls { opacity: 0; pointer-events: none; }
+.tv-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.tv-grid.is-multi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tv .scoreboard-name { font-size: 1.35rem; }
+/* One matchday alone: its games in two columns, the screen holds them all. */
+.tv-grid:not(.is-multi) .games-list { display: block; columns: 2; column-gap: 28px; }
+.tv-grid:not(.is-multi) .games-list > .game-row { break-inside: avoid; }
+.tv-grid:not(.is-multi) .games-list > .game-head { column-span: all; }
+.tv-idle { max-width: 1000px; margin: 40px auto 0; }
+.tv-next { padding: 10px 14px; border-radius: 10px; background: var(--mantine-color-default-hover); font-size: 1.1rem; }
