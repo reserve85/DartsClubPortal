@@ -5544,8 +5544,8 @@ msgstr "Pokalmannschaft"
 msgid "Cup team: no players, no penalties"
 msgstr "Pokalmannschaft: keine Spieler, keine Strafen"
 
-msgid "Plays the cup only: shown in the schedule, the calendar and the live ticker, without penalties and cash box. Shown as \"Name (Cup)\"."
-msgstr "Spielt nur den Pokal: erscheint im Spielplan, im Kalender und im Live-Ticker, ohne Strafen und Kasse. Angezeigt als \"Name (Pokal)\"."
+msgid "Plays the cup only: shown in the schedule, the calendar and the live ticker, without players, penalties and cash box. Not matched with nuLiga; Darthelfer links it like a league team. Shown as \"Name (Cup)\"."
+msgstr "Spielt nur den Pokal: erscheint im Spielplan, im Kalender und im Live-Ticker, ohne Spieler, Strafen und Kasse. Kein Abgleich mit nuLiga; Darthelfer verknüpft sie wie eine Ligamannschaft. Angezeigt als \"Name (Pokal)\"."
 
 msgid "A cup team plays without participants and penalties: the matchday shows in the schedule, the calendar and the live ticker."
 msgstr "Eine Pokalmannschaft spielt ohne Teilnehmer und Strafen: Der Spieltag erscheint im Spielplan, im Kalender und im Live-Ticker."

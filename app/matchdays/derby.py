@@ -9,6 +9,10 @@ Darthelfer event belongs to both matchdays.
 
 A team's names: its name, the name nuLiga shows (link of the season) and the
 optional "name in nuLiga / Darthelfer".
+
+A derby is played by two league teams or by two cup teams of the club - a
+cup team may carry a league team's name, so a league team and a cup team
+never make a derby.
 """
 
 from collections import defaultdict
@@ -22,20 +26,30 @@ def norm(name: str) -> str:
     return _norm(name)
 
 
-def team_names(season=None) -> dict[int, set[str]]:
+class Names(dict):
+    """{team id: normalized names}; ``cup``: the ids of the cup teams."""
+
+    cup: frozenset = frozenset()
+
+
+def team_names(season=None) -> Names:
     """{team id: normalized names} of every team (nuLiga names of ``season``)."""
     from app.teams.models import Team
 
     names: dict[int, set[str]] = defaultdict(set)
-    # A cup team may carry a league team's name: never a derby.
-    for team in Team.objects.filter(is_cup=False):
+    cup = set()
+    for team in Team.objects.all():
         names[team.pk] |= {norm(team.name), norm(team.league_name)}
+        if team.is_cup:
+            cup.add(team.pk)
     links = NuligaLink.objects.exclude(nuliga_name="")
     if season is not None:
         links = links.filter(season=season)
     for link in links:
         names[link.team_id].add(norm(link.nuliga_name))
-    return {pk: values - {""} for pk, values in names.items()}
+    result = Names({pk: values - {""} for pk, values in names.items()})
+    result.cup = frozenset(cup)
+    return result
 
 
 def club_names(names: dict[int, set[str]]) -> set[str]:
@@ -43,10 +57,15 @@ def club_names(names: dict[int, set[str]]) -> set[str]:
 
 
 def opponent_team(matchday: Matchday, names: dict[int, set[str]]) -> int | None:
-    """The club's team the matchday is played against (a derby), else ``None``."""
+    """The club's team the matchday is played against (a derby), else ``None``.
+
+    Only a team of the same kind: league against league, cup against cup.
+    """
     opponent = norm(matchday.opponent)
+    cup = getattr(names, "cup", frozenset())
+    ours_cup = matchday.team_id in cup
     for team_id, own in names.items():
-        if team_id != matchday.team_id and opponent in own:
+        if team_id != matchday.team_id and (team_id in cup) == ours_cup and opponent in own:
             return team_id
     return None
 

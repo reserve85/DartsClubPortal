@@ -7,7 +7,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from app.matchdays import derby
+from app.matchdays import darthelfer, derby
 from app.matchdays.models import Matchday, Season
 from app.penalties.models import TeamCatalogAmount
 from app.players.members import editable_teams
@@ -110,8 +110,36 @@ class TestCupTeam:
         ics = admin_client.get(reverse("matchdays:calendar", args=[token_for(cup.pk)]))
         assert any(f"DC Eicha - {label}" in ics.content.decode() for label in LABELS)
 
-    def test_cup_team_named_like_a_league_team_is_no_derby(self, cup_season, team, cup):
-        assert set(derby.team_names(cup_season)) == {team.pk}
+    def test_cup_team_named_like_a_league_team_is_no_derby(self, cup_season, team, other_team, cup):
+        # A league derby Bullseye 2 - Bullseye 1 stays one, the cup team
+        # "Bullseye 1 (Cup)" is not drawn in.
+        day = timezone.localdate()
+        league = Matchday.objects.create(
+            team=other_team, season=cup_season, opponent="Bullseye 1", venue="away", date=day
+        )
+        home = Matchday.objects.create(
+            team=team, season=cup_season, opponent="Bullseye 2", venue="home", date=day
+        )
+        cup_md = Matchday.objects.create(
+            team=cup, season=cup_season, opponent="Bullseye 2", venue="home", date=day
+        )
+        found = derby.pairs([league, home, cup_md], derby.team_names(cup_season))
+        assert found == {league.pk: home.pk, home.pk: league.pk}
+
+    def test_two_cup_teams_make_a_derby(self, cup_season, team, cup):
+        other_cup = Team.objects.create(name="Bullseye 2", is_cup=True)
+        day = timezone.localdate()
+        a = Matchday.objects.create(
+            team=cup, season=cup_season, opponent="Bullseye 2", venue="home", date=day
+        )
+        b = Matchday.objects.create(
+            team=other_cup, season=cup_season, opponent="Bullseye 1", venue="away", date=day
+        )
+        # The league team "Bullseye 1" plays elsewhere that day: no part of it.
+        Matchday.objects.create(
+            team=team, season=cup_season, opponent="SV Gast", venue="home", date=day
+        )
+        assert derby.pairs(Matchday.objects.all()) == {a.pk: b.pk, b.pk: a.pk}
 
     def test_no_captains_and_no_cashier(self, team, cup):
         from app.accounts.forms import UserCreateForm
@@ -119,3 +147,59 @@ class TestCupTeam:
 
         assert list(UserCreateForm().fields["team"].queryset) == [team]
         assert list(CashierForm().fields["team"].queryset) == [team]
+
+
+@pytest.mark.django_db
+class TestCupTeamNuligaDarthelfer:
+    def test_keeps_its_darthelfer_name(self, admin_client):
+        admin_client.post(
+            reverse("teams:team_create"),
+            {"name": "Wildboars", "is_cup": "on", "league_name": "Wildboars II"},
+        )
+        assert Team.objects.get(name="Wildboars").league_name == "Wildboars II"
+
+    def test_not_in_nuliga(self, team, cup):
+        from app.matchdays.forms import SeasonForm
+
+        assert SeasonForm().nuliga_teams == [team]
+
+    def test_darthelfer_links_it_by_its_darthelfer_name(self, cup_season, cup):
+        from unittest import mock
+
+        cup.league_name = "Bullseye Pokal"
+        cup.save()
+        md = Matchday.objects.create(
+            team=cup, season=cup_season, opponent="DC Eicha", venue="away", date=date(2026, 12, 5)
+        )
+        event = {
+            "id": "cup1",
+            "bezeichnung": "DC Eicha vs. Bullseye Pokal",
+            "beginnString": "05.12.2026",
+            "beginnMitUhrzeitString": "05.12.2026 19:00",
+            "turniersystem": "LIGASPIELTAG",
+            "eventOperatorId": "club-a",
+        }
+        answers = {
+            "/api/public/tournaments/v2": {"tournaments": [event], "liveTournaments": []},
+            "/api/public/eventoperator/": {},
+            "/api/public/eventoperators": {"eventOperators": []},
+        }
+
+        def fetch(path, payload=None):
+            for prefix, answer in answers.items():
+                if path.startswith(prefix):
+                    return answer
+            raise darthelfer.DarthelferError("not found")
+
+        with mock.patch.object(darthelfer, "fetch_json", side_effect=fetch):
+            assert darthelfer.link_season(cup_season) == 1
+        md.refresh_from_db()
+        assert md.darthelfer_id == "cup1"
+
+    def test_our_side_by_its_darthelfer_name(self, cup_season, cup):
+        cup.league_name = "Bullseye Pokal"
+        cup.save()
+        md = Matchday(team=cup, opponent="DC Eicha", venue="home")
+        main = {"mannschaftHeim": "DC Eicha", "mannschaftGast": "Bullseye Pokal"}
+        own = darthelfer._names()[cup.pk]
+        assert darthelfer.home_is_ours(md, main, own) is False

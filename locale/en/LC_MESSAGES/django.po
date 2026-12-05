@@ -4118,8 +4118,8 @@ msgstr "Cup team"
 msgid "Cup team: no players, no penalties"
 msgstr "Cup team: no players, no penalties"
 
-msgid "Plays the cup only: shown in the schedule, the calendar and the live ticker, without penalties and cash box. Shown as \"Name (Cup)\"."
-msgstr "Plays the cup only: shown in the schedule, the calendar and the live ticker, without penalties and cash box. Shown as \"Name (Cup)\"."
+msgid "Plays the cup only: shown in the schedule, the calendar and the live ticker, without players, penalties and cash box. Not matched with nuLiga; Darthelfer links it like a league team. Shown as \"Name (Cup)\"."
+msgstr "Plays the cup only: shown in the schedule, the calendar and the live ticker, without players, penalties and cash box. Not matched with nuLiga; Darthelfer links it like a league team. Shown as \"Name (Cup)\"."
 
 msgid "A cup team plays without participants and penalties: the matchday shows in the schedule, the calendar and the live ticker."
 msgstr "A cup team plays without participants and penalties: the matchday shows in the schedule, the calendar and the live ticker."

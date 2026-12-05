@@ -148,11 +148,15 @@ name on the right side and the same opponent. Nothing has to be set up.
   from the league teams) is created with the checkbox *Cup team* in
   *Teams → New team*. It is shown as "Name (Cup)" ("Name (Pokal)" in
   German) and may carry the name of a league team. It has no players,
-  captains, cashier, penalties or finances; its matchdays are entered by
-  hand (*Matchdays → New matchday*, the cup team must be active in the
-  season) and show in the schedule, the overview, the calendars and the
-  live ticker. Paste the cup event into *Darthelfer link* and choose *Our
-  team at Darthelfer* when the team is called differently there.
+  captains, cashier, penalties or finances, and it is not matched with
+  nuLiga (no nuLiga page in the season). Its matchdays are entered by hand
+  (*Matchdays → New matchday*, the cup team must be active in the season)
+  and show in the schedule, the overview, the calendars and the live
+  ticker. Darthelfer links them like league matchdays; fill in *Name in
+  nuLiga / Darthelfer* when the cup team is called differently there, or
+  paste the event into *Darthelfer link* by hand. When two cup teams of the
+  club meet, it is a derby (enter the matchday for both); a cup team and a
+  league team never make a derby, even with the same name.
 - **Schedule and overview:** every linked matchday has a *Darthelfer* link;
   played ones show the final score (green won, red lost).
 - **Live ticker** (menu *Penalty & league play → Live ticker*): every

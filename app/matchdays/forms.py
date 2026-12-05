@@ -54,7 +54,8 @@ class SeasonForm(forms.ModelForm):
         links = {}
         if self.instance.pk:
             links = {link.team_id: link for link in self.instance.nuliga_links.all()}
-        self.nuliga_teams = list(Team.objects.order_by("name"))
+        # A cup team is not in nuLiga.
+        self.nuliga_teams = list(Team.objects.filter(is_cup=False).order_by("name"))
         for team in self.nuliga_teams:
             link = links.get(team.pk)
             self.fields[f"nuliga_{team.pk}"] = forms.URLField(

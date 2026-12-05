@@ -29,7 +29,9 @@ class Team(models.Model):
         verbose_name=_("Cup team"),
         help_text=_(
             "Plays the cup only: shown in the schedule, the calendar and the live "
-            'ticker, without penalties and cash box. Shown as "Name (Cup)".'
+            "ticker, without players, penalties and cash box. Not matched with "
+            "nuLiga; Darthelfer links it like a league team. Shown as "
+            '"Name (Cup)".'
         ),
     )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("created at"))
