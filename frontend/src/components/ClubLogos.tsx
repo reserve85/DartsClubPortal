@@ -1,13 +1,12 @@
-import { Head, Link, router } from "@inertiajs/react";
+import { router } from "@inertiajs/react";
 import { ActionIcon, Badge, Box, Button, FileButton, Group, Image, Paper, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import { IconPhotoUp, IconPlus, IconSearch, IconTrash, IconX } from "@tabler/icons-react";
 import { useState } from "react";
-import { confirmPost } from "../components/elo";
-import type { Logo } from "../components/TeamLogo";
-import { PageHeader } from "../components/ui";
 import { useT } from "../i18n";
+import { confirmPost } from "./elo";
+import type { Logo } from "./TeamLogo";
 
-interface Club {
+export interface Club {
   name: string;
   id: number | null;
   logo: Logo;
@@ -19,7 +18,8 @@ const LIGHT_BG = "#f5f7fb";
 const DARK_BG = "#14161f";
 const ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 
-export default function ClubLogos({ clubs, own, ownAdmin }: { clubs: Club[]; own: Logo; ownAdmin: string }) {
+/** The logos of other clubs: our opponents of this season and clubs added by hand. */
+export function OtherClubLogos({ clubs }: { clubs: Club[] }) {
   const t = useT();
   const [query, setQuery] = useState("");
   const [name, setName] = useState("");
@@ -75,29 +75,15 @@ export default function ClubLogos({ clubs, own, ownAdmin }: { clubs: Club[]; own
 
   return (
     <>
-      <Head title={t("Club logos")} />
-      <PageHeader
-        title={t("Club logos")}
-        subtitle={t("Optional: shown next to the team names in the live ticker and on the live screens. One logo stands for every team of the club.")}
-        actions={
-          <Button component={Link} href="/live/" variant="default">
-            {t("Live ticker")}
-          </Button>
-        }
-      />
-      <Paper withBorder p="md" mb="md">
-        <Group gap="md" wrap="wrap" justify="space-between">
-          <Group gap="md" wrap="nowrap">
-            {(own.light || own.dark) && <Image src={own.light || own.dark} h={40} w="auto" fit="contain" alt="" />}
-            <div>
-              <Text fw={700} size="sm">{t("Our teams show the club logo.")}</Text>
-              <Text size="xs" c="dimmed">{t("Light mode: a logo with dark lines. Dark mode: one with light lines. Without a dark one the light logo sits on a bright plate.")}</Text>
-            </div>
-          </Group>
-          <Button component={Link} href={ownAdmin} variant="default" size="xs">{t("Club logo")}</Button>
-        </Group>
-      </Paper>
-
+      <Box id="clubs" mt={40} mb="md" style={{ scrollMarginTop: 72 }}>
+        <Text fw={800} fz="lg">{t("Logos of other clubs (optional)")}</Text>
+        <Text size="sm" c="dimmed">
+          {t("Optional: shown next to the team names in the live ticker and on the live screens. One logo stands for every team of the club.")}
+        </Text>
+        <Text size="xs" c="dimmed" mt={4}>
+          {t("Light mode: a logo with dark lines. Dark mode: one with light lines. Without a dark one the light logo sits on a bright plate.")}
+        </Text>
+      </Box>
       <Group gap="sm" mb="md" wrap="wrap">
         <TextInput
           placeholder={t("Search club")}

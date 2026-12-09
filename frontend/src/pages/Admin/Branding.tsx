@@ -1,11 +1,12 @@
 import { Head, router } from "@inertiajs/react";
 import { Box, Button, FileButton, Group, Image, Paper, SimpleGrid, Text } from "@mantine/core";
 import { IconDownload, IconPhotoUp, IconTrash } from "@tabler/icons-react";
+import { OtherClubLogos, type Club } from "../../components/ClubLogos";
 import { confirmPost } from "../../components/elo";
 import { PageHeader } from "../../components/ui";
 import { useT } from "../../i18n";
 
-export default function Branding({ logo }: { logo: { light: string; dark: string } }) {
+export default function Branding({ logo, clubs = [] }: { logo: { light: string; dark: string }; clubs?: Club[] }) {
   const t = useT();
   const card = (kind: "light" | "dark", title: string, bg: string) => (
     <Paper withBorder p="md">
@@ -44,13 +45,14 @@ export default function Branding({ logo }: { logo: { light: string; dark: string
   );
   return (
     <>
-      <Head title={t("Club logo")} />
-      <PageHeader title={t("Club logo")} subtitle={t("Shown in the header. Without a logo the dart badge is shown.")} />
+      <Head title={t("Club logos")} />
+      <PageHeader title={t("Club logos")} subtitle={t("Our logo is shown in the header (without a logo: the dart badge). Below: optional logos of other clubs for the live ticker.")} />
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         {card("light", t("Logo for light mode"), "#f5f7fb")}
         {card("dark", t("Logo for dark mode"), "#14161f")}
       </SimpleGrid>
       <Text size="xs" c="dimmed" mt="sm">{t("Tip: importing the Elo backup ZIP takes the old logos over automatically.")}</Text>
+      <OtherClubLogos clubs={clubs} />
     </>
   );
 }

@@ -6,8 +6,8 @@ optionally a variant for dark mode). One logo stands for every team of the
 club: "DJK Dipbach" for "DJK Dipbach II" too. Our own teams use the club
 logo of the header.
 
-Who may change them: admins and captains (they look after the teams and
-the schedule) - the logos show on the TVs in the club house.
+Managed by the portal admins on the club logo page (Administration), below
+our own logo - the logos show on the TVs in the club house.
 """
 
 import os
@@ -22,11 +22,10 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views import View
-from inertia import render as inertia_render
 
 from app.core import branding
 from app.core.models import AuditAction, ClubLogo
-from app.core.permissions import user_is_admin, user_is_captain
+from app.core.permissions import user_is_portal_admin
 from app.core.services import log_action
 
 KINDS = ("light", "dark")
@@ -125,7 +124,7 @@ def suggested() -> list[str]:
 
 
 def may_edit(user) -> bool:
-    return user_is_admin(user) or user_is_captain(user)
+    return user_is_portal_admin(user)
 
 
 def _remove_files(logo: ClubLogo, kinds=KINDS) -> None:
@@ -150,8 +149,29 @@ class ClubLogoFileView(View):
         return response
 
 
-class ClubLogosView(LoginRequiredMixin, View):
+def clubs() -> list[dict]:
     """The list: our opponents of this season plus any club added by hand."""
+    stored = {norm(logo.name): logo for logo in ClubLogo.objects.all()}
+    rows = []
+    for name in suggested():
+        logo = stored.pop(norm(name), None)
+        rows.append(_row(name, logo, opponent=True))
+    rows += [_row(logo.name, logo, opponent=False) for logo in stored.values()]
+    rows.sort(key=lambda r: r["name"].casefold())
+    return rows
+
+
+def _row(name, logo, opponent):
+    return {
+        "name": logo.name if logo else name,
+        "id": logo.pk if logo else None,
+        "logo": urls(logo) if logo else {"light": "", "dark": ""},
+        "opponent": opponent,
+    }
+
+
+class ClubLogosView(LoginRequiredMixin, View):
+    """Changes from the club logo page (shown there, below our own logo)."""
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and not may_edit(request.user):
@@ -159,35 +179,14 @@ class ClubLogosView(LoginRequiredMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
-        stored = {norm(logo.name): logo for logo in ClubLogo.objects.all()}
-        rows = []
-        for name in suggested():
-            logo = stored.pop(norm(name), None)
-            rows.append(self._row(name, logo, opponent=True))
-        rows += [self._row(logo.name, logo, opponent=False) for logo in stored.values()]
-        rows.sort(key=lambda r: r["name"].casefold())
-        own = branding.logo_urls()
-        return inertia_render(
-            request,
-            "ClubLogos",
-            props={"clubs": rows, "own": own, "ownAdmin": reverse("club_logo_admin")},
-        )
-
-    @staticmethod
-    def _row(name, logo, opponent):
-        return {
-            "name": logo.name if logo else name,
-            "id": logo.pk if logo else None,
-            "logo": urls(logo) if logo else {"light": "", "dark": ""},
-            "opponent": opponent,
-        }
+        return redirect("club_logo_admin")
 
     def post(self, request):
         action = request.POST.get("action", "")
         name = " ".join(request.POST.get("name", "").split())[:120]
         if not name:
             messages.error(request, _("Enter the name of the club."))
-            return redirect("club_logos")
+            return redirect(f"{reverse('club_logo_admin')}#clubs")
         logo = next(
             (x for x in ClubLogo.objects.all() if norm(x.name) == norm(name)),
             None,
@@ -227,7 +226,7 @@ class ClubLogosView(LoginRequiredMixin, View):
             self._audit(request, logo, "deleted")
             logo.delete()
             messages.success(request, _("Club removed: %(name)s.") % {"name": name})
-        return redirect("club_logos")
+        return redirect(f"{reverse('club_logo_admin')}#clubs")
 
     @staticmethod
     def _audit(request, logo, what):

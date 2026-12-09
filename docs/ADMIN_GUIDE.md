@@ -27,7 +27,7 @@ Elo ranking only, for example.
 4. *Administration → Seasons → Edit*: paste the nuLiga page of every team
    (see "nuLiga" below) - the schedule fills itself.
 5. *Penalty & league play → Penalty catalog*: penalty types and fees per team.
-6. *Administration → Club logo*: upload the logo (light and dark version).
+6. *Administration → Club logos*: upload the logo (light and dark version).
 7. *Administration → Members*: add the people (next section).
 
 ## Members
@@ -221,8 +221,9 @@ name on the right side and the same opponent. Nothing has to be set up.
     no e-mails. *Stop broadcast* on the card ends it everywhere; it also
     ends an hour after Darthelfer finished the match, and at midnight at
     the latest. Starting and stopping are in the audit log.
-  - **Club logos** (optional; admins and captains): *Club logos* on the
-    live ticker lists the clubs we play against this season (from the schedule);
+  - **Club logos of other clubs** (optional; portal admins):
+    Administration -> *Club logos*, below our own logo, lists the clubs we
+    play against this season (from the schedule);
     more can be added by hand. Upload a logo for light mode and, if there
     is one, a variant for dark mode - without it the light logo sits on a
     bright plate in dark mode. One logo stands for every team of the club

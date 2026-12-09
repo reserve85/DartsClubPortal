@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Badge, Box, Button, CopyButton, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton, useComputedColorScheme } from "@mantine/core";
-import { IconBroadcast, IconChartBar, IconChevronDown, IconCheck, IconChevronUp, IconCopy, IconDeviceTv, IconExternalLink, IconMaximize, IconPhoto, IconPlayerStop, IconQrcode, IconTarget, IconX } from "@tabler/icons-react";
+import { IconBroadcast, IconChartBar, IconChevronDown, IconCheck, IconChevronUp, IconCopy, IconDeviceTv, IconExternalLink, IconMaximize, IconPlayerStop, IconQrcode, IconTarget, IconX } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Flash } from "../components/Flash";
@@ -75,8 +75,6 @@ interface Props {
   liveUrl?: string;
   /** Start a live broadcast (members, not a live screen). */
   broadcastUrls?: BroadcastUrls | null;
-  /** The club logos page (admins and captains). */
-  clubLogosUrl?: string | null;
 }
 
 /** One matchday as shown: the server's data with the boards pushed live on top. */
@@ -138,7 +136,7 @@ function merge(m: TickerMatchday, pushed: Board[] | undefined): View {
 }
 
 /** Live ticker of the whole club: every matchday of today, live from Darthelfer. */
-export default function LiveTicker({ matchdays, now, socket = "", tv = false, upcoming = [], screen = false, liveUrl = "", broadcastUrls = null, clubLogosUrl = null }: Props) {
+export default function LiveTicker({ matchdays, now, socket = "", tv = false, upcoming = [], screen = false, liveUrl = "", broadcastUrls = null }: Props) {
   const t = useT();
   const [pushed, setPushed] = useState<Record<string, Board[]>>({});
   const eventIds = matchdays.map((m) => m.eventId || "").filter(Boolean);
@@ -282,11 +280,6 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
             {broadcastUrls && <StartBroadcastButton urls={broadcastUrls} />}
             {views.some((v) => v.games.length > 0) && (
               <Switch checked={showGames} onChange={(e) => setChosen(e.currentTarget.checked)} label={t("Game overview")} />
-            )}
-            {clubLogosUrl && (
-              <Button component={Link} href={clubLogosUrl} variant="default" leftSection={<IconPhoto size={16} />}>
-                {t("Club logos")}
-              </Button>
             )}
             <Button component={Link} href="/schedule/" variant="default">
               {t("Schedule")}

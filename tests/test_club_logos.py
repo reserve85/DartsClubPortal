@@ -72,17 +72,22 @@ class TestNames:
 
 @pytest.mark.django_db
 class TestPage:
-    def test_only_admins_and_captains(self, player_client, captain_client, admin_client):
-        assert player_client.get("/club-logos/").status_code == 403
-        assert captain_client.get("/club-logos/").status_code == 200
-        assert admin_client.get("/club-logos/").status_code == 200
+    def test_only_portal_admins(self, player_client, captain_client, admin_client):
+        # Below our own logo on the club logo page (Administration).
+        assert player_client.get("/club-logo/").status_code == 403
+        assert captain_client.get("/club-logo/").status_code == 403
+        assert (
+            captain_client.post("/club-logos/", {"action": "add", "name": "X"}).status_code == 403
+        )
+        assert admin_client.get("/club-logo/").status_code == 200
+        assert admin_client.get("/club-logos/")["Location"] == "/club-logo/"
 
     def test_lists_this_seasons_opponents(self, admin_client, team, season):
         for opponent in ("DJK Dipbach II", "DJK Dipbach III", "SV Gast", "Bullseye 2"):
             Matchday.objects.create(
                 team=team, season=season, opponent=opponent, date=date(2026, 12, 11)
             )
-        props = inertia_props(admin_client.get("/club-logos/"))
+        props = inertia_props(admin_client.get("/club-logo/"))
         # One entry per club; our own club is not in the list.
         assert [c["name"] for c in props["clubs"]] == ["DJK Dipbach", "SV Gast"]
         assert all(c["opponent"] and c["id"] is None for c in props["clubs"])
@@ -120,7 +125,7 @@ class TestPage:
 
     def test_add_by_hand(self, admin_client):
         admin_client.post("/club-logos/", {"action": "add", "name": "  Dart Hornets "})
-        props = inertia_props(admin_client.get("/club-logos/"))
+        props = inertia_props(admin_client.get("/club-logo/"))
         assert [(c["name"], c["opponent"]) for c in props["clubs"]] == [("Dart Hornets", False)]
 
     def test_not_a_picture(self, admin_client):
@@ -151,10 +156,3 @@ def test_logos_in_the_live_ticker(player_client, team, season, settings):
         [card] = inertia_props(player_client.get("/live/"))["matchdays"]
     assert card["opponentLogo"]["light"].startswith("/club-logos/")
     assert card["teamLogo"] == branding.logo_urls()
-
-
-@pytest.mark.django_db
-def test_link_on_the_live_ticker(player_client, captain_client, settings):
-    settings.DARTHELFER_SYNC = False
-    assert inertia_props(player_client.get("/live/"))["clubLogosUrl"] is None
-    assert inertia_props(captain_client.get("/live/"))["clubLogosUrl"] == "/club-logos/"

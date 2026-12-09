@@ -237,7 +237,6 @@ class LiveTickerView(View):
         partner_of = derby.pairs(rows, derby.team_names(season))
         by_pk = {m.pk: m for m in rows}
         # Club logos next to the names (optional, ours: the header logo).
-        from app.core import club_logos
         from app.core.club_logos import Logos
 
         logos = Logos()
@@ -378,10 +377,6 @@ class LiveTickerView(View):
                 "screen": screen is not None,
                 # Where a TV opens the live view (shown on the ticker).
                 "liveUrl": request.build_absolute_uri(reverse("live_ticker")),
-                # Club logos of other clubs (admins and captains): on the ticker.
-                "clubLogosUrl": (
-                    reverse("club_logos") if screen is None and club_logos.may_edit(user) else None
-                ),
                 # Start a live broadcast (members only, not a live screen).
                 "broadcastUrls": (
                     {

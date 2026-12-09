@@ -4435,3 +4435,9 @@ msgstr "club logos"
 
 msgid "or the Darthelfer link"
 msgstr "or the Darthelfer link"
+
+msgid "Logos of other clubs (optional)"
+msgstr "Logos of other clubs (optional)"
+
+msgid "Our logo is shown in the header (without a logo: the dart badge). Below: optional logos of other clubs for the live ticker."
+msgstr "Our logo is shown in the header (without a logo: the dart badge). Below: optional logos of other clubs for the live ticker."
