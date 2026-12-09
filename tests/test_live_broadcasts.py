@@ -1,0 +1,185 @@
+"""Live broadcasts: any Darthelfer match in the live ticker, started by hand."""
+
+from datetime import timedelta
+from unittest import mock
+
+import pytest
+from django.test import Client
+from django.utils import timezone
+
+from app.core import live_broadcasts
+from app.core.models import AuditAction, AuditLog, LiveBroadcast
+from app.matchdays import darthelfer
+from app.matchdays.models import Matchday, Season
+from tests.conftest import inertia_props
+from tests.test_darthelfer import _tournament
+
+EID = "3842e721-d7f6-4842-afcf-b8fcc7b16979"
+URL = f"https://darthelfer.de/public/tournament/{EID}?app=undefined&tab=spiele"
+
+
+@pytest.fixture
+def member(player_user):
+    client = Client()
+    client.force_login(player_user)
+    return client
+
+
+@pytest.fixture(autouse=True)
+def _darthelfer_on(settings):
+    settings.DARTHELFER_SYNC = True
+
+
+@pytest.fixture
+def season(db, team):
+    s = Season.objects.create(name="2026/2027", is_default=True)
+    s.teams.set([team])
+    return s
+
+
+def _answers(status="gestartet"):
+    """fetch_json: the match, and no boards."""
+
+    def fetch(path, payload=None):
+        if "gameshortinfos" in path:
+            return {"gameShortInfos": []}
+        return _tournament(status)
+
+    return fetch
+
+
+def _start(member, side=""):
+    with mock.patch.object(darthelfer, "fetch_json", side_effect=_answers()):
+        return member.post("/live/broadcasts/start/", {"url": URL, "side": side})
+
+
+@pytest.mark.django_db
+class TestStart:
+    def test_preview(self, member):
+        with mock.patch.object(darthelfer, "fetch_json", side_effect=_answers()):
+            answer = member.get("/live/broadcasts/preview/", {"url": URL}).json()
+        assert answer["ok"] is True
+        assert (answer["home"], answer["guest"]) == ("Bullseye 1", "SV Gast")
+        assert answer["live"] is True
+
+    @pytest.mark.parametrize(
+        "url", ["", "https://example.com/public/tournament/" + EID, "https://darthelfer.de/x"]
+    )
+    def test_preview_no_darthelfer_link(self, member, url):
+        with mock.patch.object(darthelfer, "fetch_json") as fetch:
+            answer = member.get("/live/broadcasts/preview/", {"url": url}).json()
+        fetch.assert_not_called()
+        assert answer["ok"] is False and answer["error"]
+
+    def test_preview_no_team_match(self, member):
+        with mock.patch.object(
+            darthelfer, "fetch_json", return_value={"turnierMain": {"tournamentstatus": "neu"}}
+        ):
+            answer = member.get("/live/broadcasts/preview/", {"url": URL}).json()
+        assert answer["ok"] is False
+
+    def test_preview_needs_login(self, client):
+        assert client.get("/live/broadcasts/preview/", {"url": URL}).status_code == 302
+
+    def test_any_member_may_start(self, member, player_user, season):
+        response = _start(member)
+        assert response.status_code == 302
+        b = LiveBroadcast.objects.get()
+        assert (b.darthelfer_id, b.home, b.guest, b.side) == (EID, "Bullseye 1", "SV Gast", "")
+        assert b.started_by == player_user
+        assert b.darthelfer_data["state"] == "gestartet"
+        assert timezone.localtime(b.ends_at).date() == timezone.localdate() + timedelta(days=1)
+        assert AuditLog.objects.filter(action=AuditAction.LIVE_BROADCAST_STARTED).exists()
+
+    def test_start_needs_login(self, client):
+        client.post("/live/broadcasts/start/", {"url": URL})
+        assert not LiveBroadcast.objects.exists()
+
+    def test_not_twice(self, member, season):
+        _start(member)
+        _start(member)
+        assert LiveBroadcast.objects.count() == 1
+
+    def test_not_one_of_our_matchdays(self, member, season, team):
+        Matchday.objects.create(
+            team=team,
+            season=season,
+            opponent="SV Gast",
+            date=timezone.localdate(),
+            darthelfer_id=EID,
+        )
+        _start(member)
+        assert not LiveBroadcast.objects.exists()
+
+
+@pytest.mark.django_db
+class TestTicker:
+    def _ticker(self, client):
+        with mock.patch.object(darthelfer, "fetch_json", side_effect=_answers()):
+            return inertia_props(client.get("/live/"))
+
+    def test_shown_in_the_ticker(self, member, season):
+        _start(member)
+        props = self._ticker(member)
+        [card] = props["matchdays"]
+        assert card["id"] < 0
+        assert (card["team"], card["opponent"]) == ("Bullseye 1", "SV Gast")
+        assert card["broadcast"]["neutral"] is True
+        assert card["darthelfer"]["live"] is True
+        assert card["eventId"] == EID
+        assert card["darthelfer"]["score"] == "2:1"
+        assert props["broadcastUrls"]["start"] == "/live/broadcasts/start/"
+
+    def test_our_side_is_the_guest(self, member, season):
+        _start(member, side="guest")
+        [card] = self._ticker(member)["matchdays"]
+        assert (card["team"], card["opponent"]) == ("SV Gast", "Bullseye 1")
+        assert card["broadcast"]["neutral"] is False
+        assert card["darthelfer"]["score"] == "1:2"
+
+    def test_on_a_live_screen(self, member, season):
+        from tests.test_live_screens import _screen_client
+
+        _start(member)
+        screen_client, _ = _screen_client(member)
+        props = self._ticker(screen_client)
+        assert [c["team"] for c in props["matchdays"]] == ["Bullseye 1"]
+        assert props["tv"] is True
+        assert props["broadcastUrls"] is None
+
+    def test_stop(self, member, player_user, season):
+        _start(member)
+        b = LiveBroadcast.objects.get()
+        member.post(f"/live/broadcasts/{b.pk}/stop/")
+        b.refresh_from_db()
+        assert b.stopped_at is not None and b.stopped_by == player_user
+        assert self._ticker(member)["matchdays"] == []
+        assert AuditLog.objects.filter(action=AuditAction.LIVE_BROADCAST_STOPPED).exists()
+
+    def test_stop_needs_login(self, member, season):
+        _start(member)
+        b = LiveBroadcast.objects.get()
+        Client().post(f"/live/broadcasts/{b.pk}/stop/")
+        b.refresh_from_db()
+        assert b.stopped_at is None
+
+    def test_ends_at_midnight(self, member, season):
+        _start(member)
+        LiveBroadcast.objects.update(ends_at=timezone.now() - timedelta(seconds=1))
+        assert self._ticker(member)["matchdays"] == []
+
+    def test_ends_an_hour_after_the_match(self, member, season):
+        _start(member)
+        b = LiveBroadcast.objects.get()
+        now = timezone.now()
+        data = live_broadcasts.read(b, now, _tournament("abgeschlossen"))
+        assert data["closedAt"] == now.isoformat()
+        live_broadcasts.store(b, data)
+        assert live_broadcasts.is_active(b, now + timedelta(minutes=59))
+        assert not live_broadcasts.is_active(b, now + timedelta(minutes=61))
+
+    def test_no_statistics_or_matchday_pages(self, member, season):
+        _start(member)
+        b = LiveBroadcast.objects.get()
+        # The card's id is negative: no matchday's statistics behind it.
+        assert member.get(f"/live/{b.pk}/stats/").status_code in (403, 404)

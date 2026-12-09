@@ -289,7 +289,54 @@ class LiveTickerView(View):
             for m in rows
             if not (m.pk in partner_of and derby.secondary(m, by_pk[partner_of[m.pk]]))
         ]
-        items = sorted((item(m) for m in shown), key=lambda e: order[phase(e)])
+        # Live broadcasts: Darthelfer matches shown by hand (no matchday).
+        from app.core import live_broadcasts
+
+        casts = live_broadcasts.active() if darthelfer.enabled() else []
+        if casts:
+            live_broadcasts.refresh_stale(casts, seconds=10)
+            casts = [b for b in casts if live_broadcasts.is_active(b)]
+
+        def cast_item(b):
+            from app.teams.services import person_label
+
+            data = b.darthelfer_data or {}
+            info = live_broadcasts.info(b)
+            home_is_own = b.side != "guest"
+            return {
+                # Negative: never the id of a matchday.
+                "id": -b.pk,
+                "teamId": 0,
+                "team": b.home if home_is_own else b.guest,
+                "opponent": b.guest if home_is_own else b.home,
+                "home": home_is_own,
+                "venue": str(_("Broadcast")),
+                "time": "",
+                "location": "",
+                "own": False,
+                "derby": False,
+                "darthelfer": info,
+                "games": [
+                    {k: v for k, v in g.items() if k != "ids"} for g in data.get("games") or []
+                ],
+                "running": data.get("running") or [],
+                "homeIsOwn": home_is_own,
+                "legsToWin": data.get("legsToWin"),
+                "expectedGames": None,
+                "checked": data.get("checked"),
+                "eventId": b.darthelfer_id if info["live"] else "",
+                "broadcast": {
+                    # Another club's match: no side is ours (no green / red).
+                    "neutral": not b.side,
+                    "startedBy": person_label(b.started_by) if b.started_by else "",
+                    "stopUrl": reverse("live_broadcast_stop", args=[b.pk]),
+                },
+            }
+
+        items = sorted(
+            [item(m) for m in shown] + [cast_item(b) for b in casts],
+            key=lambda e: order[phase(e)],
+        )
         # TV view (?tv=1): the ticker on a screen in the club house - without
         # the menu, and the next matchdays when nobody plays today.
         tv = screen is not None or request.GET.get("tv") == "1"
@@ -317,6 +364,15 @@ class LiveTickerView(View):
                 "screen": screen is not None,
                 # Where a TV opens the live view (shown on the ticker).
                 "liveUrl": request.build_absolute_uri(reverse("live_ticker")),
+                # Start a live broadcast (members only, not a live screen).
+                "broadcastUrls": (
+                    {
+                        "start": reverse("live_broadcast_start"),
+                        "preview": reverse("live_broadcast_preview"),
+                    }
+                    if screen is None and darthelfer.enabled()
+                    else None
+                ),
             },
         )
 

@@ -14,8 +14,8 @@ from django.utils.translation import gettext as _
 from django.views import View
 from inertia import render as inertia_render
 
-from app.core import live_screens
-from app.core.models import LiveScreen
+from app.core import live_broadcasts, live_screens
+from app.core.models import LiveBroadcast, LiveScreen
 
 
 def pairing_page(request):
@@ -138,3 +138,43 @@ class LiveScreenRevokeView(LoginRequiredMixin, View):
         live_screens.revoke(screen, request.user)
         messages.success(request, _("Signed out: %(name)s.") % {"name": screen.name})
         return redirect("live_screens")
+
+
+class LiveBroadcastPreviewView(LoginRequiredMixin, View):
+    """GET ?url=...: what a Darthelfer link shows, before it is broadcast."""
+
+    def get(self, request):
+        try:
+            answer = {"ok": True, **live_broadcasts.preview(request.GET.get("url", ""))}
+        except live_broadcasts.BroadcastError as exc:
+            answer = {"ok": False, "error": str(exc)}
+        return JsonResponse(answer)
+
+
+class LiveBroadcastStartView(LoginRequiredMixin, View):
+    """POST: show a Darthelfer match in the live ticker. Every member may."""
+
+    def post(self, request):
+        try:
+            broadcast = live_broadcasts.start(
+                request.POST.get("url", ""), request.POST.get("side", ""), request.user
+            )
+        except live_broadcasts.BroadcastError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(
+                request, _("Live broadcast started: %(match)s.") % {"match": str(broadcast)}
+            )
+        return redirect("live_ticker")
+
+
+class LiveBroadcastStopView(LoginRequiredMixin, View):
+    """POST: end a live broadcast - everywhere, the live screens too."""
+
+    def post(self, request, pk):
+        broadcast = get_object_or_404(LiveBroadcast, pk=pk, stopped_at__isnull=True)
+        live_broadcasts.stop(broadcast, request.user)
+        messages.success(
+            request, _("Live broadcast stopped: %(match)s.") % {"match": str(broadcast)}
+        )
+        return redirect("live_ticker")

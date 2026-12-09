@@ -4256,3 +4256,88 @@ msgstr "Open this address on the TV - no account needed. It shows a QR code: sca
 
 msgid "Copy"
 msgstr "Copy"
+
+# Live broadcasts
+msgid "Broadcast"
+msgstr "Broadcast"
+
+msgid "Darthelfer does not answer right now. Try again in a moment."
+msgstr "Darthelfer does not answer right now. Try again in a moment."
+
+msgid "Live broadcast started"
+msgstr "Live broadcast started"
+
+msgid "Live broadcast started: %(match)s."
+msgstr "Live broadcast started: %(match)s."
+
+msgid "Live broadcast stopped"
+msgstr "Live broadcast stopped"
+
+msgid "Live broadcast stopped: %(match)s."
+msgstr "Live broadcast stopped: %(match)s."
+
+msgid "Neither (neutral)"
+msgstr "Neither (neutral)"
+
+msgid "Only team matches (league or cup) can be broadcast."
+msgstr "Only team matches (league or cup) can be broadcast."
+
+msgid "Shows a Darthelfer match in the live ticker and on all live screens - e.g. a cup match or a match of another club. It ends when stopped, an hour after the match or at midnight."
+msgstr "Shows a Darthelfer match in the live ticker and on all live screens - e.g. a cup match or a match of another club. It ends when stopped, an hour after the match or at midnight."
+
+msgid "Start broadcast"
+msgstr "Start broadcast"
+
+msgid "Start live broadcast"
+msgstr "Start live broadcast"
+
+msgid "Stop broadcast"
+msgstr "Stop broadcast"
+
+msgid "Stop this live broadcast? It disappears everywhere, the live screens too."
+msgstr "Stop this live broadcast? It disappears everywhere, the live screens too."
+
+msgid "This is no Darthelfer match link (darthelfer.de/public/tournament/...)."
+msgstr "This is no Darthelfer match link (darthelfer.de/public/tournament/...)."
+
+msgid "This match does not exist at Darthelfer."
+msgstr "This match does not exist at Darthelfer."
+
+msgid "This match is broadcast already."
+msgstr "This match is broadcast already."
+
+msgid "This match is one of our matchdays today: the ticker shows it already."
+msgstr "This match is one of our matchdays today: the ticker shows it already."
+
+msgid "Which side are we?"
+msgstr "Which side are we?"
+
+msgid "ends at"
+msgstr "ends at"
+
+msgid "guest"
+msgstr "guest"
+
+msgid "home"
+msgstr "home"
+
+msgid "live broadcast"
+msgstr "live broadcast"
+
+msgid "live broadcasts"
+msgstr "live broadcasts"
+
+msgid "started at"
+msgstr "started at"
+
+msgid "started by"
+msgstr "started by"
+
+msgid "started by %(name)s"
+msgstr "started by %(name)s"
+
+msgid "stopped at"
+msgstr "stopped at"
+
+msgid "stopped by"
+msgstr "stopped by"

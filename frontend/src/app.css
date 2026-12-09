@@ -77,6 +77,8 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 }
 .game-score.is-win { background: var(--mantine-color-teal-filled); color: white; }
 .game-score.is-loss { background: var(--mantine-color-red-filled); color: white; }
+/* A neutral broadcast (another club): decided, no side is ours. */
+.game-score.is-done { background: var(--mantine-color-gray-filled); color: white; }
 .game-score.is-running { background: var(--mantine-color-red-light); color: var(--mantine-color-red-light-color); }
 .live-dot-sm { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: white; animation: live-blink 1.2s ease-in-out infinite; }
 @keyframes live-blink { 50% { opacity: 0.3; } }

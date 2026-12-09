@@ -209,6 +209,16 @@ name on the right side and the same opponent. Nothing has to be set up.
     the code again. Approving and signing out are in the audit log. Only
     hashes of the code secret and of the pass are stored. A TV that signs
     in with an account instead keeps working as before.
+  - **Live broadcast** (any Darthelfer match, e.g. a cup match or a match
+    of another club): *Start live broadcast* on the ticker, paste the
+    Darthelfer link, check the preview (teams, running or not), choose
+    which side is ours (or *Neither* - then no green/red) and start. Every
+    member may start and stop. It shows as a card marked *Broadcast* in the
+    ticker and on every live screen, with score, boards and games - no
+    matchday: nothing in the schedule, calendar, statistics or penalties,
+    no e-mails. *Stop broadcast* on the card ends it everywhere; it also
+    ends an hour after Darthelfer finished the match, and at midnight at
+    the latest. Starting and stopping are in the audit log.
   - **On the TV:** the TV view and the code page start dark; *Light* /
     *Dark* switches (the TV remembers it). TVs without a wake lock (e.g. the
     LG webOS browser) get a silent black video looping behind the page: webOS

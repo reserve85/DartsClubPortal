@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Badge, Box, Button, CopyButton, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton, useComputedColorScheme } from "@mantine/core";
-import { IconBroadcast, IconChartBar, IconChevronDown, IconCheck, IconChevronUp, IconCopy, IconDeviceTv, IconExternalLink, IconMaximize, IconQrcode, IconTarget, IconX } from "@tabler/icons-react";
+import { IconBroadcast, IconChartBar, IconChevronDown, IconCheck, IconChevronUp, IconCopy, IconDeviceTv, IconExternalLink, IconMaximize, IconPlayerStop, IconQrcode, IconTarget, IconX } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Flash } from "../components/Flash";
@@ -11,6 +11,7 @@ import AppLayout from "../layout/AppLayout";
 import { parseBoards, useDarthelferSocket, type Board, type BoardSide } from "../components/darthelferLive";
 import { EmptyState, PageHeader } from "../components/ui";
 import { KeepAwakeVideo, TvSchemeButton } from "../components/TvScreen";
+import { StartBroadcastButton, type BroadcastUrls } from "../components/LiveBroadcast";
 import { useT } from "../i18n";
 import type { SharedProps } from "../types";
 
@@ -51,6 +52,8 @@ interface TickerMatchday {
   expectedGames?: number | null;
   checked: string | null;
   eventId?: string;
+  /** A Darthelfer match shown by hand (no matchday). */
+  broadcast?: { neutral: boolean; startedBy: string; stopUrl: string } | null;
 }
 
 interface Props {
@@ -66,6 +69,8 @@ interface Props {
   screen?: boolean;
   /** Where a TV opens the live view (shown below the ticker). */
   liveUrl?: string;
+  /** Start a live broadcast (members, not a live screen). */
+  broadcastUrls?: BroadcastUrls | null;
 }
 
 /** One matchday as shown: the server's data with the boards pushed live on top. */
@@ -127,7 +132,7 @@ function merge(m: TickerMatchday, pushed: Board[] | undefined): View {
 }
 
 /** Live ticker of the whole club: every matchday of today, live from Darthelfer. */
-export default function LiveTicker({ matchdays, now, socket = "", tv = false, upcoming = [], screen = false, liveUrl = "" }: Props) {
+export default function LiveTicker({ matchdays, now, socket = "", tv = false, upcoming = [], screen = false, liveUrl = "", broadcastUrls = null }: Props) {
   const t = useT();
   const [pushed, setPushed] = useState<Record<string, Board[]>>({});
   const eventIds = matchdays.map((m) => m.eventId || "").filter(Boolean);
@@ -160,7 +165,7 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
       for (const g of v.games) {
         if (!g.done || g.homeLegs === null || g.guestLegs === null || seen.has(g.no)) continue;
         seen.add(g.no);
-        if (first || !v.m.darthelfer?.live) continue;
+        if (first || !v.m.darthelfer?.live || v.m.broadcast?.neutral) continue;
         const homeWon = g.homeLegs > g.guestLegs;
         if (v.m.derby) {
           // Derby: whoever wins, it is ours - the winning team first.
@@ -267,7 +272,8 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
         subtitle={[dayjs(now).format("dd, DD.MM.YYYY"), live ? t("%(n)s live", { n: live }) : null].filter(Boolean).join(" · ")}
         left={<IconBroadcast size={40} stroke={1.5} />}
         actions={
-          <Group gap="md" wrap="nowrap">
+          <Group gap="md" wrap="wrap" justify="flex-end">
+            {broadcastUrls && <StartBroadcastButton urls={broadcastUrls} />}
             {views.some((v) => v.games.length > 0) && (
               <Switch checked={showGames} onChange={(e) => setChosen(e.currentTarget.checked)} label={t("Game overview")} />
             )}
@@ -376,7 +382,7 @@ function QuickOverview({ views }: { views: View[] }) {
       {views.map(({ m, own, opponent, played, total }) => {
         const dh = m.darthelfer;
         // A derby has no "behind": both teams are ours.
-        const lead = m.derby || own === null || opponent === null ? 0 : Math.sign(own - opponent);
+        const lead = m.derby || m.broadcast?.neutral || own === null || opponent === null ? 0 : Math.sign(own - opponent);
         return (
           <UnstyledButton
             key={m.id}
@@ -392,7 +398,7 @@ function QuickOverview({ views }: { views: View[] }) {
                   </Text>
                 </Group>
                 <Text fw={800} size="sm" lineClamp={2} mt={2} lh={1.25}>{m.team}</Text>
-                <Text size="xs" c="dimmed" truncate>{m.derby ? `${t("Derby")} · ${t("vs.")}` : m.home ? t("vs.") : t("at")} {m.opponent}</Text>
+                <Text size="xs" c="dimmed" truncate>{m.broadcast ? `${t("Broadcast")} · ${t("vs.")}` : m.derby ? `${t("Derby")} · ${t("vs.")}` : m.home ? t("vs.") : t("at")} {m.opponent}</Text>
               </Box>
               <Box ta="right" style={{ flexShrink: 0 }}>
                 {own === null ? (
@@ -424,7 +430,7 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
   const [open, setOpen] = useState(showGames);
   useEffect(() => setOpen(showGames), [showGames]);
   const dh = m.darthelfer;
-  const lead = m.derby || own === null || opponent === null ? 0 : Math.sign(own - opponent);
+  const lead = m.derby || m.broadcast?.neutral || own === null || opponent === null ? 0 : Math.sign(own - opponent);
   // Statistics (read from Darthelfer when opened, nothing stored).
   // A running game opens live (its board); a finished one Darthelfer's statistics.
   const [gameStats, setGameStats] = useState<{ url: string; no: number } | null>(null);
@@ -434,9 +440,12 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
   const legs = (a: number | null, b: number | null) => (m.homeIsOwn ? [a, b] : [b, a]);
   const onBoard = new Set(boards.filter((b) => !b.done && b.game !== null).map((b) => b.game));
   const statsOf = (g: Game) => `/live/${m.id}/game/${g.entityId}/`;
+  // Statistics come with matchdays (not with a broadcast).
+  const stats = !tv && !m.broadcast;
+  const neutral = !!m.broadcast?.neutral;
   // A board of a league game opens that game live.
   const openBoard = (no: number | null) => {
-    const g = !tv && no !== null ? games.find((x) => x.no === no && x.entityId) : undefined;
+    const g = stats && no !== null ? games.find((x) => x.no === no && x.entityId) : undefined;
     return g ? () => setGameStats({ url: statsOf(g), no: g.no }) : undefined;
   };
 
@@ -452,7 +461,11 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
           ) : (
             <Badge color="gray" variant="light">{m.time ? t("from %(time)s", { time: m.time }) : t("not started")}</Badge>
           )}
-          {m.derby ? (
+          {m.broadcast ? (
+            <Badge variant="filled" color="violet" title={m.broadcast.startedBy ? t("started by %(name)s", { name: m.broadcast.startedBy }) : undefined}>
+              {t("Broadcast")}
+            </Badge>
+          ) : m.derby ? (
             <Badge variant="filled" color="orange">{t("Derby")}</Badge>
           ) : (
             <Badge variant="light" color="brand">{m.venue}</Badge>
@@ -460,7 +473,22 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
           {m.own && <Badge variant="light" color="brand">{t("my team")}</Badge>}
         </Group>
         {!tv && <Group gap={4} wrap="nowrap">
-        {dh && (dh.live || dh.finished) && (
+        {m.broadcast && (
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            color="red"
+            leftSection={<IconPlayerStop size={13} />}
+            onClick={() => {
+              if (window.confirm(t("Stop this live broadcast? It disappears everywhere, the live screens too."))) {
+                router.post(m.broadcast!.stopUrl, {}, { preserveScroll: true });
+              }
+            }}
+          >
+            {t("Stop broadcast")}
+          </Button>
+        )}
+        {stats && dh && (dh.live || dh.finished) && (
           <Button
             size="compact-xs"
             variant="subtle"
@@ -548,7 +576,7 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
                       {r.done ? t("finished") : r.soon ? t("starts soon") : r.bestOf ? t("Best of %(n)s", { n: r.bestOf }) : null}
                     </Text>
                   </Group>
-                  <BoardLine side={a} ours={r.game !== null} done={!!r.done} soon={!!r.soon} won={!!r.done && (a.legs ?? 0) > (b.legs ?? 0)} />
+                  <BoardLine side={a} ours={!neutral && r.game !== null} done={!!r.done} soon={!!r.soon} won={!!r.done && (a.legs ?? 0) > (b.legs ?? 0)} />
                   <BoardLine side={b} ours={!!m.derby && r.game !== null} done={!!r.done} soon={!!r.soon} won={!!r.done && (b.legs ?? 0) > (a.legs ?? 0)} />
                 </Paper>
               );
@@ -583,7 +611,7 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
             <Box className="game-row game-head">
               <Text size="xs" w={22} />
               <Group gap={6} wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
-                <ClubMark />
+                {!neutral && <ClubMark />}
                 <Text size="xs" fw={800} tt="uppercase" truncate>{m.team}</Text>
               </Group>
               <Text size="xs" c="dimmed" className="game-score is-head">{t("Legs")}</Text>
@@ -598,8 +626,8 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
               const win = g.done && la !== null && lb !== null ? la > lb : null;
               const running = !g.done && (onBoard.has(g.no) || (la !== null && lb !== null && la + lb > 0));
               // Derby: every game won is ours (green), whoever wins it.
-              const cls = win === null ? (running ? "game-score is-running" : "game-score") : win || m.derby ? "game-score is-win" : "game-score is-loss";
-              const statsUrl = !tv && g.entityId && (g.done || running) ? statsOf(g) : null;
+              const cls = win === null ? (running ? "game-score is-running" : "game-score") : neutral ? "game-score is-done" : win || m.derby ? "game-score is-win" : "game-score is-loss";
+              const statsUrl = stats && g.entityId && (g.done || running) ? statsOf(g) : null;
               return (
                 <Box
                   key={g.no}
@@ -635,7 +663,7 @@ function TvResult({ v }: { v: View }) {
   const t = useT();
   const { m, own, opponent } = v;
   const dh = m.darthelfer;
-  const lead = m.derby || own === null || opponent === null ? 0 : Math.sign(own - opponent);
+  const lead = m.derby || m.broadcast?.neutral || own === null || opponent === null ? 0 : Math.sign(own - opponent);
   return (
     <Paper withBorder radius="lg" className="tv-result">
       <Group gap={8} className="tv-result-status" wrap="nowrap">
@@ -644,7 +672,13 @@ function TvResult({ v }: { v: View }) {
         ) : (
           <Badge color="gray" variant="light">{m.time ? t("from %(time)s", { time: m.time }) : t("not started")}</Badge>
         )}
-        {m.derby ? <Badge variant="filled" color="orange">{t("Derby")}</Badge> : <Badge variant="light" color="brand">{m.venue}</Badge>}
+        {m.broadcast ? (
+          <Badge variant="filled" color="violet">{t("Broadcast")}</Badge>
+        ) : m.derby ? (
+          <Badge variant="filled" color="orange">{t("Derby")}</Badge>
+        ) : (
+          <Badge variant="light" color="brand">{m.venue}</Badge>
+        )}
       </Group>
       <div className="tv-result-line">
         <Text fw={800} ta="right" lineClamp={2} className="tv-result-name">{m.team}</Text>

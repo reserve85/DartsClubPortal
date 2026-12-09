@@ -5682,3 +5682,88 @@ msgstr "Öffne diese Adresse auf dem Fernseher - ohne Konto. Er zeigt einen QR-C
 
 msgid "Copy"
 msgstr "Kopieren"
+
+# Live broadcasts
+msgid "Broadcast"
+msgstr "Übertragung"
+
+msgid "Darthelfer does not answer right now. Try again in a moment."
+msgstr "Darthelfer antwortet gerade nicht. Versuche es gleich noch einmal."
+
+msgid "Live broadcast started"
+msgstr "Live-Übertragung gestartet"
+
+msgid "Live broadcast started: %(match)s."
+msgstr "Live-Übertragung gestartet: %(match)s."
+
+msgid "Live broadcast stopped"
+msgstr "Live-Übertragung beendet"
+
+msgid "Live broadcast stopped: %(match)s."
+msgstr "Live-Übertragung beendet: %(match)s."
+
+msgid "Neither (neutral)"
+msgstr "Keine (neutral)"
+
+msgid "Only team matches (league or cup) can be broadcast."
+msgstr "Übertragen lassen sich nur Mannschaftsspiele (Liga oder Pokal)."
+
+msgid "Shows a Darthelfer match in the live ticker and on all live screens - e.g. a cup match or a match of another club. It ends when stopped, an hour after the match or at midnight."
+msgstr "Zeigt ein Darthelfer-Spiel im Live-Ticker und auf allen Live-Bildschirmen - z. B. ein Pokalspiel oder ein Spiel eines anderen Vereins. Sie endet, wenn sie beendet wird, eine Stunde nach dem Spiel oder um Mitternacht."
+
+msgid "Start broadcast"
+msgstr "Übertragung starten"
+
+msgid "Start live broadcast"
+msgstr "Live-Übertragung starten"
+
+msgid "Stop broadcast"
+msgstr "Übertragung beenden"
+
+msgid "Stop this live broadcast? It disappears everywhere, the live screens too."
+msgstr "Diese Live-Übertragung beenden? Sie verschwindet überall, auch auf den Live-Bildschirmen."
+
+msgid "This is no Darthelfer match link (darthelfer.de/public/tournament/...)."
+msgstr "Das ist kein Darthelfer-Spiellink (darthelfer.de/public/tournament/...)."
+
+msgid "This match does not exist at Darthelfer."
+msgstr "Dieses Spiel gibt es bei Darthelfer nicht."
+
+msgid "This match is broadcast already."
+msgstr "Dieses Spiel wird schon übertragen."
+
+msgid "This match is one of our matchdays today: the ticker shows it already."
+msgstr "Das ist einer unserer heutigen Spieltage: Der Ticker zeigt ihn schon."
+
+msgid "Which side are we?"
+msgstr "Welche Seite sind wir?"
+
+msgid "ends at"
+msgstr "endet um"
+
+msgid "guest"
+msgstr "Gast"
+
+msgid "home"
+msgstr "Heim"
+
+msgid "live broadcast"
+msgstr "Live-Übertragung"
+
+msgid "live broadcasts"
+msgstr "Live-Übertragungen"
+
+msgid "started at"
+msgstr "gestartet am"
+
+msgid "started by"
+msgstr "gestartet von"
+
+msgid "started by %(name)s"
+msgstr "gestartet von %(name)s"
+
+msgid "stopped at"
+msgstr "beendet am"
+
+msgid "stopped by"
+msgstr "beendet von"

@@ -66,6 +66,8 @@ class AuditAction(models.TextChoices):
     DATA_EXPORTED = "data_exported", _("Data exported")
     LIVE_SCREEN_APPROVED = "live_screen_approved", _("Live screen approved")
     LIVE_SCREEN_REVOKED = "live_screen_revoked", _("Live screen signed out")
+    LIVE_BROADCAST_STARTED = "live_broadcast_started", _("Live broadcast started")
+    LIVE_BROADCAST_STOPPED = "live_broadcast_stopped", _("Live broadcast stopped")
 
 
 class AuditLog(models.Model):
@@ -137,3 +139,47 @@ class LivePairing(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
     screen = models.ForeignKey(LiveScreen, on_delete=models.CASCADE, null=True, blank=True)
+
+
+class LiveBroadcast(models.Model):
+    """A Darthelfer match shown in the live ticker (and on the live screens)
+    by hand - e.g. a cup match or a match of another club. Not a matchday:
+    nothing in the schedule, the calendar, statistics or penalties.
+
+    Ends when stopped, an hour after the match was finished at Darthelfer,
+    or at midnight at the latest.
+    """
+
+    darthelfer_id = models.CharField(max_length=64, db_index=True)
+    darthelfer_data = models.JSONField(default=dict, blank=True)
+    home = models.CharField(max_length=120, verbose_name=_("home"))
+    guest = models.CharField(max_length=120, verbose_name=_("guest"))
+    # Which side is ours: "home", "guest" or "" (neutral, another club's match).
+    side = models.CharField(max_length=5, blank=True, default="")
+    started_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("started by"),
+    )
+    started_at = models.DateTimeField(auto_now_add=True, verbose_name=_("started at"))
+    ends_at = models.DateTimeField(verbose_name=_("ends at"))
+    stopped_at = models.DateTimeField(null=True, blank=True, verbose_name=_("stopped at"))
+    stopped_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("stopped by"),
+    )
+
+    def __str__(self):
+        return f"{self.home} - {self.guest}"
+
+    class Meta:
+        ordering: ClassVar[list] = ["started_at"]
+        verbose_name = _("live broadcast")
+        verbose_name_plural = _("live broadcasts")

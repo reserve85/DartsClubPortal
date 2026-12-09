@@ -54,7 +54,9 @@ cashier.
   against each other) show once, every win counts as ours. A "Live now"
   banner leads there. A TV view for the club house; a TV needs no account:
   it shows a QR code, a member approves it with the phone (live view only,
-  90 days from the last use, every member can sign it out).
+  90 days from the last use, every member can sign it out). Any Darthelfer
+  match (cup, another club) can be broadcast there by hand - started and
+  stopped by every member.
 
 **My overview** - the start page
 - The next matchdays by date (every one of the next two weeks, always the
