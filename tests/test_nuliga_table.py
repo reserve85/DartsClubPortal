@@ -98,7 +98,8 @@ def test_parse_league_table_and_results():
 def test_refresh_result_and_standings(link, season, team):
     with mock.patch.object(nuliga, "_fetch", return_value=PAGE) as fetch:
         assert nuliga_table.refresh_table(link)
-    assert "groupPage" in fetch.call_args[0][0]
+    # First the group page (table and results), then the clubs of new teams.
+    assert "groupPage" in fetch.call_args_list[0][0][0]
     link.refresh_from_db()
     away = Matchday.objects.create(
         team=team, season=season, opponent="SV Gast", venue="away", date=date(2026, 11, 27)
