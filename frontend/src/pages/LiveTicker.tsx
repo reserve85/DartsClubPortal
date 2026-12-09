@@ -10,6 +10,7 @@ import type { DarthelferInfo, MatchdayRowData } from "../components/Matchdays";
 import AppLayout from "../layout/AppLayout";
 import { parseBoards, useDarthelferSocket, type Board, type BoardSide } from "../components/darthelferLive";
 import { EmptyState, PageHeader } from "../components/ui";
+import { KeepAwakeVideo, TvSchemeButton } from "../components/TvScreen";
 import { useT } from "../i18n";
 import type { SharedProps } from "../types";
 
@@ -826,6 +827,7 @@ function TvView({ now, live, realtime, celebration, upcoming, screen = false, ch
       <Head title={`${t("Live ticker")} · ${site.name}`} />
       {celebration}
       <div className={idle ? "tv is-idle" : "tv"}>
+        <KeepAwakeVideo />
         <div className="tv-zoom" ref={inner} style={{ zoom: fit.zoom, width: fit.width }}>
           <header className="tv-head">
             <Group gap="md" wrap="nowrap" style={{ minWidth: 0 }}>
@@ -841,6 +843,7 @@ function TvView({ now, live, realtime, celebration, upcoming, screen = false, ch
             </Group>
             <Group gap="lg" wrap="nowrap">
               <Group gap="xs" wrap="nowrap" className="tv-controls">
+                <TvSchemeButton />
                 {canFull && !full && (
                   <Button variant="default" leftSection={<IconMaximize size={16} />} onClick={() => document.documentElement.requestFullscreen().catch(() => undefined)}>
                     {t("Full screen")}
@@ -873,13 +876,13 @@ function TvIdle({ upcoming }: { upcoming: MatchdayRowData[] }) {
           <Text size="sm" fw={800} tt="uppercase" c="dimmed" ta="center" mt="xl" mb="md" style={{ letterSpacing: ".08em" }}>
             {t("Next matchdays")}
           </Text>
-          <Stack gap="xs" maw={860} mx="auto">
+          <Stack gap="xs" mx="auto">
             {upcoming.map((r) => (
               <Group key={r.id} wrap="nowrap" gap="lg" className="tv-next">
                 <Text fw={800} className="num" w={270}>{dayjs(r.date).format("dd, DD.MM.")}{r.time ? ` · ${r.time}` : ""}</Text>
-                <Text fw={800} style={{ flex: 1, minWidth: 0 }} truncate>{r.team}</Text>
+                <Text fw={800} style={{ flex: 1, minWidth: 0 }} lineClamp={2}>{r.team}</Text>
                 <Text c="dimmed" fw={600} w={110} ta="center">{r.derby ? t("Derby") : r.home ? t("vs.") : t("at")}</Text>
-                <Text fw={600} style={{ flex: 1, minWidth: 0 }} truncate>{r.opponent}</Text>
+                <Text fw={600} style={{ flex: 1, minWidth: 0 }} lineClamp={2}>{r.opponent}</Text>
               </Group>
             ))}
           </Stack>

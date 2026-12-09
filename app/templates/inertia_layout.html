@@ -9,6 +9,9 @@
     <script>
         (function () {
             var pref = "{% if request.user.is_authenticated %}{{ request.user.preferred_theme|default:'auto' }}{% else %}{% with c=request.COOKIES.dpm_theme %}{% if c == 'light' or c == 'dark' %}{{ c }}{% else %}auto{% endif %}{% endwith %}{% endif %}";
+            // A TV (pairing code, TV view) starts dark unless a scheme was chosen.
+            var tv = location.pathname === "/live/" && ({% if request.user.is_authenticated %}/[?&]tv=1/.test(location.search){% else %}true{% endif %});
+            if (pref === "auto" && tv) pref = "dark";
             var dark = pref === "dark" || (pref !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
             var root = document.documentElement;
             root.setAttribute("data-mantine-color-scheme", dark ? "dark" : "light");

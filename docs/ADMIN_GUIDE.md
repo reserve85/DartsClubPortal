@@ -209,6 +209,10 @@ name on the right side and the same opponent. Nothing has to be set up.
     the code again. Approving and signing out are in the audit log. Only
     hashes of the code secret and of the pass are stored. A TV that signs
     in with an account instead keeps working as before.
+  - **On the TV:** the TV view and the code page start dark; *Light* /
+    *Dark* switches (the TV remembers it). TVs without a wake lock (e.g. the
+    LG webOS browser) get a silent black video looping behind the page: webOS
+    does not start its screensaver while a video plays full screen.
   - Changed values light up briefly. *My overview* shows a "Live now"
     banner that leads to the ticker.
 - Darthelfer has no official interface; the portal reads its public pages

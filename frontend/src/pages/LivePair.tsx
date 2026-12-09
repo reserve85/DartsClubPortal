@@ -3,6 +3,7 @@ import { Alert, Box, Button, Group, Image, Paper, Stack, Text, useComputedColorS
 import { IconBroadcast, IconLogin } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { useEffect, useRef, useState, type ReactElement } from "react";
+import { KeepAwakeVideo, TvSchemeButton } from "../components/TvScreen";
 import { useT } from "../i18n";
 import type { SharedProps } from "../types";
 
@@ -89,6 +90,7 @@ export default function LivePair({ code, qr, approveUrl, expiresAt, statusUrl, l
     <>
       <Head title={`${t("Live ticker")} · ${site.name}`} />
       <div className="tv live-pair">
+        <KeepAwakeVideo />
         <div className="tv-zoom" ref={inner} style={{ zoom: fit.zoom, width: fit.width }}>
           <header className="tv-head">
             <Group gap="md" wrap="nowrap" style={{ minWidth: 0 }}>
@@ -98,9 +100,12 @@ export default function LivePair({ code, qr, approveUrl, expiresAt, statusUrl, l
                 <Text c="dimmed" fw={700} fz={20} mt={4}>{t("Live ticker")}</Text>
               </Box>
             </Group>
+            <Group gap="xs" wrap="nowrap">
+            <TvSchemeButton />
             <Button component="a" href={loginUrl} variant="default" leftSection={<IconLogin size={16} />}>
               {t("Sign in on this device")}
             </Button>
+            </Group>
           </header>
 
           <Paper withBorder radius="lg" p="xl" className="live-pair-card">

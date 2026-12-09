@@ -12,6 +12,7 @@ import { Notifications } from "@mantine/notifications";
 import dayjs from "dayjs";
 import "dayjs/locale/de";
 import { createRoot } from "react-dom/client";
+import { isTvPage } from "./components/TvScreen";
 import AppLayout from "./layout/AppLayout";
 import { theme } from "./theme";
 import type { SharedProps } from "./types";
@@ -38,7 +39,10 @@ createInertiaApp({
     // Account choice; anonymous visitors keep their toggle in the dpm_theme cookie.
     const cookie = document.cookie.split("; ").find((c) => c.startsWith("dpm_theme="))?.split("=")[1];
     const anon = cookie === "light" || cookie === "dark" ? cookie : "auto";
-    const pref = (shared.auth?.user?.theme ?? anon) as MantineColorScheme;
+    const chosen = (shared.auth?.user?.theme ?? anon) as MantineColorScheme;
+    // A TV (pairing code, TV view) starts dark unless a scheme was chosen.
+    const page = props.initialPage as unknown as { component: string; props: Record<string, unknown> };
+    const pref: MantineColorScheme = chosen === "auto" && isTvPage(page.component, page.props) ? "dark" : chosen;
     createRoot(el!).render(
       <MantineProvider theme={theme} defaultColorScheme={pref}>
         <DatesProvider settings={{ locale: language, firstDayOfWeek: 1 }}>
