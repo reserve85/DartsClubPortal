@@ -5767,3 +5767,97 @@ msgstr "beendet am"
 
 msgid "stopped by"
 msgstr "beendet von"
+
+# Club logos, broadcast match list
+msgid "%(n)s of %(total)s clubs with a logo"
+msgstr "%(n)s von %(total)s Vereinen mit Logo"
+
+msgid "Add another club"
+msgstr "Weiteren Verein hinzufügen"
+
+msgid "Club added: %(name)s."
+msgstr "Verein hinzugefügt: %(name)s."
+
+msgid "Club logo of another club changed"
+msgstr "Vereinslogo eines anderen Vereins geändert"
+
+msgid "Club logos"
+msgstr "Vereinslogos"
+
+msgid "Club removed: %(name)s."
+msgstr "Verein entfernt: %(name)s."
+
+msgid "Clubs from our leagues"
+msgstr "Vereine aus unseren Ligen"
+
+msgid "Dark mode (optional)"
+msgstr "Dunkel (optional)"
+
+msgid "Enter the name of the club."
+msgstr "Gib den Namen des Vereins ein."
+
+msgid "Light mode: a logo with dark lines. Dark mode: one with light lines. Without a dark one the light logo sits on a bright plate."
+msgstr "Hell: ein Logo mit dunklen Linien. Dunkel: eins mit hellen Linien. Ohne dunkles Logo steht das helle auf einer hellen Plakette."
+
+msgid "Loading matches from Darthelfer ..."
+msgstr "Spiele werden von Darthelfer geladen ..."
+
+msgid "No club found"
+msgstr "Kein Verein gefunden"
+
+msgid "No match found"
+msgstr "Kein Spiel gefunden"
+
+msgid "No opponents in the schedule yet - add a club by hand."
+msgstr "Noch keine Gegner im Spielplan - füge einen Verein von Hand hinzu."
+
+msgid "No team match at Darthelfer today."
+msgstr "Heute kein Mannschaftsspiel bei Darthelfer."
+
+msgid "Opponent this season"
+msgstr "Gegner dieser Saison"
+
+msgid "Optional: shown next to the team names in the live ticker and on the live screens. One logo stands for every team of the club."
+msgstr "Optional: erscheinen neben den Mannschaftsnamen im Live-Ticker und auf den Live-Bildschirmen. Ein Logo gilt für alle Mannschaften des Vereins."
+
+msgid "Other matches"
+msgstr "Weitere Spiele"
+
+msgid "Our teams show the club logo."
+msgstr "Unsere Mannschaften zeigen das Vereinslogo."
+
+msgid "Remove club"
+msgstr "Verein entfernen"
+
+msgid "Remove the club?"
+msgstr "Verein entfernen?"
+
+msgid "Replace"
+msgstr "Ersetzen"
+
+msgid "Running and today's matches"
+msgstr "Laufende und heutige Spiele"
+
+msgid "Search club"
+msgstr "Verein suchen"
+
+msgid "Search team or place"
+msgstr "Mannschaft oder Ort suchen"
+
+msgid "added by hand"
+msgstr "von Hand hinzugefügt"
+
+msgid "broadcast already"
+msgstr "wird schon übertragen"
+
+msgid "club"
+msgstr "Verein"
+
+msgid "club logo"
+msgstr "Vereinslogo"
+
+msgid "club logos"
+msgstr "Vereinslogos"
+
+msgid "or the Darthelfer link"
+msgstr "oder der Darthelfer-Link"

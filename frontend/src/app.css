@@ -357,3 +357,25 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .visit-row b.visit-180 { color: var(--mantine-color-yellow-5); }
 .visit-row b.visit-140 { color: var(--mantine-color-orange-5); }
 .visit-row b.visit-100 { color: var(--mantine-color-teal-5); }
+
+/* Club logos next to team names (optional). Without a variant for the
+   colour scheme the logo sits on a plate, so it never disappears. */
+.team-logo { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box; overflow: hidden; }
+.team-logo img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+.team-logo.is-plate-light { background: #f5f7fb; }
+.team-logo.is-plate-dark { background: #14161f; }
+/* On the round plate the logo keeps clear of the edge. */
+.team-logo.is-plate-light img, .team-logo.is-plate-dark img { max-width: 70%; max-height: 70%; }
+.scoreboard-side { min-width: 0; }
+.scoreboard-logo { width: 44px; height: 44px; }
+.head-logo { width: 18px; height: 18px; }
+.tv-result-logo { width: 48px; height: 48px; }
+.tv-next-logo { width: 40px; height: 40px; }
+.tv .scoreboard-logo { width: 84px; height: 84px; }
+/* Phone: the logo above the name, so the name keeps the width. */
+@media (max-width: 480px) {
+  .scoreboard-logo { width: 34px; height: 34px; }
+  .scoreboard-side:has(.team-logo) { flex-direction: column !important; align-items: center !important; gap: 4px !important; }
+  .scoreboard-side.is-left:has(.team-logo) { flex-direction: column-reverse !important; }
+  .scoreboard-side:has(.team-logo) .scoreboard-name { text-align: center !important; }
+}

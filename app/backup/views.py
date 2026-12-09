@@ -31,7 +31,7 @@ from app.core.modules import ELO, enabled_modules
 from app.core.permissions import user_is_elo_admin, user_is_portal_admin
 from app.core.services import log_action
 
-MEDIA_FOLDERS = ("avatars", "branding")
+MEDIA_FOLDERS = ("avatars", "branding", "club_logos")
 
 
 def _stamp() -> str:
@@ -189,7 +189,7 @@ def _read_upload(upload, workdir: str) -> tuple[str, dict | None]:
             if entry == "db.sqlite3" or entry.endswith("/"):
                 continue
             parts = entry.split("/")
-            # Only media/<avatars|branding>/<file>: nothing outside, no "..".
+            # Only media/<avatars|branding|club_logos>/<file>: nothing outside, no "..".
             if (
                 len(parts) != 3
                 or parts[0] != "media"

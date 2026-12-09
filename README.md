@@ -56,7 +56,8 @@ cashier.
   it shows a QR code, a member approves it with the phone (live view only,
   90 days from the last use, every member can sign it out). Any Darthelfer
   match (cup, another club) can be broadcast there by hand - started and
-  stopped by every member.
+  stopped by every member, picked from today's matches or by link.
+  Optional club logos (light/dark) show next to the team names.
 
 **My overview** - the start page
 - The next matchdays by date (every one of the next two weeks, always the

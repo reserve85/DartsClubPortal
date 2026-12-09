@@ -211,7 +211,9 @@ name on the right side and the same opponent. Nothing has to be set up.
     in with an account instead keeps working as before.
   - **Live broadcast** (any Darthelfer match, e.g. a cup match or a match
     of another club): *Start live broadcast* on the ticker, paste the
-    Darthelfer link, check the preview (teams, running or not), choose
+    Darthelfer link - or pick it from the list of today's team matches at
+    Darthelfer (running now or still to come; clubs from our leagues
+    first) - check the preview (teams, running or not), choose
     which side is ours (or *Neither* - then no green/red) and start. Every
     member may start and stop. It shows as a card marked *Broadcast* in the
     ticker and on every live screen, with score, boards and games - no
@@ -219,6 +221,15 @@ name on the right side and the same opponent. Nothing has to be set up.
     no e-mails. *Stop broadcast* on the card ends it everywhere; it also
     ends an hour after Darthelfer finished the match, and at midnight at
     the latest. Starting and stopping are in the audit log.
+  - **Club logos** (optional; admins and captains): *Club logos* on the
+    live ticker lists the clubs we play against this season (from the schedule);
+    more can be added by hand. Upload a logo for light mode and, if there
+    is one, a variant for dark mode - without it the light logo sits on a
+    bright plate in dark mode. One logo stands for every team of the club
+    ("DJK Dipbach" for "DJK Dipbach II"). They show next to the team names
+    in the ticker, on the live screens and in the broadcasts; our own
+    teams show the club logo. Neither nuLiga nor Darthelfer provides
+    logos. They are part of the backup.
   - **On the TV:** the TV view and the code page start dark; *Light* /
     *Dark* switches (the TV remembers it). TVs without a wake lock (e.g. the
     LG webOS browser) get a silent black video looping behind the page: webOS

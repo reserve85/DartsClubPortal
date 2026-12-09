@@ -1,5 +1,5 @@
 import { router } from "@inertiajs/react";
-import { Alert, Badge, Button, Group, Loader, Modal, Paper, SegmentedControl, Stack, Text, TextInput } from "@mantine/core";
+import { Alert, Badge, Button, Group, Loader, Modal, Paper, SegmentedControl, Select, Stack, Text, TextInput } from "@mantine/core";
 import { IconAlertTriangle, IconPlayerPlay } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
@@ -8,6 +8,22 @@ import { useT } from "../i18n";
 export interface BroadcastUrls {
   start: string;
   preview: string;
+  matches: string;
+}
+
+/** A team match at Darthelfer, running now or still to come today. */
+interface Match {
+  id: string;
+  url: string;
+  home: string;
+  guest: string;
+  live: boolean;
+  time: string;
+  place: string;
+  /** A club from our leagues plays. */
+  ours: boolean;
+  /** Broadcast already. */
+  shown: boolean;
 }
 
 interface Preview {
@@ -43,6 +59,42 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
   const [loading, setLoading] = useState(false);
   const [side, setSide] = useState("");
   const [busy, setBusy] = useState(false);
+  const [matches, setMatches] = useState<Match[] | null>(null);
+  const [listError, setListError] = useState("");
+
+  // Today's matches at Darthelfer, for the list (read once per opening).
+  useEffect(() => {
+    let stop = false;
+    fetch(urls.matches, { credentials: "same-origin" })
+      .then((r) => r.json())
+      .then((data: { ok: boolean; error?: string; matches: Match[] }) => {
+        if (stop) return;
+        setMatches(data.matches ?? []);
+        setListError(data.ok ? "" : data.error ?? "");
+      })
+      .catch(() => {
+        if (!stop) {
+          setMatches([]);
+          setListError(t("Darthelfer does not answer right now. Try again in a moment."));
+        }
+      });
+    return () => {
+      stop = true;
+    };
+  }, [urls.matches]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const option = (m: Match) => ({
+    value: m.id,
+    label: [`${m.home} – ${m.guest}`, m.live ? t("Live") : m.time, m.place].filter(Boolean).join(" · "),
+    disabled: m.shown,
+  });
+  const groups = matches
+    ? [
+        { group: t("Clubs from our leagues"), items: matches.filter((m) => m.ours).map(option) },
+        { group: t("Other matches"), items: matches.filter((m) => !m.ours).map(option) },
+      ].filter((g) => g.items.length > 0)
+    : [];
+  const picked = matches?.find((m) => m.url === url.trim())?.id ?? null;
 
   // The preview follows the link (asked once the typing stops).
   useEffect(() => {
@@ -75,13 +127,40 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
       <Text size="sm" c="dimmed">
         {t("Shows a Darthelfer match in the live ticker and on all live screens - e.g. a cup match or a match of another club. It ends when stopped, an hour after the match or at midnight.")}
       </Text>
+      <Select
+        label={t("Running and today's matches")}
+        placeholder={matches === null ? t("Loading matches from Darthelfer ...") : matches.length ? t("Search team or place") : t("No team match at Darthelfer today.")}
+        data={groups}
+        value={picked}
+        onChange={(id) => setUrl(matches?.find((m) => m.id === id)?.url ?? "")}
+        searchable
+        clearable
+        nothingFoundMessage={t("No match found")}
+        disabled={!matches?.length}
+        rightSection={matches === null ? <Loader size="xs" /> : undefined}
+        maxDropdownHeight={360}
+        comboboxProps={{ withinPortal: true }}
+        error={listError || undefined}
+        renderOption={({ option: o }) => {
+          const m = matches?.find((x) => x.id === o.value);
+          if (!m) return o.label;
+          return (
+            <Group gap={8} wrap="nowrap" style={{ width: "100%" }}>
+              {m.live ? <Badge color="red" variant="filled" size="sm">{t("Live")}</Badge> : <Badge color="gray" variant="light" size="sm">{m.time || "–"}</Badge>}
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <Text size="sm" fw={700} lh={1.25}>{m.home} – {m.guest}</Text>
+                <Text size="xs" c="dimmed">{[m.place, m.shown ? t("broadcast already") : ""].filter(Boolean).join(" · ")}</Text>
+              </div>
+            </Group>
+          );
+        }}
+      />
       <TextInput
-        label={t("Darthelfer link")}
+        label={t("or the Darthelfer link")}
         placeholder="https://darthelfer.de/public/tournament/..."
         value={url}
         onChange={(e) => setUrl(e.currentTarget.value)}
         rightSection={loading ? <Loader size="xs" /> : null}
-        data-autofocus
       />
       {preview && !preview.ok && (
         <Alert color="red" variant="light" icon={<IconAlertTriangle />}>

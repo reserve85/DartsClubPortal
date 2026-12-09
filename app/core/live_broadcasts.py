@@ -67,6 +67,59 @@ def preview(url: str) -> dict:
     }
 
 
+LIST_SECONDS = 60
+
+
+def matches(now: datetime | None = None) -> list[dict]:
+    """The team matches running now, and those of today still to come.
+
+    From Darthelfer's list of events (about 1 MB, kept a minute). The
+    matches of clubs from our leagues come first.
+    """
+    from django.core.cache import cache
+
+    from app.core.club_logos import club_name, norm, own_names, suggested
+
+    data = cache.get("darthelfer:events")
+    if data is None:
+        try:
+            data = darthelfer.fetch_json("/api/public/tournaments/v2") or {}
+        except darthelfer.DarthelferError as exc:
+            raise BroadcastError(
+                _("Darthelfer does not answer right now. Try again in a moment.")
+            ) from exc
+        cache.set("darthelfer:events", data, LIST_SECONDS)
+    today = timezone.localdate(now or timezone.now())
+    ours = own_names() | {norm(n) for n in suggested()}
+    running = {b.darthelfer_id for b in active(now)}
+    seen, out = set(), []
+    for key, live in (("liveTournaments", True), ("tournaments", False)):
+        for event in data.get(key) or []:
+            eid = str(event.get("id") or "")
+            teams = darthelfer.split_title(event.get("bezeichnung"))
+            if not eid or eid in seen or not teams:
+                continue
+            if not live and darthelfer.event_day(event) != today:
+                continue
+            seen.add(eid)
+            home, guest = (" ".join(t.split()) for t in teams)
+            out.append(
+                {
+                    "id": eid,
+                    "url": darthelfer.PUBLIC_URL.format(id=eid),
+                    "home": home,
+                    "guest": guest,
+                    "live": live,
+                    "time": str(event.get("beginnMitUhrzeitString") or "")[11:16],
+                    "place": str(event.get("austragungsortOrt") or ""),
+                    "ours": bool({norm(club_name(home)), norm(club_name(guest))} & ours),
+                    "shown": eid in running,
+                }
+            )
+    out.sort(key=lambda m: (not m["ours"], not m["live"], m["time"], m["home"].casefold()))
+    return out
+
+
 def _midnight(now: datetime) -> datetime:
     local = timezone.localtime(now)
     return datetime.combine(local.date() + timedelta(days=1), time(0, 0), tzinfo=local.tzinfo)

@@ -29,7 +29,7 @@ from app.backup.views import (
     DataTransferView,
     RestoreView,
 )
-from app.core import live_views
+from app.core import club_logos, live_views
 from app.core import views as core_views
 from app.core.branding import LogoAdminView, LogoFileView
 from app.core.modules import ELO, PENALTY, enabled_modules
@@ -43,6 +43,11 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("health/", core_views.HealthView.as_view(), name="health"),
     path("branding/logo-<str:kind>.png", LogoFileView.as_view(), name="club_logo"),
+    path(
+        "club-logos/<int:pk>-<str:kind>.png",
+        club_logos.ClubLogoFileView.as_view(),
+        name="club_logo_file",
+    ),
     # Old printed QR codes of the Elo system (paths unchanged on purpose).
     path("ui/qr-login", QrLoginView.as_view(legacy=True), name="legacy_qr_login"),
     path("auth/auto-login", LegacyAutoLoginView.as_view(), name="legacy_auto_login"),
@@ -124,6 +129,11 @@ urlpatterns += i18n_patterns(
                 name="live_broadcast_preview",
             ),
             path(
+                "live/broadcasts/matches/",
+                live_views.LiveBroadcastMatchesView.as_view(),
+                name="live_broadcast_matches",
+            ),
+            path(
                 "live/broadcasts/start/",
                 live_views.LiveBroadcastStartView.as_view(),
                 name="live_broadcast_start",
@@ -156,6 +166,7 @@ urlpatterns += i18n_patterns(
     path("data/backup.zip", BackupExportView.as_view(), name="data_export_zip"),
     path("data/restore/", RestoreView.as_view(), name="data_restore"),
     path("club-logo/", LogoAdminView.as_view(), name="club_logo_admin"),
+    path("club-logos/", club_logos.ClubLogosView.as_view(), name="club_logos"),
     path("avatars/upload/", AvatarUploadView.as_view(), name="avatar_upload"),
     path("avatars/<str:name>", AvatarFileView.as_view(), name="player_avatar"),
     path("rights/", core_views.RightsView.as_view(), name="rights"),

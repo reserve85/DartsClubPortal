@@ -4341,3 +4341,97 @@ msgstr "stopped at"
 
 msgid "stopped by"
 msgstr "stopped by"
+
+# Club logos, broadcast match list
+msgid "%(n)s of %(total)s clubs with a logo"
+msgstr "%(n)s of %(total)s clubs with a logo"
+
+msgid "Add another club"
+msgstr "Add another club"
+
+msgid "Club added: %(name)s."
+msgstr "Club added: %(name)s."
+
+msgid "Club logo of another club changed"
+msgstr "Club logo of another club changed"
+
+msgid "Club logos"
+msgstr "Club logos"
+
+msgid "Club removed: %(name)s."
+msgstr "Club removed: %(name)s."
+
+msgid "Clubs from our leagues"
+msgstr "Clubs from our leagues"
+
+msgid "Dark mode (optional)"
+msgstr "Dark mode (optional)"
+
+msgid "Enter the name of the club."
+msgstr "Enter the name of the club."
+
+msgid "Light mode: a logo with dark lines. Dark mode: one with light lines. Without a dark one the light logo sits on a bright plate."
+msgstr "Light mode: a logo with dark lines. Dark mode: one with light lines. Without a dark one the light logo sits on a bright plate."
+
+msgid "Loading matches from Darthelfer ..."
+msgstr "Loading matches from Darthelfer ..."
+
+msgid "No club found"
+msgstr "No club found"
+
+msgid "No match found"
+msgstr "No match found"
+
+msgid "No opponents in the schedule yet - add a club by hand."
+msgstr "No opponents in the schedule yet - add a club by hand."
+
+msgid "No team match at Darthelfer today."
+msgstr "No team match at Darthelfer today."
+
+msgid "Opponent this season"
+msgstr "Opponent this season"
+
+msgid "Optional: shown next to the team names in the live ticker and on the live screens. One logo stands for every team of the club."
+msgstr "Optional: shown next to the team names in the live ticker and on the live screens. One logo stands for every team of the club."
+
+msgid "Other matches"
+msgstr "Other matches"
+
+msgid "Our teams show the club logo."
+msgstr "Our teams show the club logo."
+
+msgid "Remove club"
+msgstr "Remove club"
+
+msgid "Remove the club?"
+msgstr "Remove the club?"
+
+msgid "Replace"
+msgstr "Replace"
+
+msgid "Running and today's matches"
+msgstr "Running and today's matches"
+
+msgid "Search club"
+msgstr "Search club"
+
+msgid "Search team or place"
+msgstr "Search team or place"
+
+msgid "added by hand"
+msgstr "added by hand"
+
+msgid "broadcast already"
+msgstr "broadcast already"
+
+msgid "club"
+msgstr "club"
+
+msgid "club logo"
+msgstr "club logo"
+
+msgid "club logos"
+msgstr "club logos"
+
+msgid "or the Darthelfer link"
+msgstr "or the Darthelfer link"

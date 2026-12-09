@@ -151,6 +151,17 @@ class LiveBroadcastPreviewView(LoginRequiredMixin, View):
         return JsonResponse(answer)
 
 
+class LiveBroadcastMatchesView(LoginRequiredMixin, View):
+    """GET: the team matches at Darthelfer running now or still to come today."""
+
+    def get(self, request):
+        try:
+            answer = {"ok": True, "matches": live_broadcasts.matches()}
+        except live_broadcasts.BroadcastError as exc:
+            answer = {"ok": False, "error": str(exc), "matches": []}
+        return JsonResponse(answer)
+
+
 class LiveBroadcastStartView(LoginRequiredMixin, View):
     """POST: show a Darthelfer match in the live ticker. Every member may."""
 

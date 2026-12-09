@@ -236,6 +236,11 @@ class LiveTickerView(View):
 
         partner_of = derby.pairs(rows, derby.team_names(season))
         by_pk = {m.pk: m for m in rows}
+        # Club logos next to the names (optional, ours: the header logo).
+        from app.core import club_logos
+        from app.core.club_logos import Logos
+
+        logos = Logos()
 
         def item(m):
             data = m.darthelfer_data or {}
@@ -276,6 +281,8 @@ class LiveTickerView(View):
                 "checked": data.get("checked"),
                 # The browser follows the boards on Darthelfer's websocket.
                 "eventId": m.darthelfer_id if info and info["live"] else "",
+                "teamLogo": logos.find(team),
+                "opponentLogo": logos.find(opponent),
             }
 
         order = {"live": 0, "soon": 1, "done": 2}
@@ -325,6 +332,10 @@ class LiveTickerView(View):
                 "expectedGames": None,
                 "checked": data.get("checked"),
                 "eventId": b.darthelfer_id if info["live"] else "",
+                # The side chosen as ours gets our club logo.
+                "teamLogo": (b.side and logos.own)
+                or logos.find(b.home if home_is_own else b.guest),
+                "opponentLogo": logos.find(b.guest if home_is_own else b.home),
                 "broadcast": {
                     # Another club's match: no side is ours (no green / red).
                     "neutral": not b.side,
@@ -350,6 +361,9 @@ class LiveTickerView(View):
                 from app.core.overview import _next_matchdays
 
                 upcoming = [r for r in _next_matchdays(user) if not r["isToday"]][:6]
+                for r in upcoming:
+                    r["teamLogo"] = logos.find(r["team"])
+                    r["opponentLogo"] = logos.find(r["opponent"])
         return inertia_render(
             request,
             "LiveTicker",
@@ -364,11 +378,16 @@ class LiveTickerView(View):
                 "screen": screen is not None,
                 # Where a TV opens the live view (shown on the ticker).
                 "liveUrl": request.build_absolute_uri(reverse("live_ticker")),
+                # Club logos of other clubs (admins and captains): on the ticker.
+                "clubLogosUrl": (
+                    reverse("club_logos") if screen is None and club_logos.may_edit(user) else None
+                ),
                 # Start a live broadcast (members only, not a live screen).
                 "broadcastUrls": (
                     {
                         "start": reverse("live_broadcast_start"),
                         "preview": reverse("live_broadcast_preview"),
+                        "matches": reverse("live_broadcast_matches"),
                     }
                     if screen is None and darthelfer.enabled()
                     else None

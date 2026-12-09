@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Badge, Box, Button, CopyButton, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton, useComputedColorScheme } from "@mantine/core";
-import { IconBroadcast, IconChartBar, IconChevronDown, IconCheck, IconChevronUp, IconCopy, IconDeviceTv, IconExternalLink, IconMaximize, IconPlayerStop, IconQrcode, IconTarget, IconX } from "@tabler/icons-react";
+import { IconBroadcast, IconChartBar, IconChevronDown, IconCheck, IconChevronUp, IconCopy, IconDeviceTv, IconExternalLink, IconMaximize, IconPhoto, IconPlayerStop, IconQrcode, IconTarget, IconX } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Flash } from "../components/Flash";
@@ -12,6 +12,7 @@ import { parseBoards, useDarthelferSocket, type Board, type BoardSide } from "..
 import { EmptyState, PageHeader } from "../components/ui";
 import { KeepAwakeVideo, TvSchemeButton } from "../components/TvScreen";
 import { StartBroadcastButton, type BroadcastUrls } from "../components/LiveBroadcast";
+import { TeamLogo, type Logo } from "../components/TeamLogo";
 import { useT } from "../i18n";
 import type { SharedProps } from "../types";
 
@@ -54,6 +55,9 @@ interface TickerMatchday {
   eventId?: string;
   /** A Darthelfer match shown by hand (no matchday). */
   broadcast?: { neutral: boolean; startedBy: string; stopUrl: string } | null;
+  /** Club logos (optional; ours: the header logo). */
+  teamLogo?: Logo | null;
+  opponentLogo?: Logo | null;
 }
 
 interface Props {
@@ -71,6 +75,8 @@ interface Props {
   liveUrl?: string;
   /** Start a live broadcast (members, not a live screen). */
   broadcastUrls?: BroadcastUrls | null;
+  /** The club logos page (admins and captains). */
+  clubLogosUrl?: string | null;
 }
 
 /** One matchday as shown: the server's data with the boards pushed live on top. */
@@ -132,7 +138,7 @@ function merge(m: TickerMatchday, pushed: Board[] | undefined): View {
 }
 
 /** Live ticker of the whole club: every matchday of today, live from Darthelfer. */
-export default function LiveTicker({ matchdays, now, socket = "", tv = false, upcoming = [], screen = false, liveUrl = "", broadcastUrls = null }: Props) {
+export default function LiveTicker({ matchdays, now, socket = "", tv = false, upcoming = [], screen = false, liveUrl = "", broadcastUrls = null, clubLogosUrl = null }: Props) {
   const t = useT();
   const [pushed, setPushed] = useState<Record<string, Board[]>>({});
   const eventIds = matchdays.map((m) => m.eventId || "").filter(Boolean);
@@ -276,6 +282,11 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
             {broadcastUrls && <StartBroadcastButton urls={broadcastUrls} />}
             {views.some((v) => v.games.length > 0) && (
               <Switch checked={showGames} onChange={(e) => setChosen(e.currentTarget.checked)} label={t("Game overview")} />
+            )}
+            {clubLogosUrl && (
+              <Button component={Link} href={clubLogosUrl} variant="default" leftSection={<IconPhoto size={16} />}>
+                {t("Club logos")}
+              </Button>
             )}
             <Button component={Link} href="/schedule/" variant="default">
               {t("Schedule")}
@@ -526,7 +537,10 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
 
       {/* Scoreboard: our team - score - opponent */}
       <Box px="md" py="md" className="scoreboard">
-        <Text fw={800} ta="right" lineClamp={2} className="scoreboard-name">{m.team}</Text>
+        <Group gap={10} justify="flex-end" wrap="nowrap" className="scoreboard-side is-left">
+          <Text fw={800} ta="right" lineClamp={2} className="scoreboard-name">{m.team}</Text>
+          <TeamLogo logo={m.teamLogo} className="scoreboard-logo" />
+        </Group>
         {own === null && m.time && !dh?.live ? (
           <Box className="scoreboard-score is-time">
             <span className="num">{m.time}</span>
@@ -538,7 +552,10 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
             <Flash value={opponent} className="num" style={{ color: lead < 0 ? "var(--mantine-color-red-5)" : undefined }}>{opponent ?? "–"}</Flash>
           </Box>
         )}
-        <Text fw={800} lineClamp={2} className="scoreboard-name">{m.opponent}</Text>
+        <Group gap={10} wrap="nowrap" className="scoreboard-side">
+          <TeamLogo logo={m.opponentLogo} className="scoreboard-logo" />
+          <Text fw={800} lineClamp={2} className="scoreboard-name">{m.opponent}</Text>
+        </Group>
       </Box>
 
       {own !== null && total ? (
@@ -611,13 +628,13 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
             <Box className="game-row game-head">
               <Text size="xs" w={22} />
               <Group gap={6} wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
-                {!neutral && <ClubMark />}
+                {neutral ? <TeamLogo logo={m.teamLogo} className="head-logo" /> : <ClubMark />}
                 <Text size="xs" fw={800} tt="uppercase" truncate>{m.team}</Text>
               </Group>
               <Text size="xs" c="dimmed" className="game-score is-head">{t("Legs")}</Text>
               <Group gap={6} wrap="nowrap" justify="flex-end" style={{ flex: 1, minWidth: 0 }}>
                 <Text size="xs" fw={800} tt="uppercase" c={m.derby ? undefined : "dimmed"} ta="right" truncate>{m.opponent}</Text>
-                {m.derby && <ClubMark />}
+                {m.derby ? <ClubMark /> : <TeamLogo logo={m.opponentLogo} className="head-logo" />}
               </Group>
             </Box>
             {games.map((g) => {
@@ -681,7 +698,10 @@ function TvResult({ v }: { v: View }) {
         )}
       </Group>
       <div className="tv-result-line">
-        <Text fw={800} ta="right" lineClamp={2} className="tv-result-name">{m.team}</Text>
+        <Group gap={10} justify="flex-end" wrap="nowrap" className="scoreboard-side">
+          <Text fw={800} ta="right" lineClamp={2} className="tv-result-name">{m.team}</Text>
+          <TeamLogo logo={m.teamLogo} className="tv-result-logo" />
+        </Group>
         {own === null ? (
           <span className="tv-result-score is-time num">{m.time || "–"}</span>
         ) : (
@@ -691,7 +711,10 @@ function TvResult({ v }: { v: View }) {
             <span style={{ color: lead < 0 ? "var(--mantine-color-red-5)" : undefined }}>{opponent ?? "–"}</span>
           </span>
         )}
-        <Text fw={800} lineClamp={2} className="tv-result-name">{m.opponent}</Text>
+        <Group gap={10} wrap="nowrap" className="scoreboard-side">
+          <TeamLogo logo={m.opponentLogo} className="tv-result-logo" />
+          <Text fw={800} lineClamp={2} className="tv-result-name">{m.opponent}</Text>
+        </Group>
       </div>
     </Paper>
   );
@@ -914,9 +937,15 @@ function TvIdle({ upcoming }: { upcoming: MatchdayRowData[] }) {
             {upcoming.map((r) => (
               <Group key={r.id} wrap="nowrap" gap="lg" className="tv-next">
                 <Text fw={800} className="num" w={270}>{dayjs(r.date).format("dd, DD.MM.")}{r.time ? ` · ${r.time}` : ""}</Text>
-                <Text fw={800} style={{ flex: 1, minWidth: 0 }} lineClamp={2}>{r.team}</Text>
+                <Group gap={12} wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+                  <TeamLogo logo={r.teamLogo} className="tv-next-logo" />
+                  <Text fw={800} style={{ minWidth: 0 }} lineClamp={2}>{r.team}</Text>
+                </Group>
                 <Text c="dimmed" fw={600} w={110} ta="center">{r.derby ? t("Derby") : r.home ? t("vs.") : t("at")}</Text>
-                <Text fw={600} style={{ flex: 1, minWidth: 0 }} lineClamp={2}>{r.opponent}</Text>
+                <Group gap={12} wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+                  <TeamLogo logo={r.opponentLogo} className="tv-next-logo" />
+                  <Text fw={600} style={{ minWidth: 0 }} lineClamp={2}>{r.opponent}</Text>
+                </Group>
               </Group>
             ))}
           </Stack>

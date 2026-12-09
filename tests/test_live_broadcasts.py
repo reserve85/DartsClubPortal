@@ -183,3 +183,60 @@ class TestTicker:
         b = LiveBroadcast.objects.get()
         # The card's id is negative: no matchday's statistics behind it.
         assert member.get(f"/live/{b.pk}/stats/").status_code in (403, 404)
+
+
+@pytest.mark.django_db
+class TestMatchList:
+    def _events(self):
+        today = timezone.localdate().strftime("%d.%m.%Y")
+        tomorrow = (timezone.localdate() + timedelta(days=1)).strftime("%d.%m.%Y")
+
+        def event(eid, title, day=today, at="19:30"):
+            return {
+                "id": eid,
+                "bezeichnung": title,
+                "beginnString": day,
+                "beginnMitUhrzeitString": f"{day} {at}",
+                "austragungsortOrt": "Dipbach",
+            }
+
+        return {
+            "liveTournaments": [
+                event("a", "FC Fremd vs. SV Weit"),
+                event("b", "SV Gast II vs. DC Nord"),
+            ],
+            "tournaments": [
+                event("a", "FC Fremd vs. SV Weit"),  # live: listed once
+                event("c", "Bullseye 2 vs. SV Weit", at="20:00"),
+                event("d", "Bullseye 3 vs. SV Weit", day=tomorrow),  # not today
+                event("e", "Wintercompetition 26/27"),  # no team match
+            ],
+        }
+
+    def test_list(self, member, team, season):
+        from django.core.cache import cache
+
+        cache.delete("darthelfer:events")
+        Matchday.objects.create(
+            team=team, season=season, opponent="SV Gast", date=timezone.localdate()
+        )
+        with mock.patch.object(darthelfer, "fetch_json", return_value=self._events()):
+            answer = member.get("/live/broadcasts/matches/").json()
+        rows = [(m["id"], m["live"], m["ours"]) for m in answer["matches"]]
+        # Our leagues first (our club "Bullseye", opponent "SV Gast"), live before later.
+        assert rows == [("b", True, True), ("c", False, True), ("a", True, False)]
+        assert answer["matches"][1]["time"] == "20:00"
+        assert answer["matches"][0]["url"].endswith("/public/tournament/b")
+
+    def test_darthelfer_down(self, member):
+        from django.core.cache import cache
+
+        cache.delete("darthelfer:events")
+        with mock.patch.object(
+            darthelfer, "fetch_json", side_effect=darthelfer.DarthelferError("x")
+        ):
+            answer = member.get("/live/broadcasts/matches/").json()
+        assert answer["ok"] is False and answer["matches"] == []
+
+    def test_needs_login(self, client):
+        assert client.get("/live/broadcasts/matches/").status_code == 302

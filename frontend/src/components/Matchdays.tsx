@@ -1,4 +1,5 @@
 import { Link, router } from "@inertiajs/react";
+import type { Logo } from "./TeamLogo";
 import { Badge, Box, Button, Group, Paper, Text, UnstyledButton } from "@mantine/core";
 import { IconAlertTriangle, IconChevronRight, IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import dayjs from "dayjs";
@@ -41,6 +42,9 @@ export interface MatchdayRowData {
   partnerTeamId?: number | null;
   /** The away half of a derby: hidden when every team is shown. */
   derbySecondary?: boolean;
+  /** Club logos (live ticker on a TV only). */
+  teamLogo?: Logo | null;
+  opponentLogo?: Logo | null;
 }
 
 /** Is the row one of the account's teams (a derby: either team)? */

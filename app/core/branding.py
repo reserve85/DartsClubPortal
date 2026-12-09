@@ -99,12 +99,13 @@ def mail_logo_url() -> str:
     return f"{reverse('club_logo', args=['mail'])}?v={int(os.path.getmtime(path))}"
 
 
-def save_logo(kind: str, data: bytes) -> None:
-    """Store a logo as PNG (max 512 px high, aspect ratio kept)."""
+def save_png(data: bytes, path: str, height: int = 512) -> None:
+    """Store an uploaded picture as PNG (max ``height`` px high, aspect kept).
+
+    Raises ``ValueError`` (with a message for the user) for anything else.
+    """
     from PIL import Image
 
-    if kind not in KINDS:
-        raise ValueError(kind)
     if len(data) > MAX_BYTES:
         raise ValueError(_("The picture is too large (max. 5 MB)."))
     try:
@@ -113,9 +114,16 @@ def save_logo(kind: str, data: bytes) -> None:
     except Exception as exc:
         raise ValueError(_("This file is not a picture.")) from exc
     img = img.convert("RGBA")
-    if img.height > 512:
-        img = img.resize((round(img.width * 512 / img.height), 512), Image.LANCZOS)
-    img.save(_path(kind), "PNG")
+    if img.height > height:
+        img = img.resize((round(img.width * height / img.height), height), Image.LANCZOS)
+    img.save(path, "PNG")
+
+
+def save_logo(kind: str, data: bytes) -> None:
+    """Store a logo as PNG (max 512 px high, aspect ratio kept)."""
+    if kind not in KINDS:
+        raise ValueError(kind)
+    save_png(data, _path(kind))
 
 
 def remove_logo(kind: str) -> None:

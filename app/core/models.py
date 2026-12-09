@@ -68,6 +68,7 @@ class AuditAction(models.TextChoices):
     LIVE_SCREEN_REVOKED = "live_screen_revoked", _("Live screen signed out")
     LIVE_BROADCAST_STARTED = "live_broadcast_started", _("Live broadcast started")
     LIVE_BROADCAST_STOPPED = "live_broadcast_stopped", _("Live broadcast stopped")
+    CLUB_LOGO_CHANGED = "club_logo_changed", _("Club logo of another club changed")
 
 
 class AuditLog(models.Model):
@@ -183,3 +184,31 @@ class LiveBroadcast(models.Model):
         ordering: ClassVar[list] = ["started_at"]
         verbose_name = _("live broadcast")
         verbose_name_plural = _("live broadcasts")
+
+
+class ClubLogo(models.Model):
+    """The logo of a club (opponents, any club) - shown next to its teams in
+    the live ticker and on the live screens. "DJK Dipbach" also stands for
+    "DJK Dipbach II". Pictures in ``MEDIA_ROOT/club_logos``; our own club
+    uses the club logo of the header.
+    """
+
+    name = models.CharField(max_length=120, unique=True, verbose_name=_("club"))
+    light = models.BooleanField(default=False)
+    dark = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering: ClassVar[list] = ["name"]
+        verbose_name = _("club logo")
+        verbose_name_plural = _("club logos")
