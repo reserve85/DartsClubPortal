@@ -27,7 +27,7 @@ Elo ranking only, for example.
 4. *Administration → Seasons → Edit*: paste the nuLiga page of every team
    (see "nuLiga" below) - the schedule fills itself.
 5. *Penalty & league play → Penalty catalog*: penalty types and fees per team.
-6. *Administration → Club logos*: upload the logo (light and dark version).
+6. *Administration → Club logo*: upload the logo (light and dark version).
 7. *Administration → Members*: add the people (next section).
 
 ## Members
@@ -222,13 +222,14 @@ name on the right side and the same opponent. Nothing has to be set up.
     ends an hour after Darthelfer finished the match, and at midnight at
     the latest. Starting and stopping are in the audit log.
   - **Other clubs and their logos** (optional; portal admins):
-    Administration -> *Club logos*, below our own logo. The clubs of our
+    Administration -> *Other clubs*. The clubs of our
     leagues come from nuLiga: with the league tables the portal reads each
     opponent team's page once and stores its club (nuLiga's club number -
     two clubs of the same name stay apart). *Read from nuLiga* does it at
     once. Opponents outside our nuLiga leagues (e.g. cup) are listed as
     *Opponents without a club*: assign them to a club or make a club of
-    their own; clubs and teams can also be added by hand (a team assigned
+    their own (the club's name is suggested: "DJK Dipbach" for "DJK
+    Dipbach II"); clubs and teams can also be added by hand (a team assigned
     by hand wins over nuLiga). Upload a logo for light mode and, if there
     is one, a variant for dark mode - without it the light logo sits on a
     plate in dark mode. The logo shows next to every team of the club in

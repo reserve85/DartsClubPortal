@@ -28,6 +28,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views import View
+from inertia import render as inertia_render
 
 from app.core import branding
 from app.core.models import AuditAction, Club, ClubTeam
@@ -174,14 +175,18 @@ def admin_data() -> dict:
     if season is not None:
         opponents = opponents.filter(season=season)
     logos = Logos()
-    open_teams = sorted(
-        {
-            " ".join(o.split())
-            for o in opponents.values_list("opponent", flat=True).distinct()
-            if o and not logos.is_own(o) and logos.club_of(o) is None
-        },
-        key=str.casefold,
-    )
+    open_teams = [
+        # The club's name as suggestion ("DJK Dipbach II" -> "DJK Dipbach").
+        {"name": name, "club": club_name(name)}
+        for name in sorted(
+            {
+                " ".join(o.split())
+                for o in opponents.values_list("opponent", flat=True).distinct()
+                if o and not logos.is_own(o) and logos.club_of(o) is None
+            },
+            key=str.casefold,
+        )
+    ]
     return {"clubs": rows, "openTeams": open_teams}
 
 
@@ -212,7 +217,7 @@ class ClubLogoFileView(View):
 
 
 class ClubsView(LoginRequiredMixin, View):
-    """Changes from the club logo page (shown there, below our own logo)."""
+    """Administration -> Other clubs: clubs, their teams and logos."""
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and not may_edit(request.user):
@@ -220,7 +225,7 @@ class ClubsView(LoginRequiredMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
-        return redirect("club_logo_admin")
+        return inertia_render(request, "Admin/Clubs", props=admin_data())
 
     def post(self, request):
         user = request.user
@@ -289,4 +294,4 @@ class ClubsView(LoginRequiredMixin, View):
             _audit(user, club, "deleted")
             club.delete()
             messages.success(request, _("Club removed: %(name)s.") % {"name": club.name})
-        return redirect(f"{reverse('club_logo_admin')}#clubs")
+        return redirect("club_logos")

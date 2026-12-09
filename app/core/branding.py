@@ -153,14 +153,7 @@ class LogoAdminView(LoginRequiredMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
-        from app.core import club_logos
-
-        return inertia_render(
-            request,
-            "Admin/Branding",
-            # Below our logo: the logos of other clubs (optional, live ticker).
-            props={"logo": logo_urls(), **club_logos.admin_data()},
-        )
+        return inertia_render(request, "Admin/Branding", props={"logo": logo_urls()})
 
     def post(self, request):
         kind = request.POST.get("kind")

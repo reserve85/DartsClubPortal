@@ -126,7 +126,8 @@ def navigation(user) -> list[dict]:
             _item(_("Import & Export"), "data_transfer", "upload")
             if portal or ("elo" in scopes and has_module(user, ELO))
             else None,
-            _item(_("Club logos"), "club_logo_admin", "photo") if portal else None,
+            _item(_("Club logo"), "club_logo_admin", "photo") if portal else None,
+            _item(_("Other clubs"), "club_logos", "clubs") if portal else None,
             _item(_("Audit"), "audit_list", "history") if portal else None,
         ]
         groups.append(

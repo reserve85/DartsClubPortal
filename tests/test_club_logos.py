@@ -48,12 +48,12 @@ def _media(settings, tmp_path):
 
 
 def _post(client, **data):
-    return client.post("/club-logos/", {k: str(v) for k, v in data.items()})
+    return client.post("/clubs/", {k: str(v) for k, v in data.items()})
 
 
 def _upload(client, club, kind="light", data=None):
     return client.post(
-        "/club-logos/",
+        "/clubs/",
         {
             "action": "upload",
             "club": str(club.pk),
@@ -213,11 +213,10 @@ class TestNuliga:
 @pytest.mark.django_db
 class TestPage:
     def test_only_portal_admins(self, player_client, captain_client, admin_client):
-        assert player_client.get("/club-logo/").status_code == 403
-        assert captain_client.get("/club-logo/").status_code == 403
+        assert player_client.get("/clubs/").status_code == 403
+        assert captain_client.get("/clubs/").status_code == 403
         assert _post(captain_client, action="add_club", name="X").status_code == 403
-        assert admin_client.get("/club-logo/").status_code == 200
-        assert admin_client.get("/club-logos/")["Location"] == "/club-logo/"
+        assert admin_client.get("/clubs/").status_code == 200
 
     def test_clubs_and_open_teams(self, admin_client, team, season):
         club = Club.objects.create(name="SV 1954 Dertingen e.V.", nuliga_id=4541)
@@ -226,12 +225,22 @@ class TestPage:
             Matchday.objects.create(
                 team=team, season=season, opponent=opponent, date=date(2026, 12, 11)
             )
-        props = inertia_props(admin_client.get("/club-logo/"))
+        props = inertia_props(admin_client.get("/clubs/"))
         assert [
             (c["name"], c["nuliga"], [t["name"] for t in c["teams"]]) for c in props["clubs"]
         ] == [("SV 1954 Dertingen e.V.", True, ["SV Dertingen Ducks II"])]
         # Not in our nuLiga leagues (e.g. cup) - and not our own team.
-        assert props["openTeams"] == ["DJK Leutershausen"]
+        assert props["openTeams"] == [{"name": "DJK Leutershausen", "club": "DJK Leutershausen"}]
+
+    def test_new_club_for_an_open_team(self, admin_client):
+        """DJK Dipbach II without a club: the club is "DJK Dipbach"."""
+        _post(admin_client, action="add_club", name="DJK Dipbach", team="DJK Dipbach II")
+        club = Club.objects.get()
+        assert (club.name, [t.name for t in club.teams.all()]) == (
+            "DJK Dipbach",
+            ["DJK Dipbach II"],
+        )
+        assert club_logos.Logos().club_of("DJK Dipbach III") == club.pk
 
     def test_add_assign_unassign_rename_delete(self, admin_client):
         _post(

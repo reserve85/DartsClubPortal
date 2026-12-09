@@ -5949,3 +5949,19 @@ msgstr "aus nuLiga"
 
 msgid "without logo"
 msgstr "ohne Logo"
+
+# Other clubs page
+msgid "An existing club"
+msgstr "Einem vorhandenen Verein"
+
+msgid "Create club"
+msgstr "Verein anlegen"
+
+msgid "Logos are optional. Light mode: a logo with dark lines. Dark mode: one with light lines. Without a dark one the light logo sits on a bright plate."
+msgstr "Logos sind optional. Hell: ein Logo mit dunklen Linien. Dunkel: eins mit hellen Linien. Ohne dunkles Logo steht das helle auf einer hellen Plakette."
+
+msgid "Other clubs"
+msgstr "Andere Vereine"
+
+msgid "or a new club"
+msgstr "oder einem neuen Verein"
