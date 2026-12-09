@@ -237,6 +237,7 @@ class LiveTickerView(View):
         partner_of = derby.pairs(rows, derby.team_names(season))
         by_pk = {m.pk: m for m in rows}
         # Club logos next to the names (optional, ours: the header logo).
+        from app.core import club_logos
         from app.core.club_logos import Logos
 
         logos = Logos()
@@ -303,6 +304,16 @@ class LiveTickerView(View):
             live_broadcasts.refresh_stale(casts, seconds=10)
             casts = [b for b in casts if live_broadcasts.is_active(b)]
 
+        def side_logo(b, key):
+            """Chosen by hand, else ours (the side chosen as ours), else by name."""
+            team = b.home if key == "home" else b.guest
+            choice = (b.logos or {}).get(key)
+            if choice:
+                return logos.find(team, choice)
+            if b.side == key and logos.own:
+                return logos.own
+            return logos.find(team)
+
         def cast_item(b):
             from app.teams.services import person_label
 
@@ -331,10 +342,8 @@ class LiveTickerView(View):
                 "expectedGames": None,
                 "checked": data.get("checked"),
                 "eventId": b.darthelfer_id if info["live"] else "",
-                # The side chosen as ours gets our club logo.
-                "teamLogo": (b.side and logos.own)
-                or logos.find(b.home if home_is_own else b.guest),
-                "opponentLogo": logos.find(b.guest if home_is_own else b.home),
+                "teamLogo": side_logo(b, "home" if home_is_own else "guest"),
+                "opponentLogo": side_logo(b, "guest" if home_is_own else "home"),
                 "broadcast": {
                     # Another club's match: no side is ours (no green / red).
                     "neutral": not b.side,
@@ -383,6 +392,8 @@ class LiveTickerView(View):
                         "start": reverse("live_broadcast_start"),
                         "preview": reverse("live_broadcast_preview"),
                         "matches": reverse("live_broadcast_matches"),
+                        # Portal admins: the chosen club logo stays with the team.
+                        "canRemember": club_logos.may_edit(user),
                     }
                     if screen is None and darthelfer.enabled()
                     else None

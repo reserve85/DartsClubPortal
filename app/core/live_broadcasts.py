@@ -58,13 +58,46 @@ def preview(url: str) -> dict:
     main = answer["turnierMain"]
     state = main.get("tournamentstatus") or darthelfer.NEW
     day = darthelfer.event_day(main)
+    home = " ".join(str(main.get("mannschaftHeim")).split())
+    guest = " ".join(str(main.get("mannschaftGast")).split())
     return {
-        "home": " ".join(str(main.get("mannschaftHeim")).split()),
-        "guest": " ".join(str(main.get("mannschaftGast")).split()),
+        "home": home,
+        "guest": guest,
         "live": state == darthelfer.LIVE,
         "finished": state == darthelfer.CLOSED,
         "date": day.isoformat() if day else "",
+        **club_choices(home, guest),
     }
+
+
+def club_choices(home: str, guest: str) -> dict:
+    """The logos found for both sides, and the clubs with a logo to choose."""
+    from app.core.club_logos import Logos
+    from app.core.models import Club
+
+    logos = Logos()
+    clubs = [c for c in Club.objects.all() if c.light or c.dark]
+
+    def side(team):
+        own = logos.is_own(team)
+        club = None if own else logos.club_of(team)
+        return {
+            "own": own,
+            "club": club if club in logos.logo else None,
+            "logo": logos.find(team),
+        }
+
+    return {
+        "sides": {"home": side(home), "guest": side(guest)},
+        "clubs": [{"id": c.pk, "name": c.name, "logo": logos.logo[c.pk]} for c in clubs],
+    }
+
+
+def _logo_choice(value) -> str | int | None:
+    value = str(value or "").strip()
+    if value == "none":
+        return "none"
+    return int(value) if value.isdigit() else None
 
 
 LIST_SECONDS = 60
@@ -78,7 +111,9 @@ def matches(now: datetime | None = None) -> list[dict]:
     """
     from django.core.cache import cache
 
-    from app.core.club_logos import club_name, norm, own_names, suggested
+    from app.core.club_logos import club_name, norm, own_names
+    from app.core.models import ClubTeam
+    from app.matchdays.models import Matchday
 
     data = cache.get("darthelfer:events")
     if data is None:
@@ -90,7 +125,10 @@ def matches(now: datetime | None = None) -> list[dict]:
             ) from exc
         cache.set("darthelfer:events", data, LIST_SECONDS)
     today = timezone.localdate(now or timezone.now())
-    ours = own_names() | {norm(n) for n in suggested()}
+    # Our club, our opponents (schedule) and the clubs of our leagues (nuLiga).
+    names = set(ClubTeam.objects.values_list("name", flat=True))
+    names |= set(Matchday.objects.filter(nuliga_removed=False).values_list("opponent", flat=True))
+    ours = own_names() | {norm(club_name(n)) for n in names}
     running = {b.darthelfer_id for b in active(now)}
     seen, out = set(), []
     for key, live in (("liveTournaments", True), ("tournaments", False)):
@@ -144,8 +182,15 @@ def active(now: datetime | None = None) -> list[LiveBroadcast]:
     return [b for b in rows if is_active(b, now)]
 
 
-def start(url: str, side: str, user) -> LiveBroadcast:
-    """Start a broadcast of the match behind ``url``; read it at once."""
+def start(
+    url: str, side: str, user, logos: dict | None = None, remember: bool = False
+) -> LiveBroadcast:
+    """Start a broadcast of the match behind ``url``; read it at once.
+
+    ``logos``: the club logo per side chosen by hand ({"home": <club id> |
+    "none"}); ``remember``: the chosen club is the team's club from now on
+    (portal admins).
+    """
     from app.matchdays.models import Matchday
 
     found = event_id(url)
@@ -163,10 +208,24 @@ def start(url: str, side: str, user) -> LiveBroadcast:
         home=" ".join(str(main.get("mannschaftHeim")).split())[:120],
         guest=" ".join(str(main.get("mannschaftGast")).split())[:120],
         side=side if side in SIDES else "",
+        logos={
+            key: choice
+            for key in SIDES
+            if (choice := _logo_choice((logos or {}).get(key))) is not None
+        },
         started_by=user,
         ends_at=_midnight(now),
     )
     store(broadcast, read(broadcast, now, answer))
+    if remember:
+        from app.core import club_logos
+        from app.core.models import Club
+
+        for key, team in (("home", broadcast.home), ("guest", broadcast.guest)):
+            choice = broadcast.logos.get(key)
+            club = Club.objects.filter(pk=choice).first() if isinstance(choice, int) else None
+            if club is not None:
+                club_logos.assign(club, team, user)
     log_action(
         AuditAction.LIVE_BROADCAST_STARTED,
         user=user,

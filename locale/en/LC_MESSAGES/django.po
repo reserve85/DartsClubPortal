@@ -4441,3 +4441,85 @@ msgstr "Logos of other clubs (optional)"
 
 msgid "Our logo is shown in the header (without a logo: the dart badge). Below: optional logos of other clubs for the live ticker."
 msgstr "Our logo is shown in the header (without a logo: the dart badge). Below: optional logos of other clubs for the live ticker."
+
+# Clubs from nuLiga, manual clubs and teams
+msgid "%(team)s belongs to %(club)s."
+msgstr "%(team)s belongs to %(club)s."
+
+msgid "Add a club by hand"
+msgstr "Add a club by hand"
+
+msgid "Assign a team"
+msgstr "Assign a team"
+
+msgid "Choose club"
+msgstr "Choose club"
+
+msgid "Club of %(team)s"
+msgstr "Club of %(team)s"
+
+msgid "Keep this club for the team (also for the ticker later)"
+msgstr "Keep this club for the team (also for the ticker later)"
+
+msgid "New club with this name"
+msgstr "New club with this name"
+
+msgid "New name of the club"
+msgstr "New name of the club"
+
+msgid "No clubs yet - read them from nuLiga or add one by hand."
+msgstr "No clubs yet - read them from nuLiga or add one by hand."
+
+msgid "No team yet"
+msgstr "No team yet"
+
+msgid "Not in our nuLiga leagues (e.g. cup). Pick one and assign it to a club - or make it a club of its own."
+msgstr "Not in our nuLiga leagues (e.g. cup). Pick one and assign it to a club - or make it a club of its own."
+
+msgid "Opponents without a club (%(n)s)"
+msgstr "Opponents without a club (%(n)s)"
+
+msgid "Other club or its logo changed"
+msgstr "Other club or its logo changed"
+
+msgid "Other clubs and their logos (optional)"
+msgstr "Other clubs and their logos (optional)"
+
+msgid "Our logo is shown in the header (without a logo: the dart badge). Below: the other clubs with their teams and optional logos for the live ticker."
+msgstr "Our logo is shown in the header (without a logo: the dart badge). Below: the other clubs with their teams and optional logos for the live ticker."
+
+msgid "Read from nuLiga"
+msgstr "Read from nuLiga"
+
+msgid "Read from nuLiga: %(n)s new teams."
+msgstr "Read from nuLiga: %(n)s new teams."
+
+msgid "Rename"
+msgstr "Rename"
+
+msgid "Search club or team"
+msgstr "Search club or team"
+
+msgid "The clubs of our leagues come from nuLiga with their teams; more clubs and teams can be added by hand. A logo shows next to every team of the club in the live ticker and on the live screens."
+msgstr "The clubs of our leagues come from nuLiga with their teams; more clubs and teams can be added by hand. A logo shows next to every team of the club in the live ticker and on the live screens."
+
+msgid "assigned by hand"
+msgstr "assigned by hand"
+
+msgid "automatic: %(club)s"
+msgstr "automatic: %(club)s"
+
+msgid "automatic: none found"
+msgstr "automatic: none found"
+
+msgid "automatic: our logo"
+msgstr "automatic: our logo"
+
+msgid "clubs"
+msgstr "clubs"
+
+msgid "from nuLiga"
+msgstr "from nuLiga"
+
+msgid "without logo"
+msgstr "without logo"

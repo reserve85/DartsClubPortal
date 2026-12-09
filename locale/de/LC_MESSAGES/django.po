@@ -5867,3 +5867,85 @@ msgstr "Logos anderer Vereine (optional)"
 
 msgid "Our logo is shown in the header (without a logo: the dart badge). Below: optional logos of other clubs for the live ticker."
 msgstr "Unser Logo steht oben in der Kopfzeile (ohne Logo: das Dart-Symbol). Darunter: optionale Logos anderer Vereine für den Live-Ticker."
+
+# Clubs from nuLiga, manual clubs and teams
+msgid "%(team)s belongs to %(club)s."
+msgstr "%(team)s gehört zu %(club)s."
+
+msgid "Add a club by hand"
+msgstr "Verein von Hand hinzufügen"
+
+msgid "Assign a team"
+msgstr "Mannschaft zuordnen"
+
+msgid "Choose club"
+msgstr "Verein wählen"
+
+msgid "Club of %(team)s"
+msgstr "Verein von %(team)s"
+
+msgid "Keep this club for the team (also for the ticker later)"
+msgstr "Diesen Verein für die Mannschaft merken (auch später im Ticker)"
+
+msgid "New club with this name"
+msgstr "Neuer Verein mit diesem Namen"
+
+msgid "New name of the club"
+msgstr "Neuer Name des Vereins"
+
+msgid "No clubs yet - read them from nuLiga or add one by hand."
+msgstr "Noch keine Vereine - aus nuLiga laden oder von Hand hinzufügen."
+
+msgid "No team yet"
+msgstr "Noch keine Mannschaft"
+
+msgid "Not in our nuLiga leagues (e.g. cup). Pick one and assign it to a club - or make it a club of its own."
+msgstr "Nicht in unseren nuLiga-Ligen (z. B. Pokal). Wähle eine aus und ordne sie einem Verein zu - oder lege sie als eigenen Verein an."
+
+msgid "Opponents without a club (%(n)s)"
+msgstr "Gegner ohne Verein (%(n)s)"
+
+msgid "Other club or its logo changed"
+msgstr "Anderer Verein oder sein Logo geändert"
+
+msgid "Other clubs and their logos (optional)"
+msgstr "Andere Vereine und ihre Logos (optional)"
+
+msgid "Our logo is shown in the header (without a logo: the dart badge). Below: the other clubs with their teams and optional logos for the live ticker."
+msgstr "Unser Logo steht oben in der Kopfzeile (ohne Logo: das Dart-Symbol). Darunter: die anderen Vereine mit ihren Mannschaften und optionalen Logos für den Live-Ticker."
+
+msgid "Read from nuLiga"
+msgstr "Aus nuLiga laden"
+
+msgid "Read from nuLiga: %(n)s new teams."
+msgstr "Aus nuLiga geladen: %(n)s neue Mannschaften."
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Search club or team"
+msgstr "Verein oder Mannschaft suchen"
+
+msgid "The clubs of our leagues come from nuLiga with their teams; more clubs and teams can be added by hand. A logo shows next to every team of the club in the live ticker and on the live screens."
+msgstr "Die Vereine unserer Ligen kommen mit ihren Mannschaften aus nuLiga; weitere Vereine und Mannschaften lassen sich von Hand eintragen. Ein Logo erscheint bei jeder Mannschaft des Vereins im Live-Ticker und auf den Live-Bildschirmen."
+
+msgid "assigned by hand"
+msgstr "von Hand zugeordnet"
+
+msgid "automatic: %(club)s"
+msgstr "automatisch: %(club)s"
+
+msgid "automatic: none found"
+msgstr "automatisch: keins gefunden"
+
+msgid "automatic: our logo"
+msgstr "automatisch: unser Logo"
+
+msgid "clubs"
+msgstr "Vereine"
+
+msgid "from nuLiga"
+msgstr "aus nuLiga"
+
+msgid "without logo"
+msgstr "ohne Logo"

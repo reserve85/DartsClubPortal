@@ -167,8 +167,18 @@ class LiveBroadcastStartView(LoginRequiredMixin, View):
 
     def post(self, request):
         try:
+            from app.core.club_logos import may_edit
+
             broadcast = live_broadcasts.start(
-                request.POST.get("url", ""), request.POST.get("side", ""), request.user
+                request.POST.get("url", ""),
+                request.POST.get("side", ""),
+                request.user,
+                logos={
+                    "home": request.POST.get("home_logo"),
+                    "guest": request.POST.get("guest_logo"),
+                },
+                # Only portal admins change which club a team belongs to.
+                remember=bool(request.POST.get("remember")) and may_edit(request.user),
             )
         except live_broadcasts.BroadcastError as exc:
             messages.error(request, str(exc))

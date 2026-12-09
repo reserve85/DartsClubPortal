@@ -57,7 +57,8 @@ cashier.
   90 days from the last use, every member can sign it out). Any Darthelfer
   match (cup, another club) can be broadcast there by hand - started and
   stopped by every member, picked from today's matches or by link.
-  Optional club logos (light/dark) show next to the team names.
+  Optional club logos (light/dark) show next to the team names; the
+  clubs of our leagues and their teams come from nuLiga.
 
 **My overview** - the start page
 - The next matchdays by date (every one of the next two weeks, always the

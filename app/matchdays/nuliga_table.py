@@ -164,7 +164,8 @@ def refresh_table(link: NuligaLink) -> bool:
         return False
     names = {n.casefold() for n in (link.nuliga_name, link.team.name, link.team.league_name) if n}
     try:
-        table = parse_group(_fetch(url), link.team_url, names)
+        page = _fetch(url)
+        table = parse_group(page, link.team_url, names)
     except Exception as exc:
         logger.warning("nuLiga table of %s could not be read: %s", link, exc, exc_info=True)
         return False
@@ -173,6 +174,13 @@ def refresh_table(link: NuligaLink) -> bool:
     link.table = table
     link.table_at = timezone.now()
     link.save(update_fields=["table", "table_at"])
+    # The clubs of the other teams (for their logos): new teams only.
+    try:
+        from app.matchdays import nuliga_clubs
+
+        nuliga_clubs.learn(page, url, nuliga_clubs.own_team_names())
+    except Exception as exc:
+        logger.warning("nuLiga clubs of %s could not be read: %s", link, exc, exc_info=True)
     return True
 
 

@@ -240,3 +240,51 @@ class TestMatchList:
 
     def test_needs_login(self, client):
         assert client.get("/live/broadcasts/matches/").status_code == 302
+
+
+@pytest.mark.django_db
+class TestLogos:
+    def test_preview_shows_the_clubs(self, member, season):
+        from app.core.models import Club, ClubTeam
+
+        club = Club.objects.create(name="Gast e.V.", light=True)
+        ClubTeam.objects.create(club=club, name="SV Gast")
+        with mock.patch.object(darthelfer, "fetch_json", side_effect=_answers()):
+            answer = member.get("/live/broadcasts/preview/", {"url": URL}).json()
+        assert answer["sides"]["guest"]["club"] == club.pk
+        assert answer["sides"]["home"]["own"] is True  # Bullseye 1: ours
+        assert [c["id"] for c in answer["clubs"]] == [club.pk]
+
+    def test_chosen_by_hand(self, member, season):
+        from app.core.models import Club
+
+        club = Club.objects.create(name="Other", light=True)
+        with mock.patch.object(darthelfer, "fetch_json", side_effect=_answers()):
+            member.post(
+                "/live/broadcasts/start/",
+                {
+                    "url": URL,
+                    "side": "",
+                    "home_logo": "none",
+                    "guest_logo": str(club.pk),
+                    "remember": "1",
+                },
+            )
+        b = LiveBroadcast.objects.get()
+        assert b.logos == {"home": "none", "guest": club.pk}
+        assert not club.teams.exists()  # members do not change the clubs
+        with mock.patch.object(darthelfer, "fetch_json", side_effect=_answers()):
+            [card] = inertia_props(member.get("/live/"))["matchdays"]
+        assert card["teamLogo"] is None
+        assert card["opponentLogo"]["light"].startswith(f"/club-logos/{club.pk}-")
+
+    def test_admin_keeps_the_club(self, admin_client, season):
+        from app.core.models import Club
+
+        club = Club.objects.create(name="Other", light=True)
+        with mock.patch.object(darthelfer, "fetch_json", side_effect=_answers()):
+            admin_client.post(
+                "/live/broadcasts/start/",
+                {"url": URL, "guest_logo": str(club.pk), "remember": "1"},
+            )
+        assert [t.name for t in club.teams.all()] == ["SV Gast"]

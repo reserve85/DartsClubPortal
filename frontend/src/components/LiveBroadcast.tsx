@@ -1,14 +1,24 @@
-import { router } from "@inertiajs/react";
-import { Alert, Badge, Button, Group, Loader, Modal, Paper, SegmentedControl, Select, Stack, Text, TextInput } from "@mantine/core";
+import { router, usePage } from "@inertiajs/react";
+import { Alert, Badge, Button, Checkbox, Group, Loader, Modal, Paper, SegmentedControl, Select, Stack, Text, TextInput } from "@mantine/core";
 import { IconAlertTriangle, IconPlayerPlay } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useT } from "../i18n";
+import { TeamLogo, type Logo } from "./TeamLogo";
+import type { SharedProps } from "../types";
 
 export interface BroadcastUrls {
   start: string;
   preview: string;
   matches: string;
+  /** Portal admins: the chosen club logo can stay with the team. */
+  canRemember?: boolean;
+}
+
+interface SideInfo {
+  own: boolean;
+  club: number | null;
+  logo: Logo | null;
 }
 
 /** A team match at Darthelfer, running now or still to come today. */
@@ -34,6 +44,8 @@ interface Preview {
   live?: boolean;
   finished?: boolean;
   date?: string;
+  sides?: { home: SideInfo; guest: SideInfo };
+  clubs?: { id: number; name: string; logo: Logo }[];
 }
 
 /** "Start live broadcast": paste a Darthelfer link, check the preview, start. */
@@ -54,11 +66,14 @@ export function StartBroadcastButton({ urls }: { urls: BroadcastUrls }) {
 
 function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => void }) {
   const t = useT();
+  const { site } = usePage<SharedProps>().props;
   const [url, setUrl] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [loading, setLoading] = useState(false);
   const [side, setSide] = useState("");
   const [busy, setBusy] = useState(false);
+  const [choice, setChoice] = useState<{ home: string; guest: string }>({ home: "", guest: "" });
+  const [remember, setRemember] = useState(false);
   const [matches, setMatches] = useState<Match[] | null>(null);
   const [listError, setListError] = useState("");
 
@@ -100,6 +115,8 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
   useEffect(() => {
     setPreview(null);
     setSide("");
+    setChoice({ home: "", guest: "" });
+    setRemember(false);
     const link = url.trim();
     if (!link) return;
     let stop = false;
@@ -196,6 +213,49 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
             ]}
             styles={{ label: { whiteSpace: "normal", lineHeight: 1.2 } }}
           />
+          <Text size="sm" fw={600} mt="md" mb={6}>
+            {t("Club logos")}
+          </Text>
+          <Stack gap={8}>
+            {(["home", "guest"] as const).map((key) => {
+              const info = preview.sides?.[key];
+              const team = key === "home" ? preview.home : preview.guest;
+              const clubs = preview.clubs ?? [];
+              const picked = choice[key];
+              // What the ticker will show for this side.
+              // Automatic: the side chosen as ours shows our logo.
+              const ours = info?.own || side === key;
+              const ownLogo = site.logo?.light || site.logo?.dark ? (site.logo as Logo) : null;
+              const autoLogo = ours && ownLogo ? ownLogo : info?.logo ?? null;
+              const logo = picked === "none" ? null : picked ? clubs.find((c) => String(c.id) === picked)?.logo ?? null : autoLogo;
+              const auto = ours && ownLogo ? t("automatic: our logo") : info?.logo ? t("automatic: %(club)s", { club: clubs.find((c) => c.id === info.club)?.name ?? "" }) : t("automatic: none found");
+              return (
+                <Group key={key} gap="sm" wrap="nowrap">
+                  <span style={{ width: 32, display: "inline-flex", justifyContent: "center" }}>
+                    {logo ? <TeamLogo logo={logo} size={32} /> : null}
+                  </span>
+                  <Text size="sm" fw={600} style={{ flex: "1 1 40%", minWidth: 0 }} lineClamp={2}>{team}</Text>
+                  <Select
+                    size="xs"
+                    style={{ flex: "1 1 55%" }}
+                    value={picked}
+                    onChange={(v) => setChoice((c) => ({ ...c, [key]: v ?? "" }))}
+                    allowDeselect={false}
+                    searchable
+                    data={[
+                      { value: "", label: auto },
+                      { value: "none", label: t("without logo") },
+                      ...clubs.map((c) => ({ value: String(c.id), label: c.name })),
+                    ]}
+                    comboboxProps={{ withinPortal: true }}
+                  />
+                </Group>
+              );
+            })}
+          </Stack>
+          {urls.canRemember && (/^\d+$/.test(choice.home) || /^\d+$/.test(choice.guest)) && (
+            <Checkbox mt="sm" size="xs" checked={remember} onChange={(e) => setRemember(e.currentTarget.checked)} label={t("Keep this club for the team (also for the ticker later)")} />
+          )}
         </Paper>
       )}
       <Group justify="flex-end">
@@ -206,7 +266,11 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
           loading={busy}
           onClick={() => {
             setBusy(true);
-            router.post(urls.start, { url: url.trim(), side }, { onFinish: () => { setBusy(false); onDone(); } });
+            router.post(
+              urls.start,
+              { url: url.trim(), side, home_logo: choice.home, guest_logo: choice.guest, remember: remember ? "1" : "" },
+              { onFinish: () => { setBusy(false); onDone(); } },
+            );
           }}
         >
           {t("Start broadcast")}

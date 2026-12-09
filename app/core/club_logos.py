@@ -1,13 +1,19 @@
-"""Club logos of other clubs: shown next to their teams in the live ticker.
+"""Other clubs, their teams and (optionally) their logos.
 
-Optional: without a logo the name stands alone, as before. Neither nuLiga
-nor Darthelfer has logos, so they are uploaded by hand (light mode, and
-optionally a variant for dark mode). One logo stands for every team of the
-club: "DJK Dipbach" for "DJK Dipbach II" too. Our own teams use the club
-logo of the header.
+The logos show next to the team names in the live ticker, the broadcasts
+and on the live screens. Without a logo the name stands alone, as before.
 
-Managed by the portal admins on the club logo page (Administration), below
-our own logo - the logos show on the TVs in the club house.
+Which team belongs to which club:
+
+1. our own teams: our club logo (header);
+2. a known team: from nuLiga (the teams of our leagues, with nuLiga's club
+   number - two clubs of the same name stay apart) or assigned by hand;
+3. otherwise by name: "DJK Dipbach III" belongs to the club of a known
+   "DJK Dipbach II", or to a club whose name it starts with.
+
+Neither nuLiga nor Darthelfer has logos: they are uploaded by hand (light
+mode and optionally a variant for dark mode). Managed by the portal admins
+on the club logo page (Administration), below our own logo.
 """
 
 import os
@@ -24,12 +30,12 @@ from django.utils.translation import gettext as _
 from django.views import View
 
 from app.core import branding
-from app.core.models import AuditAction, ClubLogo
+from app.core.models import AuditAction, Club, ClubTeam
 from app.core.permissions import user_is_portal_admin
 from app.core.services import log_action
 
 KINDS = ("light", "dark")
-HEIGHT = 256  # px; shown at 24-64 px
+HEIGHT = 256  # px; shown at 18-84 px
 
 # "DJK Dipbach II" -> "DJK Dipbach"; "Oscheff Wildboars (Pokal)" -> "Oscheff Wildboars".
 _TEAM_NO = re.compile(r"(?:\s+(?:[IVX]{1,4}|\d)\.?|\s*\([^)]*\))\s*$")
@@ -58,11 +64,11 @@ def _path(pk: int, kind: str) -> str:
     return os.path.join(_dir(), f"{pk}-{kind}.png")
 
 
-def urls(logo: ClubLogo) -> dict:
-    stamp = int(logo.updated_at.timestamp()) if logo.updated_at else 0
+def urls(club: Club) -> dict:
+    stamp = int(club.updated_at.timestamp()) if club.updated_at else 0
     return {
-        kind: f"{reverse('club_logo_file', args=[logo.pk, kind])}?v={stamp}"
-        if getattr(logo, kind)
+        kind: f"{reverse('club_logo_file', args=[club.pk, kind])}?v={stamp}"
+        if getattr(club, kind)
         else ""
         for kind in KINDS
     }
@@ -80,56 +86,112 @@ def own_names() -> set[str]:
 
 
 class Logos:
-    """Finds the logo for a team name (read once per page)."""
+    """Finds the club and logo of a team name (read once per page)."""
 
     def __init__(self):
         own = branding.logo_urls()
         self.own = own if own["light"] or own["dark"] else None
-        self.own_names = own_names() if self.own else set()
-        self.clubs = [
-            (norm(logo.name), urls(logo))
-            for logo in ClubLogo.objects.all()
-            if logo.light or logo.dark
-        ]
+        self.own_names = own_names()
+        clubs = list(Club.objects.all())
+        self.logo = {c.pk: urls(c) for c in clubs if c.light or c.dark}
+        self.team, self.stem = {}, {}
+        for name, club_id in ClubTeam.objects.values_list("name", "club_id"):
+            self.team[norm(name)] = club_id
+            self.stem.setdefault(norm(club_name(name)), club_id)
         # The longest name wins: "SV Gast Nord" before "SV Gast".
-        self.clubs.sort(key=lambda c: -len(c[0]))
+        self.names = sorted(((norm(c.name), c.pk) for c in clubs), key=lambda c: -len(c[0]))
 
-    def find(self, team: str) -> dict | None:
+    def is_own(self, team: str) -> bool:
+        return norm(club_name(team)) in self.own_names
+
+    def club_of(self, team: str) -> int | None:
         name = norm(team)
         if not name:
             return None
-        if self.own and norm(club_name(team)) in self.own_names:
-            return self.own
-        for club, logo in self.clubs:
-            if name == club or name.startswith(club + " "):
-                return logo
+        if name in self.team:
+            return self.team[name]
+        stem = norm(club_name(team))
+        if stem in self.stem:
+            return self.stem[stem]
+        for club, pk in self.names:
+            if club and (name == club or name.startswith(club + " ")):
+                return pk
         return None
 
+    def find(self, team: str, choice=None) -> dict | None:
+        """The logo for ``team``; ``choice``: a club id or "none" (chosen by hand)."""
+        if choice == "none":
+            return None
+        if choice not in (None, ""):
+            try:
+                return self.logo.get(int(choice))
+            except (TypeError, ValueError):
+                pass
+        if self.own and self.is_own(team):
+            return self.own
+        return self.logo.get(self.club_of(team))
 
-def suggested() -> list[str]:
-    """The clubs we play against this season (from the schedule)."""
+
+def _audit(user, club, what):
+    log_action(
+        AuditAction.CLUB_CHANGED,
+        user=user,
+        target=club,
+        metadata={"club": club.name, "change": what},
+    )
+
+
+def assign(club: Club, team: str, user) -> ClubTeam:
+    """Team -> club by hand (moves it from another club). Wins over nuLiga."""
+    team = " ".join(team.split())[:120]
+    row = next((t for t in ClubTeam.objects.all() if norm(t.name) == norm(team)), None)
+    if row is None:
+        row = ClubTeam.objects.create(club=club, name=team, manual=True)
+    else:
+        row.club, row.manual = club, True
+        row.save(update_fields=["club", "manual"])
+    _audit(user, club, f"assigned {team}")
+    return row
+
+
+def admin_data() -> dict:
+    """The clubs with their teams and logos, and the opponents without a club."""
     from app.matchdays.models import Matchday, Season
 
+    rows = [
+        {
+            "id": c.pk,
+            "name": c.name,
+            "nuliga": c.nuliga_id is not None,
+            "logo": urls(c),
+            "teams": [{"id": t.pk, "name": t.name, "manual": t.manual} for t in c.teams.all()],
+        }
+        for c in Club.objects.prefetch_related("teams")
+    ]
+    rows.sort(key=lambda r: r["name"].casefold())
     season = Season.default() or Season.objects.order_by("-name").first()
-    rows = Matchday.objects.filter(nuliga_removed=False)
+    opponents = Matchday.objects.filter(nuliga_removed=False)
     if season is not None:
-        rows = rows.filter(season=season)
-    own = own_names()
-    clubs = {}
-    for opponent in rows.values_list("opponent", flat=True).distinct():
-        name = club_name(opponent)
-        if name and norm(name) not in own:
-            clubs.setdefault(norm(name), name)
-    return sorted(clubs.values(), key=str.casefold)
+        opponents = opponents.filter(season=season)
+    logos = Logos()
+    open_teams = sorted(
+        {
+            " ".join(o.split())
+            for o in opponents.values_list("opponent", flat=True).distinct()
+            if o and not logos.is_own(o) and logos.club_of(o) is None
+        },
+        key=str.casefold,
+    )
+    return {"clubs": rows, "openTeams": open_teams}
 
 
 def may_edit(user) -> bool:
     return user_is_portal_admin(user)
 
 
-def _remove_files(logo: ClubLogo, kinds=KINDS) -> None:
+def _remove_files(club: Club, kinds=KINDS) -> None:
     for kind in kinds:
-        path = _path(logo.pk, kind)
+        path = _path(club.pk, kind)
         if os.path.isfile(path):
             os.remove(path)
 
@@ -149,28 +211,7 @@ class ClubLogoFileView(View):
         return response
 
 
-def clubs() -> list[dict]:
-    """The list: our opponents of this season plus any club added by hand."""
-    stored = {norm(logo.name): logo for logo in ClubLogo.objects.all()}
-    rows = []
-    for name in suggested():
-        logo = stored.pop(norm(name), None)
-        rows.append(_row(name, logo, opponent=True))
-    rows += [_row(logo.name, logo, opponent=False) for logo in stored.values()]
-    rows.sort(key=lambda r: r["name"].casefold())
-    return rows
-
-
-def _row(name, logo, opponent):
-    return {
-        "name": logo.name if logo else name,
-        "id": logo.pk if logo else None,
-        "logo": urls(logo) if logo else {"light": "", "dark": ""},
-        "opponent": opponent,
-    }
-
-
-class ClubLogosView(LoginRequiredMixin, View):
+class ClubsView(LoginRequiredMixin, View):
     """Changes from the club logo page (shown there, below our own logo)."""
 
     def dispatch(self, request, *args, **kwargs):
@@ -182,57 +223,70 @@ class ClubLogosView(LoginRequiredMixin, View):
         return redirect("club_logo_admin")
 
     def post(self, request):
+        user = request.user
         action = request.POST.get("action", "")
         name = " ".join(request.POST.get("name", "").split())[:120]
-        if not name:
-            messages.error(request, _("Enter the name of the club."))
-            return redirect(f"{reverse('club_logo_admin')}#clubs")
-        logo = next(
-            (x for x in ClubLogo.objects.all() if norm(x.name) == norm(name)),
-            None,
-        )
-        if action == "add":
-            if logo is None and norm(name) not in {norm(n) for n in suggested()}:
-                logo = ClubLogo.objects.create(name=name, updated_by=request.user)
-                self._audit(request, logo, "added")
-            messages.success(request, _("Club added: %(name)s.") % {"name": name})
+        club = None
+        if request.POST.get("club", "").isdigit():
+            club = Club.objects.filter(pk=int(request.POST["club"])).first()
+        if action == "sync":
+            from app.matchdays import nuliga_clubs
+
+            found = nuliga_clubs.sync_all()
+            messages.success(request, _("Read from nuLiga: %(n)s new teams.") % {"n": found})
+        elif action == "add_club":
+            if not name:
+                messages.error(request, _("Enter the name of the club."))
+            else:
+                club = Club.objects.create(name=name, updated_by=user)
+                _audit(user, club, "added")
+                if request.POST.get("team"):
+                    assign(club, request.POST["team"], user)
+                messages.success(request, _("Club added: %(name)s.") % {"name": name})
+        elif club is None:
+            raise PermissionDenied
+        elif action == "assign" and name:
+            assign(club, name, user)
+            messages.success(
+                request, _("%(team)s belongs to %(club)s.") % {"team": name, "club": club.name}
+            )
+        elif action == "unassign":
+            team = ClubTeam.objects.filter(pk=request.POST.get("team"), club=club).first()
+            if team is not None:
+                _audit(user, club, f"unassigned {team.name}")
+                # A team from nuLiga goes back to nuLiga's club with the next import.
+                team.delete()
+        elif action == "rename" and name and club.nuliga_id is None:
+            club.name = name
+            club.updated_by = user
+            club.save()
+            _audit(user, club, "renamed")
         elif action == "upload":
             kind = request.POST.get("kind")
             upload = request.FILES.get("logo")
             if kind not in KINDS or upload is None:
                 raise PermissionDenied
-            if logo is None:
-                logo = ClubLogo.objects.create(name=name, updated_by=request.user)
             try:
-                branding.save_png(upload.read(), _path(logo.pk, kind), HEIGHT)
+                branding.save_png(upload.read(), _path(club.pk, kind), HEIGHT)
             except ValueError as exc:
                 messages.error(request, str(exc))
             else:
-                setattr(logo, kind, True)
-                logo.updated_by = request.user
-                logo.save()
-                self._audit(request, logo, f"uploaded {kind}")
+                setattr(club, kind, True)
+                club.updated_by = user
+                club.save()
+                _audit(user, club, f"uploaded {kind}")
                 messages.success(request, _("Logo saved."))
-        elif action == "remove" and logo is not None and request.POST.get("kind") in KINDS:
+        elif action == "remove" and request.POST.get("kind") in KINDS:
             kind = request.POST["kind"]
-            _remove_files(logo, [kind])
-            setattr(logo, kind, False)
-            logo.updated_by = request.user
-            logo.save()
-            self._audit(request, logo, f"removed {kind}")
+            _remove_files(club, [kind])
+            setattr(club, kind, False)
+            club.updated_by = user
+            club.save()
+            _audit(user, club, f"removed {kind}")
             messages.success(request, _("Logo removed."))
-        elif action == "delete" and logo is not None:
-            _remove_files(logo)
-            self._audit(request, logo, "deleted")
-            logo.delete()
-            messages.success(request, _("Club removed: %(name)s.") % {"name": name})
+        elif action == "delete" and club.nuliga_id is None:
+            _remove_files(club)
+            _audit(user, club, "deleted")
+            club.delete()
+            messages.success(request, _("Club removed: %(name)s.") % {"name": club.name})
         return redirect(f"{reverse('club_logo_admin')}#clubs")
-
-    @staticmethod
-    def _audit(request, logo, what):
-        log_action(
-            AuditAction.CLUB_LOGO_CHANGED,
-            user=request.user,
-            target=logo,
-            metadata={"club": logo.name, "change": what},
-        )

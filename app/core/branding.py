@@ -159,7 +159,7 @@ class LogoAdminView(LoginRequiredMixin, View):
             request,
             "Admin/Branding",
             # Below our logo: the logos of other clubs (optional, live ticker).
-            props={"logo": logo_urls(), "clubs": club_logos.clubs()},
+            props={"logo": logo_urls(), **club_logos.admin_data()},
         )
 
     def post(self, request):

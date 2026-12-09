@@ -221,16 +221,22 @@ name on the right side and the same opponent. Nothing has to be set up.
     no e-mails. *Stop broadcast* on the card ends it everywhere; it also
     ends an hour after Darthelfer finished the match, and at midnight at
     the latest. Starting and stopping are in the audit log.
-  - **Club logos of other clubs** (optional; portal admins):
-    Administration -> *Club logos*, below our own logo, lists the clubs we
-    play against this season (from the schedule);
-    more can be added by hand. Upload a logo for light mode and, if there
+  - **Other clubs and their logos** (optional; portal admins):
+    Administration -> *Club logos*, below our own logo. The clubs of our
+    leagues come from nuLiga: with the league tables the portal reads each
+    opponent team's page once and stores its club (nuLiga's club number -
+    two clubs of the same name stay apart). *Read from nuLiga* does it at
+    once. Opponents outside our nuLiga leagues (e.g. cup) are listed as
+    *Opponents without a club*: assign them to a club or make a club of
+    their own; clubs and teams can also be added by hand (a team assigned
+    by hand wins over nuLiga). Upload a logo for light mode and, if there
     is one, a variant for dark mode - without it the light logo sits on a
-    bright plate in dark mode. One logo stands for every team of the club
-    ("DJK Dipbach" for "DJK Dipbach II"). They show next to the team names
-    in the ticker, on the live screens and in the broadcasts; our own
-    teams show the club logo. Neither nuLiga nor Darthelfer provides
-    logos. They are part of the backup.
+    plate in dark mode. The logo shows next to every team of the club in
+    the ticker, on the live screens and in the broadcasts; teams not known
+    are matched by name ("DJK Dipbach III" like "DJK Dipbach II"). When
+    starting a broadcast the logo of each side can be chosen (or switched
+    off); portal admins can keep the chosen club for the team. Neither
+    nuLiga nor Darthelfer provides logos. They are part of the backup.
   - **On the TV:** the TV view and the code page start dark; *Light* /
     *Dark* switches (the TV remembers it). TVs without a wake lock (e.g. the
     LG webOS browser) get a silent black video looping behind the page: webOS

@@ -68,7 +68,7 @@ class AuditAction(models.TextChoices):
     LIVE_SCREEN_REVOKED = "live_screen_revoked", _("Live screen signed out")
     LIVE_BROADCAST_STARTED = "live_broadcast_started", _("Live broadcast started")
     LIVE_BROADCAST_STOPPED = "live_broadcast_stopped", _("Live broadcast stopped")
-    CLUB_LOGO_CHANGED = "club_logo_changed", _("Club logo of another club changed")
+    CLUB_CHANGED = "club_changed", _("Other club or its logo changed")
 
 
 class AuditLog(models.Model):
@@ -157,6 +157,8 @@ class LiveBroadcast(models.Model):
     guest = models.CharField(max_length=120, verbose_name=_("guest"))
     # Which side is ours: "home", "guest" or "" (neutral, another club's match).
     side = models.CharField(max_length=5, blank=True, default="")
+    # The club logo per side: {"home": <club id> | "none"}; missing = found by name.
+    logos = models.JSONField(default=dict, blank=True)
     started_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -186,14 +188,18 @@ class LiveBroadcast(models.Model):
         verbose_name_plural = _("live broadcasts")
 
 
-class ClubLogo(models.Model):
-    """The logo of a club (opponents, any club) - shown next to its teams in
-    the live ticker and on the live screens. "DJK Dipbach" also stands for
-    "DJK Dipbach II". Pictures in ``MEDIA_ROOT/club_logos``; our own club
-    uses the club logo of the header.
+class Club(models.Model):
+    """Another club (opponents, any club) - with its teams and, optionally,
+    its logo next to their names in the live ticker and on the live screens.
+
+    Clubs of our leagues come from nuLiga (``nuliga_id`` = nuLiga's club
+    number: two clubs of the same name stay apart); more can be added by
+    hand. Pictures in ``MEDIA_ROOT/club_logos``; our own club uses the club
+    logo of the header.
     """
 
-    name = models.CharField(max_length=120, unique=True, verbose_name=_("club"))
+    name = models.CharField(max_length=120, verbose_name=_("club"))
+    nuliga_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
     light = models.BooleanField(default=False)
     dark = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
@@ -210,5 +216,23 @@ class ClubLogo(models.Model):
 
     class Meta:
         ordering: ClassVar[list] = ["name"]
-        verbose_name = _("club logo")
-        verbose_name_plural = _("club logos")
+        verbose_name = _("club")
+        verbose_name_plural = _("clubs")
+
+
+class ClubTeam(models.Model):
+    """A team of another club: from nuLiga, or assigned by hand (e.g. a cup
+    opponent from another district or a team of a broadcast match)."""
+
+    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="teams")
+    # One team name belongs to one club.
+    name = models.CharField(max_length=120, unique=True, verbose_name=_("team"))
+    # nuLiga's team number ("teamtable"): read once.
+    nuliga_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
+    manual = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering: ClassVar[list] = ["name"]
