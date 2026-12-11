@@ -742,6 +742,24 @@ def _float(value) -> float | None:
         return None
 
 
+# The visits by points, as Darthelfer counts them: "0-9" includes the
+# visits without a point (counted once more on their own: ``zeros``).
+BUCKETS = (
+    "0Bis9", "10Bis19", "20Bis29", "30Bis39", "40Bis49", "50Bis59", "60Bis69", "70Bis79",
+    "80Bis89", "90Bis99", "100Bis109", "110Bis119", "120Bis129", "130Bis139", "140Bis149",
+    "150Bis159", "160Bis169", "170Bis180",
+)  # fmt: skip
+
+
+def _scores(values) -> list[int]:
+    return sorted((v for v in (_num(x) for x in values or []) if v), reverse=True)
+
+
+def _per_darts(points, darts) -> float | None:
+    """Points per visit (3 darts), as Darthelfer's averages."""
+    return round(points / darts * 3, 2) if darts else None
+
+
 def _player_stats(st: dict) -> dict:
     """The numbers Darthelfer shows for a player (or pair) - same keys for
     a game and for a whole matchday."""
@@ -749,8 +767,13 @@ def _player_stats(st: dict) -> dict:
     return {
         "average": _float(st.get("average")),
         "first9": _float(st.get("first9Average")),
+        "first12": _float(st.get("first12Average")),
+        "first15": _float(st.get("first15Average")),
         "darts": _num(st.get("anzahlWuerfeGesamt")),
         "points": _num(st.get("anzahlGeworfenerPunkteGesamt")),
+        # For the team's first-9 average (sums of points and darts).
+        "first9Points": _num(st.get("anzahlGeworfenerPunkteFirst9")),
+        "first9Darts": _num(st.get("anzahlWuerfeFirst9")),
         "legsWon": _num(st.get("gewonneneLegs")),
         "legsLost": _num(st.get("verloreneLegs")),
         "t100": _num(st.get("_100Plus")) or 0,
@@ -759,14 +782,12 @@ def _player_stats(st: dict) -> dict:
         "t180": _num(st.get("_180er")) or 0,
         "bestLeg": _num(st.get("bestLeg")) or None,
         "worstLeg": _num(st.get("worstLeg")) or None,
-        "highscores": sorted(
-            (_num(x) for x in st.get("highscores") or [] if _num(x)), reverse=True
-        )[:6],
-        "highFinishes": sorted(
-            (_num(x) for x in st.get("highfinishes") or [] if _num(x)), reverse=True
-        )[:6],
+        "highscores": _scores(st.get("highscores")),
+        "highFinishes": _scores(st.get("highfinishes")),
         "checkout": _float(st.get("doppelquote")),
         "doubles": [_num(st.get("anzahlDoppelgetroffen")), _num(st.get("anzahlDoppelwuerfe"))],
+        "scoring": [_num(st.get(f"aufnahmen{key}")) or 0 for key in BUCKETS],
+        "zeros": _num(st.get("aufnahmen0")) or 0,
     }
 
 
@@ -775,6 +796,12 @@ def _game_of(matchday: Matchday, entity_id: str) -> dict | None:
         if game.get("entityId") and game.get("entityId") == entity_id:
             return game
     return None
+
+
+def _clock(value) -> str:
+    """ "2026-12-10T19:07:42" -> "19:07"."""
+    match = re.search(r"T(\d{2}:\d{2})", str(value or ""))
+    return match.group(1) if match else ""
 
 
 def game_stats(matchday: Matchday, entity_id: str) -> dict | None:
@@ -818,17 +845,21 @@ def game_stats(matchday: Matchday, entity_id: str) -> dict | None:
     }
 
     def per_leg(side):
-        return {
-            _num(d.get("leg")): {
+        legs = {}
+        for d in side["legs"]:
+            shown = visits.get(d.get("id"), [])
+            legs[_num(d.get("leg"))] = {
                 "won": bool(d.get("gewonnen")),
                 "darts": _num(d.get("wuerfe")),
                 "average": _float(d.get("average")),
                 "first9": _float(d.get("first9Average")),
-                "visits": visits.get(d.get("id"), []),
+                "visits": shown,
+                # Left when the other side checked (Darthelfer: "(rest)").
+                "rest": shown[-1]["rest"] if shown and not d.get("gewonnen") else None,
+                "bull": bool(d.get("ausgebullt")),
                 "done": bool(d.get("abgeschlossen")),
             }
-            for d in side["legs"]
-        }
+        return legs
 
     home_legs, guest_legs = per_leg(sides[0]), per_leg(sides[1])
     legs = [
@@ -840,6 +871,8 @@ def game_stats(matchday: Matchday, entity_id: str) -> dict | None:
         "no": game.get("no"),
         "type": game.get("type") or "",
         "minutes": _num(data.get("dauer")),
+        "start": _clock(data.get("startzeitpunkt")),
+        "end": _clock(data.get("endezeitpunkt")),
         "home": {
             "name": sides[0]["name"] or game.get("home"),
             "stats": sides[0]["stats"],
@@ -854,8 +887,108 @@ def game_stats(matchday: Matchday, entity_id: str) -> dict | None:
     }
 
 
+def _team_total(players: list[dict]) -> dict:
+    """A team's numbers from its players (and pairs)."""
+
+    def total(key):
+        return sum(p[key] or 0 for p in players)
+
+    legs = [p["bestLeg"] for p in players if p["bestLeg"]]
+    worst = [p["worstLeg"] for p in players if p["worstLeg"]]
+    finishes = sorted((f for p in players for f in p["highFinishes"]), reverse=True)
+    return {
+        "average": _per_darts(total("points"), total("darts")),
+        "first9": _per_darts(total("first9Points"), total("first9Darts")),
+        "darts": total("darts"),
+        "points": total("points"),
+        "games": total("won"),
+        "legsWon": total("legsWon"),
+        "legsLost": total("legsLost"),
+        "t100": total("t100"),
+        "t140": total("t140"),
+        "t171": total("t171"),
+        "t180": total("t180"),
+        "bestLeg": min(legs) if legs else None,
+        "worstLeg": max(worst) if worst else None,
+        "highFinish": finishes[0] if finishes else None,
+        "highFinishes": finishes,
+        "highscores": sorted((h for p in players for h in p["highscores"]), reverse=True),
+        "scoring": [sum(p["scoring"][i] for p in players) for i in range(len(BUCKETS))],
+        "zeros": total("zeros"),
+    }
+
+
+def _highlights(players: list[dict]) -> list[dict]:
+    """The best of the match, as Darthelfer's highlights: one ranked list
+    each (empty lists left out). Ties share a place."""
+
+    def ranked(key, rows, value, low=False):
+        rows = sorted(rows, key=lambda r: (value(r) if low else -value(r), r["name"].casefold()))
+        out, place = [], 0
+        for i, r in enumerate(rows):
+            if i == 0 or value(r) != value(rows[i - 1]):
+                place = i + 1
+            out.append({"place": place, "id": r["id"], "name": r["name"], "side": r["side"],
+                        "value": value(r), "details": r.get("_details", [])})  # fmt: skip
+        return {"key": key, "rows": out} if out else None
+
+    def counted(values):
+        """[140, 100, 100] -> [[140, 1], [100, 2]]."""
+        seen: dict[int, int] = {}
+        for v in values:
+            seen[v] = seen.get(v, 0) + 1
+        return [[v, n] for v, n in sorted(seen.items(), reverse=True)]
+
+    lists = [
+        ranked("t180", [p for p in players if p["t180"]], lambda p: p["t180"]),
+        ranked("t171", [p for p in players if p["t171"]], lambda p: p["t171"]),
+        ranked(
+            "highFinishes",
+            [{**p, "_details": counted(p["highFinishes"])} for p in players if p["highFinishes"]],
+            lambda p: p["highFinishes"][0],
+        ),
+        ranked(
+            "highscores",
+            [{**p, "_details": counted(p["highscores"])} for p in players if p["highscores"]],
+            lambda p: len(p["highscores"]),
+        ),
+        ranked("bestLeg", [p for p in players if p["bestLeg"]], lambda p: p["bestLeg"], low=True),
+        ranked("worstLeg", [p for p in players if p["worstLeg"]], lambda p: p["worstLeg"]),
+        ranked("average", [p for p in players if p["average"]], lambda p: p["average"]),
+    ]
+    return [x for x in lists if x]
+
+
+def _game_averages(event_id: str) -> dict:
+    """{game id: (player 1 numbers, player 2 numbers, player 1 name)} from
+    Darthelfer's course of the match; {} when it cannot be read."""
+    try:
+        rows = _cached(f"dh-course-{event_id}", f"/api/public/tournamentverlauf/{event_id}")
+    except DarthelferError:
+        return {}
+    found = {}
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or not row.get("gameId"):
+            continue
+
+        def numbers(side):
+            side = side or {}
+            return {
+                "average": _float(side.get("average")),
+                "first9": _float(side.get("first9Average")),
+            }
+
+        found[row["gameId"]] = (
+            numbers(row.get("spieler1")),
+            numbers(row.get("spieler2")),
+            " ".join(str(row.get("spieler1Name") or "").split()),
+        )
+    return found
+
+
 def matchday_stats(matchday: Matchday) -> dict | None:
-    """Both teams of a linked matchday: totals and every player (or pair).
+    """Both teams of a linked matchday (or broadcast): totals, every player
+    (or pair), every game with both averages and the highlights.
 
     Home side first; the sides come from the league games (player 1 = home).
     """
@@ -869,9 +1002,9 @@ def matchday_stats(matchday: Matchday) -> dict | None:
         or {}
     )
     main = data.get("turnierMain") or {}
-    games = main.get("tournamentLeagueGameEntities") or []
-    home_ids = {g.get("player1Id") for g in games} - {None}
-    guest_ids = {g.get("player2Id") for g in games} - {None}
+    league = main.get("tournamentLeagueGameEntities") or []
+    home_ids = {g.get("player1Id") for g in league} - {None}
+    guest_ids = {g.get("player2Id") for g in league} - {None}
     names = {
         p.get("id"): " ".join(str(p.get("name") or "").split())
         for p in (main.get("tournamentPlayerEntities") or [])
@@ -886,41 +1019,35 @@ def matchday_stats(matchday: Matchday) -> dict | None:
         stats = _player_stats(st)
         stats["won"] = _num(st.get("gewonneneSpiele")) or 0
         stats["lost"] = _num(st.get("verloreneSpiele")) or 0
-        rows[side].append(
-            {"name": names.get(pid, ""), "pair": " / " in names.get(pid, ""), **stats}
-        )
-
-    def total(players):
-        points = sum(p["points"] or 0 for p in players)
-        darts = sum(p["darts"] or 0 for p in players)
-        legs = [p["bestLeg"] for p in players if p["bestLeg"]]
-        finishes = [f for p in players for f in p["highFinishes"]]
-        return {
-            "average": round(points / darts * 3, 2) if darts else None,
-            "darts": darts,
-            "legsWon": sum(p["legsWon"] or 0 for p in players),
-            "legsLost": sum(p["legsLost"] or 0 for p in players),
-            "t100": sum(p["t100"] for p in players),
-            "t140": sum(p["t140"] for p in players),
-            "t171": sum(p["t171"] for p in players),
-            "t180": sum(p["t180"] for p in players),
-            "bestLeg": min(legs) if legs else None,
-            "highFinish": max(finishes) if finishes else None,
-        }
+        name = names.get(pid, "")
+        rows[side].append({"id": pid, "name": name, "pair": " / " in name, "side": side, **stats})
 
     for players in rows.values():
         players.sort(key=lambda p: (p["pair"], -(p["average"] or 0)))
+
+    games = parse_tournament(data, True)["games"] if main else []
+    course = _game_averages(matchday.darthelfer_id) if games else {}
+    for game in games:
+        a, b, first = course.get(game["gameId"], ({}, {}, ""))
+        # The course names player 1 first; turned round if that is the guest.
+        if first and first == game["guest"] and first != game["home"]:
+            a, b = b, a
+        game["homeStats"], game["guestStats"] = a or None, b or None
+        game["homeId"], game["guestId"] = (game.pop("ids") + [None, None])[:2]
+
     return {
         "home": {
             "team": main.get("mannschaftHeim") or "",
-            "total": total(rows["home"]),
+            "total": _team_total(rows["home"]),
             "players": rows["home"],
         },
         "guest": {
             "team": main.get("mannschaftGast") or "",
-            "total": total(rows["guest"]),
+            "total": _team_total(rows["guest"]),
             "players": rows["guest"],
         },
+        "games": games,
+        "highlights": _highlights(rows["home"] + rows["guest"]),
     }
 
 

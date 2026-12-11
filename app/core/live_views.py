@@ -199,3 +199,13 @@ class LiveBroadcastStopView(LoginRequiredMixin, View):
             request, _("Live broadcast stopped: %(match)s.") % {"match": str(broadcast)}
         )
         return redirect("live_ticker")
+
+
+class LiveBroadcastStatsView(LoginRequiredMixin, View):
+    """JSON: the statistics of a broadcast or one of its games, read from
+    Darthelfer on request (nothing is stored) - as for a matchday."""
+
+    def get(self, request, pk, entity=None):
+        from app.core.views import stats_answer
+
+        return stats_answer(get_object_or_404(LiveBroadcast, pk=pk), entity)

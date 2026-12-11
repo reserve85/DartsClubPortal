@@ -407,23 +407,28 @@ class LiveStatsView(LoginRequiredMixin, View):
     read from Darthelfer on request (nothing is stored)."""
 
     def get(self, request, pk, entity=None):
-        from app.matchdays import darthelfer
         from app.matchdays.models import Matchday
 
-        matchday = get_object_or_404(Matchday, pk=pk)
-        if not matchday.darthelfer_id:
-            return JsonResponse({"error": "not linked"}, status=404)
-        try:
-            data = (
-                darthelfer.game_stats(matchday, entity)
-                if entity
-                else darthelfer.matchday_stats(matchday)
-            )
-        except darthelfer.DarthelferError:
-            return JsonResponse({"error": "unavailable"}, status=503)
-        if data is None:
-            return JsonResponse({"error": "not found"}, status=404)
-        return JsonResponse(data)
+        return stats_answer(get_object_or_404(Matchday, pk=pk), entity)
+
+
+def stats_answer(source, entity=None) -> JsonResponse:
+    """The statistics of a linked matchday or a live broadcast (both have
+    ``darthelfer_id`` and ``darthelfer_data``): one game (``entity``) or
+    the whole match."""
+    from app.matchdays import darthelfer
+
+    if not source.darthelfer_id:
+        return JsonResponse({"error": "not linked"}, status=404)
+    try:
+        data = (
+            darthelfer.game_stats(source, entity) if entity else darthelfer.matchday_stats(source)
+        )
+    except darthelfer.DarthelferError:
+        return JsonResponse({"error": "unavailable"}, status=503)
+    if data is None:
+        return JsonResponse({"error": "not found"}, status=404)
+    return JsonResponse(data)
 
 
 class OverviewView(LoginRequiredMixin, View):

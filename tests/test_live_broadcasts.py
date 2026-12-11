@@ -178,11 +178,127 @@ class TestTicker:
         assert live_broadcasts.is_active(b, now + timedelta(minutes=59))
         assert not live_broadcasts.is_active(b, now + timedelta(minutes=61))
 
-    def test_no_statistics_or_matchday_pages(self, member, season):
+    def test_finished_match_is_not_read_again(self, member, season):
+        # The ticker keeps asking while it is open (a stop on another phone
+        # shows everywhere); a finished match is not read from Darthelfer again.
+        _start(member)
+        b = LiveBroadcast.objects.get()
+        live_broadcasts.store(
+            b, live_broadcasts.read(b, timezone.now(), _tournament("abgeschlossen"))
+        )
+        LiveBroadcast.objects.update(
+            darthelfer_data={**b.darthelfer_data, "checked": "2000-01-01T00:00:00+00:00"}
+        )
+        with mock.patch.object(darthelfer, "fetch_json") as fetch:
+            [card] = inertia_props(member.get("/live/"))["matchdays"]
+        assert not fetch.called
+        assert card["darthelfer"]["finished"] is True
+
+    def test_stopped_on_another_phone(self, member, player_user, season, admin_client):
+        _start(member)
+        b = LiveBroadcast.objects.get()
+        assert len(self._ticker(admin_client)["matchdays"]) == 1
+        member.post(f"/live/broadcasts/{b.pk}/stop/")
+        # The other phone's next update (a partial reload) has it no more.
+        with mock.patch.object(darthelfer, "fetch_json", side_effect=_answers()):
+            response = admin_client.get(
+                "/live/",
+                HTTP_X_INERTIA="true",
+                HTTP_X_INERTIA_PARTIAL_DATA="matchdays,now",
+                HTTP_X_INERTIA_PARTIAL_COMPONENT="LiveTicker",
+            )
+        assert response.json()["props"]["matchdays"] == []
+
+    def test_no_matchday_statistics_behind_a_broadcast(self, member, season):
         _start(member)
         b = LiveBroadcast.objects.get()
         # The card's id is negative: no matchday's statistics behind it.
         assert member.get(f"/live/{b.pk}/stats/").status_code in (403, 404)
+
+
+@pytest.mark.django_db
+class TestStatistics:
+    """A broadcast has the statistics a linked matchday has."""
+
+    def _broadcast(self, member):
+        from django.core.cache import cache
+
+        from tests.test_darthelfer import _serve
+        from tests.test_derby import _derby_tournament
+
+        cache.clear()
+        with _serve(
+            {
+                "/api/public/tournament/gameshortinfos/": {"gameShortInfos": []},
+                "/api/public/tournament/": _derby_tournament("FC Fremd", "SV Weit"),
+            }
+        ):
+            member.post("/live/broadcasts/start/", {"url": URL, "side": ""})
+        return LiveBroadcast.objects.get()
+
+    def test_game(self, member, season):
+        from django.urls import reverse
+
+        from tests.test_darthelfer import _serve
+        from tests.test_derby import GAME
+
+        b = self._broadcast(member)
+        before = dict(b.darthelfer_data)
+        with _serve({f"/api/public/gameausarchiv/x01/{EID}/e2/": GAME}):
+            response = member.get(reverse("live_broadcast_game_stats", args=[b.pk, "e2"]))
+        data = response.json()
+        assert data["home"]["name"] == "Ben" and data["guest"]["name"] == "Dora"
+        assert data["guest"]["won"] and data["guest"]["stats"]["t180"] == 1
+        assert data["legs"][0]["guest"]["visits"] == [{"score": 140, "rest": 361}]
+        b.refresh_from_db()
+        assert b.darthelfer_data == before  # a display only
+
+    def test_match_totals(self, member, season):
+        from django.urls import reverse
+
+        from tests.test_darthelfer import _serve
+        from tests.test_derby import _derby_tournament
+
+        b = self._broadcast(member)
+        with _serve({"/api/public/tournament/": _derby_tournament("FC Fremd", "SV Weit")}):
+            data = member.get(reverse("live_broadcast_stats", args=[b.pk])).json()
+        assert data["home"]["team"] == "FC Fremd"
+        assert [p["name"] for p in data["home"]["players"]] == ["Anna"]
+        assert [p["name"] for p in data["guest"]["players"]] == ["Dora"]
+
+    def test_unknown_game_is_not_fetched(self, member, season):
+        from django.urls import reverse
+
+        b = self._broadcast(member)
+        with mock.patch.object(darthelfer, "fetch_json") as fetch:
+            response = member.get(reverse("live_broadcast_game_stats", args=[b.pk, "elsewhere"]))
+        assert response.status_code == 404 and not fetch.called
+
+    def test_darthelfer_down(self, member, season):
+        from django.urls import reverse
+
+        from tests.test_darthelfer import _serve
+
+        b = self._broadcast(member)
+        with _serve({}):
+            response = member.get(reverse("live_broadcast_game_stats", args=[b.pk, "e2"]))
+        assert response.status_code == 503
+
+    def test_needs_login(self, member, season):
+        from django.urls import reverse
+
+        b = self._broadcast(member)
+        assert Client().get(reverse("live_broadcast_stats", args=[b.pk])).status_code == 302
+
+    def test_not_for_a_live_screen(self, member, season):
+        from django.urls import reverse
+
+        from tests.test_live_screens import _screen_client
+
+        b = self._broadcast(member)
+        screen_client, _ = _screen_client(member)
+        response = screen_client.get(reverse("live_broadcast_stats", args=[b.pk]))
+        assert response.status_code in (302, 403, 404)
 
 
 @pytest.mark.django_db

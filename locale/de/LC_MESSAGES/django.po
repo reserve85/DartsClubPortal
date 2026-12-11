@@ -5965,3 +5965,66 @@ msgstr "Andere Vereine"
 
 msgid "or a new club"
 msgstr "oder einem neuen Verein"
+
+msgid "Average per leg"
+msgstr "Average je Leg"
+
+msgid "Bull-out"
+msgstr "Ausbullen"
+
+msgid "Doubles"
+msgstr "Doppel"
+
+msgid "F9"
+msgstr "F9"
+
+msgid "First 12 average"
+msgstr "First-12-Average"
+
+msgid "First 15 average"
+msgstr "First-15-Average"
+
+msgid "Highlights"
+msgstr "Highlights"
+
+msgid "Lost"
+msgstr "Verloren"
+
+msgid "Match statistics"
+msgstr "Statistik der Begegnung"
+
+msgid "No games yet."
+msgstr "Noch keine Spiele."
+
+msgid "No highlights yet."
+msgstr "Noch keine Highlights."
+
+msgid "No legs yet."
+msgstr "Noch keine Legs."
+
+msgid "Points"
+msgstr "Punkte"
+
+msgid "Rest %(n)s"
+msgstr "Rest %(n)s"
+
+msgid "Scoring"
+msgstr "Aufnahmen"
+
+msgid "Tap a leg for every visit (score · rest). The leg's winner in green with the darts needed, the other side with the rest left."
+msgstr "Ein Leg antippen für jede Aufnahme (Punkte · Rest). Der Gewinner des Legs grün mit den benötigten Darts, die andere Seite mit dem Rest."
+
+msgid "Visits by points"
+msgstr "Aufnahmen nach Punkten"
+
+msgid "Won"
+msgstr "Gewonnen"
+
+msgid "Worst leg (darts)"
+msgstr "Schlechtestes Leg (Darts)"
+
+msgid "without a point: %(a)s / %(b)s"
+msgstr "ohne Punkt: %(a)s / %(b)s"
+
+msgid "without a point: %(n)s"
+msgstr "ohne Punkt: %(n)s"

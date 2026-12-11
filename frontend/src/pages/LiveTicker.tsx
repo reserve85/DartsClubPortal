@@ -209,7 +209,6 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
   }, [views]);
   const partyDone = useCallback(() => setParty((p) => p.slice(1)), []);
 
-  const active = matchdays.some((m) => !m.darthelfer?.finished);
   const live = matchdays.filter((m) => m.darthelfer?.live).length;
   // The games of each matchday: shown by default with at most one live
   // matchday; with several, the boards of all of them fit on one screen.
@@ -217,10 +216,10 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
   const [chosen, setChosen] = useState<boolean | null>(null);
   const showGames = chosen ?? live < 2;
   const seconds = live && !realtime ? LIVE_SECONDS : IDLE_SECONDS;
-  // The TV view keeps asking: a new day, a matchday that starts.
-  const polling = active || tv;
+  // Always asking, also when every match is finished: a broadcast that a
+  // member stops (or starts) on another phone, a new day, a matchday that
+  // starts. Asking while nothing runs costs the server next to nothing.
   useEffect(() => {
-    if (!polling) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") // AJAX: only the data, the page stays where it is (no reload, no jump).
         router.reload({ only: ["matchdays", "now"] });
@@ -234,7 +233,7 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", back);
     };
-  }, [polling, seconds]);
+  }, [seconds]);
 
   const celebration = party.length > 0 && <PointCelebration key={party[0].key} item={party[0]} onDone={partyDone} />;
   if (tv) {
@@ -443,9 +442,10 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
   const pair = (home: string, guest: string) => (m.homeIsOwn ? [home, guest] : [guest, home]);
   const legs = (a: number | null, b: number | null) => (m.homeIsOwn ? [a, b] : [b, a]);
   const onBoard = new Set(boards.filter((b) => !b.done && b.game !== null).map((b) => b.game));
-  const statsOf = (g: Game) => `/live/${m.id}/game/${g.entityId}/`;
-  // Statistics come with matchdays (not with a broadcast).
-  const stats = !tv && !m.broadcast;
+  // A broadcast's card has a negative id (never a matchday's).
+  const statsBase = m.broadcast ? `/live/broadcasts/${-m.id}/` : `/live/${m.id}/`;
+  const statsOf = (g: Game) => `${statsBase}game/${g.entityId}/`;
+  const stats = !tv;
   const neutral = !!m.broadcast?.neutral;
   // A board of a league game opens that game live.
   const openBoard = (no: number | null) => {
@@ -498,7 +498,7 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
             variant="subtle"
             color="gray"
             leftSection={<IconChartBar size={13} />}
-            onClick={() => setMdStats(`/live/${m.id}/stats/`)}
+            onClick={() => setMdStats(`${statsBase}stats/`)}
           >
             {t("Statistics")}
           </Button>
@@ -519,7 +519,13 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
         )}
         </Group>}
       </Group>
-      <MatchdayStatsModal url={mdStats} swap={!m.homeIsOwn} names={[m.team, m.opponent]} onClose={() => setMdStats(null)} />
+      <MatchdayStatsModal
+        url={mdStats}
+        swap={!m.homeIsOwn}
+        names={[m.team, m.opponent]}
+        onClose={() => setMdStats(null)}
+        onGame={(entityId, no) => setGameStats({ url: `${statsBase}game/${entityId}/`, no })}
+      />
       <GameStatsModal
         url={gameStats?.url ?? null}
         no={gameStats?.no ?? null}

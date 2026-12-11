@@ -297,7 +297,9 @@ def refresh_stale(broadcasts, seconds: int = 10) -> None:
     stale = [
         b
         for b in broadcasts
-        if (checked := _checked(b)) is None or now - checked >= timedelta(seconds=seconds)
+        # A finished match does not change any more.
+        if not (b.darthelfer_data or {}).get("closedAt")
+        and ((checked := _checked(b)) is None or now - checked >= timedelta(seconds=seconds))
     ]
     if not stale:
         return

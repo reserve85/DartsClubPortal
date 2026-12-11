@@ -143,6 +143,16 @@ urlpatterns += i18n_patterns(
                 live_views.LiveBroadcastStopView.as_view(),
                 name="live_broadcast_stop",
             ),
+            path(
+                "live/broadcasts/<int:pk>/stats/",
+                live_views.LiveBroadcastStatsView.as_view(),
+                name="live_broadcast_stats",
+            ),
+            path(
+                "live/broadcasts/<int:pk>/game/<slug:entity>/",
+                live_views.LiveBroadcastStatsView.as_view(),
+                name="live_broadcast_game_stats",
+            ),
             path("live/<int:pk>/stats/", core_views.LiveStatsView.as_view(), name="live_stats"),
             path(
                 "live/<int:pk>/game/<slug:entity>/",

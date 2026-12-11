@@ -276,6 +276,45 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .cmp-name { overflow-wrap: anywhere; }
 .stats-table th { white-space: nowrap; }
 @media (max-width: 36em) { .cmp-name { font-size: 13px; } .cmp-head { gap: 8px; } }
+/* Statistics: tabs, visits by points (mirrored bars), players, games, highlights. */
+.stats-tabs { position: sticky; top: 0; z-index: 2; }
+.score-chart { font-variant-numeric: tabular-nums; }
+.score-row { display: grid; grid-template-columns: 1fr 5.2em 1fr; align-items: center; gap: 8px; }
+.score-chart.is-single .score-row { grid-template-columns: 5.2em 1fr; }
+.score-chart.is-legs .score-row { grid-template-columns: 1fr 4.6em 1fr; }
+.score-label { font-size: 11px; font-weight: 700; color: var(--mantine-color-dimmed); text-align: center; white-space: nowrap; }
+.score-bar { position: relative; height: 20px; display: flex; align-items: center; border-radius: 5px; background: var(--mantine-color-default-hover); overflow: hidden; }
+.score-bar.is-a { justify-content: flex-end; }
+.score-fill { position: absolute; top: 0; bottom: 0; background: var(--mantine-color-blue-filled); opacity: .55; border-radius: 5px; }
+.score-bar.is-a .score-fill { right: 0; }
+.score-bar.is-b .score-fill { left: 0; }
+.score-fill.is-high { background: var(--mantine-color-orange-filled); opacity: .75; }
+.score-fill.is-won { background: var(--mantine-color-teal-filled); opacity: .8; }
+.score-count { position: relative; font-size: 12px; font-weight: 800; padding: 0 6px; }
+.chip-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.figure { border: 1px solid var(--mantine-color-default-border); border-radius: 10px; padding: 8px 10px; }
+@media (min-width: 36em) { .figures { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ratio-bar { height: 8px; border-radius: 99px; overflow: hidden; background: var(--mantine-color-red-filled); opacity: .85; }
+.ratio-won { display: block; height: 100%; background: var(--mantine-color-teal-filled); }
+.back-link { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0; background: var(--mantine-color-default-hover); }
+.player-card { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--mantine-color-default-border); border-radius: 12px; }
+.player-card:hover { background: var(--mantine-color-default-hover); }
+.player-card.is-pair { border-style: dashed; }
+.player-card-go { flex-shrink: 0; color: var(--mantine-color-dimmed); }
+.match-game { display: grid; grid-template-columns: 1.4em 1fr auto 1fr; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 10px; }
+.match-game:nth-child(odd) { background: var(--mantine-color-default-hover); }
+.match-game.is-link { cursor: pointer; }
+.match-game.is-link:hover { outline: 1px solid var(--mantine-color-default-border); }
+.match-game > * { min-width: 0; }
+.match-game-score { font-size: 18px; min-width: 2.6em; text-align: center; }
+.rank-row { display: grid; grid-template-columns: 2em 1fr auto; align-items: center; gap: 8px; padding: 6px 12px; }
+.rank-row:nth-child(odd) { background: var(--mantine-color-default-hover); }
+.rank-row > * { min-width: 0; }
+.side-dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; flex-shrink: 0; }
+.side-dot.is-left { background: var(--mantine-color-blue-filled); }
+.side-dot.is-right { background: var(--mantine-color-gray-6); }
+.leg-box.is-open { border-color: var(--mantine-color-blue-filled); }
 
 /* TV view of the live ticker (club house screen): no app shell, laid out
    for 1280 px and scaled up (zoom) on larger screens. */
