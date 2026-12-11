@@ -238,3 +238,6 @@ frontend/node_modules/
 
 # Local, never committed: live compose files with secrets
 private/
+
+# Claude project context (internal notes, live URLs)
+.claude/DartsClubPortal-project-context.md
