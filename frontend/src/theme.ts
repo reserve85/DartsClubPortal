@@ -16,6 +16,7 @@ import {
   type MantineColorsTuple,
   Menu,
   Modal,
+  MultiSelect,
   NumberInput,
   Paper,
   Select,
@@ -24,6 +25,7 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
+import { TOUCH } from "./touch";
 import { DatePickerInput, TimePicker } from "@mantine/dates";
 
 // Club blue (#206bc4) and dart orange (#f76707) as 10-shade palettes.
@@ -61,9 +63,12 @@ export const theme = createTheme({
     InputWrapper: InputWrapper.extend({ defaultProps: { inputWrapperOrder: ["label", "input", "description", "error"] } }),
     TextInput: TextInput.extend({ defaultProps: { size: "md" } }),
     NumberInput: NumberInput.extend({ defaultProps: { size: "md" } }),
+    // Phone / tablet: tapping a dropdown opens the list, never the keyboard
+    // (a searchable one would pop it up and cover half the list).
     Select: Select.extend({
-      defaultProps: { size: "md", allowDeselect: false, comboboxProps: { shadow: "md" } },
+      defaultProps: { size: "md", allowDeselect: false, comboboxProps: { shadow: "md" }, ...(TOUCH ? { inputMode: "none" as const } : {}) },
     }),
+    MultiSelect: MultiSelect.extend({ defaultProps: TOUCH ? { inputMode: "none" as const } : {} }),
     DatePickerInput: DatePickerInput.extend({ defaultProps: { size: "md", valueFormat: "DD.MM.YYYY" } }),
     TimePicker: TimePicker.extend({ defaultProps: { size: "md", format: "24h" } }),
     SegmentedControl: SegmentedControl.extend({ defaultProps: { radius: "xl" } }),

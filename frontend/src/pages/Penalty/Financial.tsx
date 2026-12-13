@@ -7,6 +7,7 @@ import { confirmPost } from "../../components/elo";
 import { PlayerAvatar } from "../../components/PlayerAvatar";
 import { EmptyState, PageHeader } from "../../components/ui";
 import { useFormat, useT } from "../../i18n";
+import { TOUCH } from "../../touch";
 
 interface Bal { playerId: number; name: string; avatar: string; total: number; paid: number; balance: number; isCaptain: boolean; isCashier: boolean }
 interface PenaltyRow { id: number; date: string; player: string; matchday: string; matchdayId: number; description: string; amount: number }
@@ -234,7 +235,7 @@ export default function Financial({ seasons, seasonId, teams, teamId, own, team 
         {pay && (
           <>
             <Group mb="md"><PlayerAvatar name={pay.row.name} src={pay.row.avatar} size={40} /><Box><Text fw={700}>{pay.row.name}</Text><Text size="xs" c="dimmed">{pay.payout ? t("Credit") : t("Penalties open")}: {f.euro(Math.abs(pay.row.balance))}</Text></Box></Group>
-            <NumberInput label={t("Amount (EUR)")} value={amount} onChange={setAmount} min={0.01} max={pay.payout ? Math.abs(pay.row.balance) : undefined} decimalScale={2} fixedDecimalScale decimalSeparator={f.decimalSeparator} step={1} suffix=" €" data-autofocus />
+            <NumberInput label={t("Amount (EUR)")} value={amount} onChange={setAmount} min={0.01} max={pay.payout ? Math.abs(pay.row.balance) : undefined} decimalScale={2} fixedDecimalScale decimalSeparator={f.decimalSeparator} step={1} suffix=" €" data-autofocus={!TOUCH || undefined} />
             <Group mt="lg" justify="flex-end">
               <Button color="gray" onClick={() => setPay(null)}>{t("Cancel")}</Button>
               <Button color="green" onClick={submitPay} disabled={!amount || Number(amount) <= 0}>{pay.payout ? t("Pay out") : t("Record payment")}</Button>

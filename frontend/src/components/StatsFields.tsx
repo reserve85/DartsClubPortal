@@ -123,6 +123,8 @@ export function StatsFields({
         // Locked only when nothing is entered and the player won no leg.
         disabled={decided && won[side] === 0 && values[`${side}_high_finishes`].length === 0}
         splitChars={[",", " ", ";"]}
+        // Number pad with a comma (the comma adds the next value).
+        inputMode="decimal"
         value={values[`${side}_high_finishes`]}
         onChange={tags(`${side}_high_finishes`, hfOk, (v) =>
           t("%(v)s is no possible high finish (%(min)s–%(max)s, no bogey numbers).", { v, min: limits.hfMin, max: limits.hfMax }),
@@ -135,6 +137,8 @@ export function StatsFields({
         placeholder={`${limits.ldMin}–${limits.ldMax}`}
         disabled={decided && won[side] === 0 && values[`${side}_low_darts`].length === 0}
         splitChars={[",", " ", ";"]}
+        // Number pad with a comma (the comma adds the next value).
+        inputMode="decimal"
         value={values[`${side}_low_darts`]}
         onChange={tags(`${side}_low_darts`, ldOk, (v) =>
           t("%(v)s is not possible: a leg takes %(min)s to %(max)s darts here.", { v, min: limits.ldMin, max: limits.ldMax }),
