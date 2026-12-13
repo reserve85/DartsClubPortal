@@ -41,8 +41,8 @@ MAX_BYTES = 8_000_000
 USER_AGENT = "DartsClubPortal (+https://github.com/reserve85/DartsClubPortal)"
 LEAGUE = "LIGASPIELTAG"
 NEW, LIVE, CLOSED = "neu", "gestartet", "abgeschlossen"
-# A running matchday is followed from 1 hour before to 8 hours after its start.
-BEFORE, AFTER = timedelta(hours=1), timedelta(hours=8)
+# A running matchday is followed from 1.5 hours before to 8 hours after its start.
+BEFORE, AFTER = timedelta(hours=1, minutes=30), timedelta(hours=8)
 MAX_OPERATORS = 40
 MAX_BACKFILL = 5
 

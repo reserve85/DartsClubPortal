@@ -317,16 +317,16 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
         subtitle={[dayjs(now).format("dd, DD.MM.YYYY"), live ? t("%(n)s live", { n: live }) : null].filter(Boolean).join(" · ")}
         left={<IconBroadcast size={40} stroke={1.5} />}
         actions={
-          <Group gap="md" wrap="wrap" justify="flex-end">
+          <Group gap="md" wrap="wrap" justify="flex-end" className="ticker-actions">
             {broadcastUrls && <StartBroadcastButton urls={broadcastUrls} />}
             {views.some((v) => v.games.length > 0) && (
               <Switch checked={showGames} onChange={(e) => setChosen(e.currentTarget.checked)} label={t("Game overview")} />
             )}
-            <Button component={Link} href="/schedule/" variant="default">
+            <Button component={Link} href="/schedule/" color="gray">
               {t("Schedule")}
             </Button>
             <Button
-              variant="default"
+              color="gray"
               visibleFrom="sm"
               leftSection={<IconDeviceTv size={16} />}
               title={t("Full screen for a TV in the club house: no menu, large, the screen stays on.")}
@@ -341,7 +341,7 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
             <Button
               component={Link}
               href="/live/screens/"
-              variant="default"
+              color="gray"
               visibleFrom="sm"
               leftSection={<IconQrcode size={16} />}
               title={t("Screens that show the live view without an account")}
@@ -409,7 +409,7 @@ function TvHint({ url }: { url: string }) {
             </CopyButton>
           </Group>
           <Group gap="xs">
-            <Button component={Link} href="/live/screens/" size="compact-sm" variant="default" leftSection={<IconQrcode size={14} />}>
+            <Button component={Link} href="/live/screens/" size="compact-sm" color="gray" leftSection={<IconQrcode size={14} />}>
               {t("Live screens")}
             </Button>
           </Group>
@@ -1035,12 +1035,12 @@ function TvView({ now, live, realtime, celebration, upcoming, screen = false, ch
               <Group gap="xs" wrap="nowrap" className="tv-controls">
                 <TvSchemeButton />
                 {canFull && !full && (
-                  <Button variant="default" leftSection={<IconMaximize size={16} />} onClick={() => document.documentElement.requestFullscreen().catch(() => undefined)}>
+                  <Button color="gray" leftSection={<IconMaximize size={16} />} onClick={() => document.documentElement.requestFullscreen().catch(() => undefined)}>
                     {t("Full screen")}
                   </Button>
                 )}
                 {!screen && (
-                  <Button variant="default" leftSection={<IconX size={16} />} onClick={leave}>
+                  <Button color="gray" leftSection={<IconX size={16} />} onClick={leave}>
                     {t("Exit TV view")}
                   </Button>
                 )}

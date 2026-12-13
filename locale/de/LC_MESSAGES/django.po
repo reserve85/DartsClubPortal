@@ -3638,7 +3638,7 @@ msgid "Choose both players and the result."
 msgstr "Wähle beide Spieler und das Ergebnis."
 
 msgid "Choose player"
-msgstr "Spieler wählen"
+msgstr "Auswählen"
 
 msgid "Choose two players who have played each other."
 msgstr "Wähle zwei Spieler, die schon gegeneinander gespielt haben."

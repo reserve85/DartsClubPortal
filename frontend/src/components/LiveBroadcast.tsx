@@ -192,7 +192,7 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
           <Stack gap={6}>
             <MatchCard m={picked} picked onPick={() => undefined} />
             <Group gap="sm">
-              <Button variant="default" size="xs" onClick={() => setUrl("")}>
+              <Button color="gray" size="xs" onClick={() => setUrl("")}>
                 {t("Choose another match")}
               </Button>
               {loading && <Loader size="xs" />}
@@ -268,6 +268,9 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
           </Text>
           <SegmentedControl
             fullWidth
+            // Phone: one option per line, long club names stay readable.
+            orientation={phone ? "vertical" : "horizontal"}
+            radius={phone ? "md" : undefined}
             value={side}
             onChange={setSide}
             data={[
@@ -294,14 +297,17 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
               const logo = picked === "none" ? null : picked ? clubs.find((c) => String(c.id) === picked)?.logo ?? null : autoLogo;
               const auto = ours && ownLogo ? t("automatic: our logo") : info?.logo ? t("automatic: %(club)s", { club: clubs.find((c) => c.id === info.club)?.name ?? "" }) : t("automatic: none found");
               return (
-                <Group key={key} gap="sm" wrap="nowrap">
-                  <span style={{ width: 32, display: "inline-flex", justifyContent: "center" }}>
-                    {logo ? <TeamLogo logo={logo} size={32} /> : null}
-                  </span>
-                  <Text size="sm" fw={600} style={{ flex: "1 1 40%", minWidth: 0 }} lineClamp={2}>{team}</Text>
+                // Phone: team name beside the logo, the choice below at full width.
+                <Group key={key} gap="sm" wrap={phone ? "wrap" : "nowrap"}>
+                  {(logo || !phone) && (
+                    <span style={{ width: 32, display: "inline-flex", justifyContent: "center" }}>
+                      {logo ? <TeamLogo logo={logo} size={32} /> : null}
+                    </span>
+                  )}
+                  <Text size="sm" fw={600} style={{ flex: phone ? "1 1 0" : "1 1 40%", minWidth: 0 }} lineClamp={2}>{team}</Text>
                   <Select
                     size="xs"
-                    style={{ flex: "1 1 55%" }}
+                    style={phone ? { flex: "1 1 100%" } : { flex: "1 1 55%" }}
                     value={picked}
                     onChange={(v) => setChoice((c) => ({ ...c, [key]: v ?? "" }))}
                     allowDeselect={false}
@@ -311,7 +317,8 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
                       { value: "none", label: t("without logo") },
                       ...clubs.map((c) => ({ value: String(c.id), label: c.name })),
                     ]}
-                    comboboxProps={{ withinPortal: true }}
+                    // Start-aligned: centred, the list slid off the right edge on a phone.
+                    comboboxProps={{ withinPortal: true, position: "bottom-start" }}
                   />
                 </Group>
               );
@@ -323,7 +330,7 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
         </Paper>
       )}
       <Group justify="flex-end">
-        <Button variant="default" onClick={onDone}>{t("Cancel")}</Button>
+        <Button color="gray" onClick={onDone}>{t("Cancel")}</Button>
         <Button
           leftSection={<IconPlayerPlay size={16} />}
           disabled={!ok}

@@ -443,3 +443,17 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .match-pick:hover:not(:disabled) { background: var(--mantine-color-default-hover); }
 .match-pick:disabled { opacity: 0.5; cursor: not-allowed; }
 .match-pick.is-picked { border-color: var(--mantine-color-blue-5); box-shadow: 0 0 0 1px var(--mantine-color-blue-5); cursor: default; }
+
+/* iPhone / iPad: Safari zooms into any field whose text is smaller than
+   16px as soon as it gets the focus, and stays zoomed in. 16px there keeps
+   the page as it is (pinch zoom still works, unlike maximum-scale=1). */
+@supports (-webkit-touch-callout: none) {
+  @media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .mantine-Input-input { font-size: 16px !important; }
+  }
+}
+
+/* Live ticker head on a phone: the buttons start at the left like the title. */
+@media (max-width: 36em) {
+  .ticker-actions { justify-content: flex-start !important; }
+}

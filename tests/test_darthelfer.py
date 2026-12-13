@@ -369,6 +369,19 @@ class TestSchedule:
         assert darthelfer.due_refresh(start + timedelta(minutes=31)) == []
         assert darthelfer.due_refresh(start + timedelta(minutes=33)) != []
 
+    def test_followed_from_an_hour_and_a_half_before(self, home_md):
+        start = timezone.make_aware(datetime(2026, 12, 19, 19, 0))
+        checked = (start - timedelta(minutes=100)).isoformat()
+        Matchday.objects.filter(pk=home_md.pk).update(
+            darthelfer_id="e1",
+            start_time=time(19, 0),
+            darthelfer_data={"state": "neu", "checked": checked},
+        )
+        # 95 minutes before: not yet followed (an hourly check at most).
+        assert darthelfer.due_refresh(start - timedelta(minutes=95)) == []
+        # 85 minutes before: followed every few minutes.
+        assert [m.pk for m in darthelfer.due_refresh(start - timedelta(minutes=85))] == [home_md.pk]
+
     def test_finished_and_read_is_left_alone(self, home_md):
         Matchday.objects.filter(pk=home_md.pk).update(
             darthelfer_id="e1", darthelfer_data={"state": "abgeschlossen", "played": 16}

@@ -98,8 +98,9 @@ function LiveBanner({ live }: { live: LiveNow[] }) {
             <Stack gap={2} mt={4}>
               {live.map((m) => (
                 <Group key={m.id} gap={8} wrap="nowrap">
-                  <Text fw={700} truncate>{m.team} – {m.opponent}</Text>
-                  {m.score && <Badge color="red" variant="filled" size="lg" className="num">{m.score}</Badge>}
+                  <Text fw={700} truncate style={{ minWidth: 0 }}>{m.team} – {m.opponent}</Text>
+                  {/* The score never shrinks: the names give way first. */}
+                  {m.score && <Badge color="red" variant="filled" size="lg" className="num" style={{ flexShrink: 0, overflow: "visible" }}>{m.score}</Badge>}
                   {m.total ? <Text size="xs" c="dimmed" visibleFrom="xs">{m.played}/{m.total}</Text> : null}
                 </Group>
               ))}

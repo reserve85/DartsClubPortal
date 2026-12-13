@@ -191,8 +191,6 @@ class LiveTickerView(View):
         return response
 
     def _ticker(self, request, screen=None):
-        from datetime import timedelta
-
         from app.matchdays import darthelfer
         from app.matchdays.models import Matchday, Season
         from app.players.models import PlayerTeam
@@ -213,7 +211,7 @@ class LiveTickerView(View):
                 if (
                     m.darthelfer_id
                     and state != darthelfer.CLOSED
-                    and (state == darthelfer.LIVE or start - timedelta(minutes=30) <= now)
+                    and (state == darthelfer.LIVE or start - darthelfer.BEFORE <= now)
                 ):
                     follow.append(m)
             # Read in parallel: one slow answer must not hold up the page.

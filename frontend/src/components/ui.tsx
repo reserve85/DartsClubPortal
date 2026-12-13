@@ -46,7 +46,8 @@ export function StatTile({ label, value, color }: { label: string; value: ReactN
       <Text size="xs" tt="uppercase" fw={700} c="dimmed" style={{ letterSpacing: ".05em" }}>
         {label}
       </Text>
-      <Text fw={800} fz={22} c={color} className="num" mt={2}>
+      {/* Smaller on a narrow phone, so "55,00 €" stays on one line. */}
+      <Text fw={800} fz="clamp(16px, 4.6vw, 22px)" c={color} className="num" mt={2}>
         {value}
       </Text>
     </Paper>
