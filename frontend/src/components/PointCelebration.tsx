@@ -35,8 +35,9 @@ function Names({ names, className }: { names: string; className: string }) {
 }
 
 const SPARKS = 14;
-// ms, keep in step with the CSS in app.css (.boom-*, .calm-*)
-const DURATION = { ours: 6000, theirs: 4500 };
+// ms, keep in step with the CSS in app.css (.boom-overlay, .is-calm): long
+// enough that the people in the club house turn round and still see it.
+const DURATION = { ours: 12000, theirs: 9000 };
 
 /**
  * A game of a live matchday is decided (live ticker). Ours: the club logo

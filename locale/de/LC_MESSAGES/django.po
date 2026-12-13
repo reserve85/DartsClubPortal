@@ -5975,6 +5975,18 @@ msgstr "Ausbullen"
 msgid "Doubles"
 msgstr "Doppel"
 
+msgid "Singles"
+msgstr "Einzel"
+
+msgid "Open at Darthelfer"
+msgstr "Bei Darthelfer öffnen"
+
+msgid "Choose another match"
+msgstr "Anderes Spiel wählen"
+
+msgid "Show all (%(n)s)"
+msgstr "Alle anzeigen (%(n)s)"
+
 msgid "F9"
 msgstr "F9"
 

@@ -1,6 +1,6 @@
-import { Badge, Box, Center, Group, Loader, Modal, SegmentedControl, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Badge, Box, Button, Center, Group, Loader, Modal, SegmentedControl, Stack, Text, UnstyledButton } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { IconArrowLeft, IconChevronDown, IconChevronRight, IconChevronUp } from "@tabler/icons-react";
+import { IconArrowLeft, IconChevronDown, IconChevronRight, IconChevronUp, IconExternalLink } from "@tabler/icons-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "../i18n";
 import type { Board, BoardSide } from "./darthelferLive";
@@ -116,10 +116,19 @@ function useJson<T>(url: string | null) {
   return state;
 }
 
-function Shell({ opened, onClose, title, children }: { opened: boolean; onClose: () => void; title: ReactNode; children: ReactNode }) {
+function Shell({ opened, onClose, title, link, children }: { opened: boolean; onClose: () => void; title: ReactNode; link?: string; children: ReactNode }) {
+  const t = useT();
   const phone = useMediaQuery("(max-width: 36em)");
   return (
     <Modal opened={opened} onClose={onClose} title={title} size="lg" fullScreen={phone} centered classNames={{ title: "stats-title" }}>
+      {/* The match at Darthelfer, for everything the portal does not show. */}
+      {link && (
+        <Group justify="flex-end" mb="xs">
+          <Button component="a" href={link} target="_blank" rel="noopener noreferrer" variant="light" color="gray" size="compact-xs" rightSection={<IconExternalLink size={12} />}>
+            {t("Open at Darthelfer")}
+          </Button>
+        </Group>
+      )}
       {children}
     </Modal>
   );
@@ -471,7 +480,7 @@ type GameTab = "compare" | "legs" | "scoring";
  * visits by points. A running game (``live``: its board) shows the game so
  * far instead, live.
  */
-export function GameStatsModal({ url, swap, onClose, live = null, no = null }: { url: string | null; swap: boolean; onClose: () => void; live?: Board | null; no?: number | null }) {
+export function GameStatsModal({ url, swap, onClose, live = null, no = null, link }: { url: string | null; swap: boolean; onClose: () => void; live?: Board | null; no?: number | null; link?: string }) {
   const t = useT();
   const running = !!live && !live.done;
   const { data, error } = useJson<GameStats>(running ? null : url);
@@ -484,7 +493,7 @@ export function GameStatsModal({ url, swap, onClose, live = null, no = null }: {
   const legs = data ? data.legs.map((l) => ({ leg: l.leg, a: swap ? l.guest : l.home, b: swap ? l.home : l.guest })) : [];
   const time = data ? [data.start && data.end ? `${data.start}–${data.end}` : data.start, data.minutes ? t("%(n)s min.", { n: data.minutes }) : ""].filter(Boolean).join(" · ") : "";
   return (
-    <Shell opened={!!url} onClose={onClose} title={<>{title}{data?.type === "DP" ? <Badge ml={8} variant="light" color="gray" size="sm">{t("Doubles")}</Badge> : null}</>}>
+    <Shell opened={!!url} onClose={onClose} link={link} title={<>{title}{data?.type === "DP" ? <Badge ml={8} variant="light" color="gray" size="sm">{t("Doubles")}</Badge> : null}</>}>
       {board ? (
         <LiveGame board={board} swap={swap} />
       ) : !data || !a || !b ? (
@@ -756,7 +765,7 @@ type MatchTab = "teams" | "players" | "games" | "highlights";
  * player (a tap: all of the player's figures and games), every game with
  * both averages, and the highlights. A game opens its own statistics.
  */
-export function MatchdayStatsModal({ url, swap, names, onClose, onGame }: { url: string | null; swap: boolean; names?: [string, string]; onClose: () => void; onGame?: (entityId: string, no: number) => void }) {
+export function MatchdayStatsModal({ url, swap, names, onClose, onGame, link }: { url: string | null; swap: boolean; names?: [string, string]; onClose: () => void; onGame?: (entityId: string, no: number) => void; link?: string }) {
   const t = useT();
   const { data, error } = useJson<MatchdayStats>(url);
   const [tab, setTab] = useState<MatchTab>("teams");
@@ -771,7 +780,7 @@ export function MatchdayStatsModal({ url, swap, names, onClose, onGame }: { url:
   const games = data?.games ?? [];
   const openGame = onGame ? (g: MatchGame) => onGame(g.entityId, g.no) : undefined;
   return (
-    <Shell opened={!!url} onClose={onClose} title={t("Match statistics")}>
+    <Shell opened={!!url} onClose={onClose} link={link} title={t("Match statistics")}>
       {!data || !a || !b ? (
         <Loading error={error} />
       ) : player ? (

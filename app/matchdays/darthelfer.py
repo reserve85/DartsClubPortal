@@ -1069,4 +1069,9 @@ def row_info(md: Matchday) -> dict | None:
         info["score"] = f"{data.get('own', 0)}:{data.get('opponent', 0)}"
         info["played"] = data.get("played", 0)
         info["total"] = data.get("total", 0)
+    if state == CLOSED:
+        # A matchday played: its statistics (read from Darthelfer when opened),
+        # also on the days after (the ticker only shows today).
+        info["stats"] = reverse("live_stats", args=[md.pk])
+        info["homeIsOwn"] = bool(data.get("homeIsOwn", md.venue == "home"))
     return info

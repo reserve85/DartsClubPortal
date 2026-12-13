@@ -1,6 +1,7 @@
 import { router, usePage } from "@inertiajs/react";
-import { Alert, Badge, Button, Checkbox, Group, Loader, Modal, Paper, SegmentedControl, Select, Stack, Text, TextInput } from "@mantine/core";
-import { IconAlertTriangle, IconPlayerPlay } from "@tabler/icons-react";
+import { Alert, Badge, Button, Checkbox, Group, Loader, Modal, Paper, SegmentedControl, Select, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
+import { IconAlertTriangle, IconCheck, IconPlayerPlay, IconSearch } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useT } from "../i18n";
@@ -48,16 +49,43 @@ interface Preview {
   clubs?: { id: number; name: string; logo: Logo }[];
 }
 
+/** Matches listed before a search or "show all" (per group). */
+const LIST_SHORT = 6;
+
+/** One match of today to tap: live or its time, the teams (wrapped), the place. */
+function MatchCard({ m, picked, onPick }: { m: Match; picked: boolean; onPick: () => void }) {
+  const t = useT();
+  return (
+    <UnstyledButton
+      onClick={onPick}
+      disabled={m.shown && !picked}
+      className={picked ? "match-pick is-picked" : "match-pick"}
+      aria-pressed={picked}
+    >
+      <Group gap={10} wrap="nowrap" align="flex-start">
+        {m.live ? <Badge color="red" variant="filled" size="sm" mt={2} w={56} style={{ flexShrink: 0 }}>{t("Live")}</Badge> : <Badge color="gray" variant="light" size="sm" mt={2} w={56} style={{ flexShrink: 0 }}>{m.time || "–"}</Badge>}
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <Text size="sm" fw={700} lh={1.3}>{m.home} – {m.guest}</Text>
+          <Text size="xs" c="dimmed">{[m.place, m.shown ? t("broadcast already") : ""].filter(Boolean).join(" · ")}</Text>
+        </div>
+        {picked && <IconCheck size={18} color="var(--mantine-color-blue-5)" style={{ flexShrink: 0, marginTop: 2 }} />}
+      </Group>
+    </UnstyledButton>
+  );
+}
+
 /** "Start live broadcast": paste a Darthelfer link, check the preview, start. */
 export function StartBroadcastButton({ urls }: { urls: BroadcastUrls }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  // Phone: the whole screen, so the list of matches has room.
+  const phone = useMediaQuery("(max-width: 36em)");
   return (
     <>
       <Button variant="filled" leftSection={<IconPlayerPlay size={16} />} onClick={() => setOpen(true)}>
         {t("Start live broadcast")}
       </Button>
-      <Modal opened={open} onClose={() => setOpen(false)} title={t("Start live broadcast")} size="lg" centered>
+      <Modal opened={open} onClose={() => setOpen(false)} title={t("Start live broadcast")} size="lg" centered fullScreen={!!phone}>
         {open && <StartBroadcast urls={urls} onDone={() => setOpen(false)} />}
       </Modal>
     </>
@@ -98,18 +126,24 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
     };
   }, [urls.matches]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const option = (m: Match) => ({
-    value: m.id,
-    label: [`${m.home} – ${m.guest}`, m.live ? t("Live") : m.time, m.place].filter(Boolean).join(" · "),
-    disabled: m.shown,
+  // The matches as a list to tap (no dropdown: on a phone a searchable
+  // dropdown brings up the keyboard and jumps around). A search field only
+  // for a long list, and never focused on its own.
+  const [query, setQuery] = useState("");
+  // Phone: no search in the logo choice either (it would bring up the keyboard).
+  const phone = useMediaQuery("(max-width: 36em)");
+  const [all, setAll] = useState(false);
+  const picked = matches?.find((m) => m.url === url.trim()) ?? null;
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const found = (matches ?? []).filter((m) => {
+    const text = `${m.home} ${m.guest} ${m.place}`.toLowerCase();
+    return words.every((w) => text.includes(w));
   });
-  const groups = matches
-    ? [
-        { group: t("Clubs from our leagues"), items: matches.filter((m) => m.ours).map(option) },
-        { group: t("Other matches"), items: matches.filter((m) => !m.ours).map(option) },
-      ].filter((g) => g.items.length > 0)
-    : [];
-  const picked = matches?.find((m) => m.url === url.trim())?.id ?? null;
+  const groups = [
+    { label: t("Clubs from our leagues"), items: found.filter((m) => m.ours) },
+    { label: t("Other matches"), items: found.filter((m) => !m.ours) },
+  ].filter((g) => g.items.length > 0);
+  const capped = !all && !words.length;
 
   // The preview follows the link (asked once the typing stops).
   useEffect(() => {
@@ -144,41 +178,71 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
       <Text size="sm" c="dimmed">
         {t("Shows a Darthelfer match in the live ticker and on all live screens - e.g. a cup match or a match of another club. It ends when stopped, an hour after the match or at midnight.")}
       </Text>
-      <Select
-        label={t("Running and today's matches")}
-        placeholder={matches === null ? t("Loading matches from Darthelfer ...") : matches.length ? t("Search team or place") : t("No team match at Darthelfer today.")}
-        data={groups}
-        value={picked}
-        onChange={(id) => setUrl(matches?.find((m) => m.id === id)?.url ?? "")}
-        searchable
-        clearable
-        nothingFoundMessage={t("No match found")}
-        disabled={!matches?.length}
-        rightSection={matches === null ? <Loader size="xs" /> : undefined}
-        maxDropdownHeight={360}
-        comboboxProps={{ withinPortal: true }}
-        error={listError || undefined}
-        renderOption={({ option: o }) => {
-          const m = matches?.find((x) => x.id === o.value);
-          if (!m) return o.label;
-          return (
-            <Group gap={8} wrap="nowrap" style={{ width: "100%" }}>
-              {m.live ? <Badge color="red" variant="filled" size="sm">{t("Live")}</Badge> : <Badge color="gray" variant="light" size="sm">{m.time || "–"}</Badge>}
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <Text size="sm" fw={700} lh={1.25}>{m.home} – {m.guest}</Text>
-                <Text size="xs" c="dimmed">{[m.place, m.shown ? t("broadcast already") : ""].filter(Boolean).join(" · ")}</Text>
-              </div>
+      <div>
+        <Text size="sm" fw={600} mb={6}>
+          {t("Running and today's matches")}
+        </Text>
+        {matches === null ? (
+          <Group gap="xs" c="dimmed">
+            <Loader size="xs" />
+            <Text size="sm" c="dimmed">{t("Loading matches from Darthelfer ...")}</Text>
+          </Group>
+        ) : picked ? (
+          // Picked: only this match, the preview right below it.
+          <Stack gap={6}>
+            <MatchCard m={picked} picked onPick={() => undefined} />
+            <Group gap="sm">
+              <Button variant="default" size="xs" onClick={() => setUrl("")}>
+                {t("Choose another match")}
+              </Button>
+              {loading && <Loader size="xs" />}
             </Group>
-          );
-        }}
-      />
-      <TextInput
+          </Stack>
+        ) : !matches.length ? (
+          <Text size="sm" c="dimmed">{listError || t("No team match at Darthelfer today.")}</Text>
+        ) : (
+          <Stack gap="sm">
+            {matches.length > LIST_SHORT && (
+              <TextInput
+                type="search"
+                enterKeyHint="search"
+                placeholder={t("Search team or place")}
+                leftSection={<IconSearch size={16} />}
+                value={query}
+                onChange={(e) => setQuery(e.currentTarget.value)}
+              />
+            )}
+            {groups.length === 0 && <Text size="sm" c="dimmed">{t("No match found")}</Text>}
+            {groups.map((g) => {
+              const items = capped ? g.items.slice(0, LIST_SHORT) : g.items;
+              return (
+                <div key={g.label}>
+                  <Text size="xs" fw={800} tt="uppercase" c="dimmed" mb={6} style={{ letterSpacing: ".06em" }}>
+                    {g.label}
+                  </Text>
+                  <Stack gap={6}>
+                    {items.map((m) => (
+                      <MatchCard key={m.id} m={m} picked={false} onPick={() => setUrl(m.url)} />
+                    ))}
+                  </Stack>
+                  {items.length < g.items.length && (
+                    <Button variant="subtle" color="gray" size="xs" mt={4} onClick={() => setAll(true)}>
+                      {t("Show all (%(n)s)", { n: g.items.length })}
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </Stack>
+        )}
+      </div>
+      {!picked && <TextInput
         label={t("or the Darthelfer link")}
         placeholder="https://darthelfer.de/public/tournament/..."
         value={url}
         onChange={(e) => setUrl(e.currentTarget.value)}
         rightSection={loading ? <Loader size="xs" /> : null}
-      />
+      />}
       {preview && !preview.ok && (
         <Alert color="red" variant="light" icon={<IconAlertTriangle />}>
           {preview.error}
@@ -241,7 +305,7 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
                     value={picked}
                     onChange={(v) => setChoice((c) => ({ ...c, [key]: v ?? "" }))}
                     allowDeselect={false}
-                    searchable
+                    searchable={!phone}
                     data={[
                       { value: "", label: auto },
                       { value: "none", label: t("without logo") },

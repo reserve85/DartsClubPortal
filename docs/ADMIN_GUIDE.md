@@ -175,9 +175,15 @@ name on the right side and the same opponent. Nothing has to be set up.
     boards fit on the screen. Games Darthelfer has not created yet show as
     "– : –" when the number of games is clear from the team's last
     matchdays.
+  - **Blocks:** where Darthelfer tells singles and doubles apart, the games
+    are grouped as played (e.g. four singles, two doubles, four singles, two
+    doubles), each block with its own score.
   - **Game shot:** when a game is decided the ticker shows "Game shot and
     the match!" with both sides and the new score - for our win with the
-    club logo bursting, for the opponent's win calmly.
+    club logo bursting, for the opponent's win calmly. Only games seen
+    being decided live are shown: not the games already decided when the
+    ticker is opened, nor those decided while the phone was locked or the
+    tab in the background.
   - **Statistics:** a tap on a played or running game shows both players'
     average, first-9 average, legs, darts, 100+/140+/171+/180, best leg,
     high scores, checkout rate and every leg with its visits. A running
@@ -187,11 +193,15 @@ name on the right side and the same opponent. Nothing has to be set up.
     *Statistics*
     on the matchday compares both teams and lists every player. The numbers
     are read from Darthelfer when opened and only shown: nothing is stored
-    and nothing is linked to the club's players.
+    and nothing is linked to the club's players. A matchday played keeps
+    *Statistics* in the schedule (also on the days after); every
+    statistics window links to the match at Darthelfer.
   - **TV view:** *TV view* on the ticker (or the address `/live/?tv=1`)
     shows it for a screen in the club house: no menu, scaled to the screen
-    (more matchdays are scaled down so all fit without scrolling), a clock,
-    the games in two columns when one matchday runs. *Full screen* hides the
+    (more matchdays are scaled down so all fit without scrolling), a clock.
+    One running matchday: score and boards left, every game right. Several
+    running matchdays side by side: each with its boards, the running games
+    and the last two games decided. *Full screen* hides the
     browser bar where the browser allows it, the screen is kept on (wake
     lock) and the buttons and pointer hide after a few seconds. On days
     without a match it shows the next matchdays.

@@ -1,10 +1,11 @@
 import { Link, router } from "@inertiajs/react";
 import type { Logo } from "./TeamLogo";
 import { Badge, Box, Button, Group, Paper, Text, UnstyledButton } from "@mantine/core";
-import { IconAlertTriangle, IconChevronRight, IconExternalLink, IconRefresh } from "@tabler/icons-react";
+import { IconAlertTriangle, IconChartBar, IconChevronRight, IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useT } from "../i18n";
+import { GameStatsModal, MatchdayStatsModal } from "./LiveStats";
 
 /** The matchday's Darthelfer event (live scoring), score from our side. */
 export interface DarthelferInfo {
@@ -16,6 +17,10 @@ export interface DarthelferInfo {
   score: string | null;
   played?: number;
   total?: number;
+  /** A matchday played: its statistics (JSON, read from Darthelfer when opened). */
+  stats?: string;
+  /** Darthelfer lists the home side first; our side is shown first. */
+  homeIsOwn?: boolean;
 }
 
 /** One matchday as the schedule, the overview and the matchday list show it. */
@@ -71,6 +76,9 @@ function scoreColor(score: string) {
 export function MatchdayRow({ row, own }: { row: MatchdayRowData; own: boolean }) {
   const t = useT();
   const dh = row.darthelfer;
+  // Statistics of a matchday played: the match, and from there every game.
+  const [stats, setStats] = useState<string | null>(null);
+  const [game, setGame] = useState<{ url: string; no: number } | null>(null);
   const highlight = dh?.live
     ? { background: "var(--mantine-color-red-light)", boxShadow: "inset 3px 0 0 var(--mantine-color-red-6)" }
     : row.isToday
@@ -140,6 +148,11 @@ export function MatchdayRow({ row, own }: { row: MatchdayRowData; own: boolean }
               {t("Live ticker")}
             </Button>
           )}
+          {dh.stats && (
+            <Button size="compact-xs" variant="light" color="gray" leftSection={<IconChartBar size={12} />} onClick={() => setStats(dh.stats!)}>
+              {t("Statistics")}
+            </Button>
+          )}
           <Button
             component="a"
             href={dh.url}
@@ -154,6 +167,19 @@ export function MatchdayRow({ row, own }: { row: MatchdayRowData; own: boolean }
           </Button>
           </Group>
         </Group>
+      )}
+      {dh?.stats && (
+        <>
+          <MatchdayStatsModal
+            url={stats}
+            swap={dh.homeIsOwn === false}
+            names={[row.team, row.opponent]}
+            link={dh.url}
+            onClose={() => setStats(null)}
+            onGame={(entityId, no) => setGame({ url: `${dh.stats!.replace(/stats\/$/, "game/")}${entityId}/`, no })}
+          />
+          <GameStatsModal url={game?.url ?? null} no={game?.no ?? null} swap={dh.homeIsOwn === false} link={dh.url} onClose={() => setGame(null)} />
+        </>
       )}
     </Paper>
   );

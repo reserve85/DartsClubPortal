@@ -70,6 +70,10 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 }
 .game-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--mantine-color-default-border); }
 .game-row:last-child { border-bottom: 0; }
+/* A block of the evening (singles, doubles) with its own score. */
+.game-block { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 0 5px; border-bottom: 2px solid var(--mantine-color-default-border); }
+.game-block-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--mantine-color-dimmed); }
+.game-block-score { font-size: 12px; font-weight: 800; }
 .game-score {
   flex-shrink: 0; min-width: 64px; text-align: center; font-weight: 800; font-size: 13px;
   padding: 3px 8px; border-radius: 999px; font-variant-numeric: tabular-nums;
@@ -118,7 +122,7 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
   background: radial-gradient(circle at 50% 45%, rgba(18, 184, 134, 0.3), transparent 60%), rgba(10, 12, 20, 0.88);
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  animation: boom-fade 6s ease forwards;
+  animation: boom-fade 12s ease forwards;
 }
 .boom-stage { position: relative; width: 180px; height: 180px; display: grid; place-items: center; }
 .boom-logo { width: 150px; height: 150px; display: grid; place-items: center; animation: boom-logo 2.4s cubic-bezier(.3, .7, .4, 1) forwards; }
@@ -175,7 +179,7 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 /* The opponent won the game: no logo animation, no burst - the text slides in calmly. */
 .boom-overlay.is-calm {
   background: radial-gradient(circle at 50% 45%, rgba(250, 82, 82, 0.2), transparent 60%), rgba(10, 12, 20, 0.88);
-  animation: boom-fade 4.5s ease forwards;
+  animation: boom-fade 9s ease forwards;
 }
 .boom-text.calm-text { animation: calm-text 0.8s ease-out 0.15s forwards; }
 .calm-text .boom-title { text-shadow: 0 4px 24px rgba(250, 82, 82, 0.55); }
@@ -183,7 +187,7 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .calm-text .boom-side.is-winner .boom-players { color: #ffa8a8; text-shadow: 0 3px 18px rgba(250, 82, 82, 0.4); }
 .calm-text .boom-score { color: #ffa8a8; }
 @keyframes calm-text { 0% { opacity: 0; transform: translateY(24px); } 100% { opacity: 1; transform: none; } }
-@keyframes boom-fade { 0% { opacity: 0; } 4%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes boom-fade { 0% { opacity: 0; } 3%, 95% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes boom-logo {
   0% { transform: scale(0.2) rotate(0); opacity: 0; }
   14% { transform: scale(1.08); opacity: 1; }
@@ -352,6 +356,9 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .tv .board-meta { min-height: 26px; gap: 8px !important; padding-left: 22px; }
 .tv .game-row { padding: 9px 0; gap: 14px; }
 .tv .game-row .mantine-Text-root { font-size: 21px; }
+.tv .game-block { padding: 10px 0 4px; }
+.tv .game-block .game-block-label { font-size: 15px; }
+.tv .game-block .game-block-score { font-size: 17px; }
 .tv .game-score { font-size: 20px; min-width: 86px; padding: 4px 12px; }
 /* Keeps a TV's screensaver away (see components/TvScreen.tsx): full screen,
    behind the page, no opacity/border/transform. */
@@ -372,6 +379,18 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .tv-grid:not(.is-multi) .games-list { display: block; columns: 2; column-gap: 28px; }
 .tv-grid:not(.is-multi) .games-list > .game-row { break-inside: avoid; }
 .tv-grid:not(.is-multi) .games-list > .game-head { column-span: all; }
+.tv-grid:not(.is-multi) .games-list > .game-block { break-inside: avoid; break-after: avoid; }
+/* TV, one card with boards: score and boards left, every game in one column
+   right, so that a landscape screen shows all of it without scrolling. */
+.ticker-body.is-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.ticker-body.is-split .ticker-games { border-left: 1px solid var(--mantine-color-default-border); padding-top: 12px; }
+.tv-grid .ticker-body.is-split .games-list { display: flex; columns: auto; }
+.ticker-body.is-split .scoreboard { gap: 12px; }
+.ticker-body.is-split .scoreboard-side { flex-direction: column !important; align-items: center !important; gap: 8px !important; }
+.ticker-body.is-split .scoreboard-side.is-left { flex-direction: column-reverse !important; }
+.ticker-body.is-split .scoreboard-name { text-align: center !important; font-size: 1.7rem; }
+.tv .ticker-body.is-split .scoreboard-score { font-size: 68px; min-width: 170px; padding: 10px 22px; }
+.tv .ticker-body.is-split .scoreboard-logo { width: 72px; height: 72px; }
 .tv-idle { max-width: 1240px; margin: 28px auto 0; }
 .tv-next { padding: 14px 18px; border-radius: 12px; background: var(--mantine-color-default-hover); }
 .tv-next .mantine-Text-root { font-size: 26px; }
@@ -418,3 +437,9 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
   .scoreboard-side.is-left:has(.team-logo) { flex-direction: column-reverse !important; }
   .scoreboard-side:has(.team-logo) .scoreboard-name { text-align: center !important; }
 }
+
+/* Start live broadcast: today's matches as a list to tap. */
+.match-pick { display: block; width: 100%; padding: 10px 12px; border-radius: var(--mantine-radius-md); border: 1px solid var(--mantine-color-default-border); background: var(--mantine-color-default); text-align: left; }
+.match-pick:hover:not(:disabled) { background: var(--mantine-color-default-hover); }
+.match-pick:disabled { opacity: 0.5; cursor: not-allowed; }
+.match-pick.is-picked { border-color: var(--mantine-color-blue-5); box-shadow: 0 0 0 1px var(--mantine-color-blue-5); cursor: default; }

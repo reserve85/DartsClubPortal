@@ -2,7 +2,7 @@ import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Badge, Box, Button, CopyButton, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton, useComputedColorScheme } from "@mantine/core";
 import { IconBroadcast, IconChartBar, IconChevronDown, IconCheck, IconChevronUp, IconCopy, IconDeviceTv, IconExternalLink, IconMaximize, IconPlayerStop, IconQrcode, IconTarget, IconX } from "@tabler/icons-react";
 import dayjs from "dayjs";
-import { isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { Fragment, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Flash } from "../components/Flash";
 import { GameStatsModal, MatchdayStatsModal } from "../components/LiveStats";
 import { PointCelebration, type Celebration } from "../components/PointCelebration";
@@ -93,6 +93,13 @@ interface View {
 // server is then only asked every 30 s for state, finished games and names.
 const LIVE_SECONDS = 10;
 const IDLE_SECONDS = 30;
+// Back from hidden or asleep: the games decided meanwhile arrive within this
+// time (the catch-up request, the socket connecting again) and are not
+// celebrated any more.
+const CATCH_UP_MS = 20000;
+const BEAT_MS = 5000;
+// TV view with several matchdays: the last games decided shown per matchday.
+const RECENT_GAMES = 2;
 
 /** The running games' legs from the boards; the score counted from the games. */
 function merge(m: TickerMatchday, pushed: Board[] | undefined): View {
@@ -157,10 +164,42 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
 
   // A game of a live matchday is decided: show it (ours with logo and burst,
   // theirs calmly). Each game once - also when it flickers (socket lost,
-  // server a tick behind) - and nothing for the games done at the first look.
+  // server a tick behind) - and only for a game seen being decided live:
+  // nothing for the games done at the first look, nor for those decided while
+  // the page was hidden or asleep (phone locked, tab in the background) and
+  // only caught up with on return.
   const seenDone = useRef<Record<number, Set<number>>>({});
   const [party, setParty] = useState<Celebration[]>([]);
+  const quietUntil = useRef(0);
   useEffect(() => {
+    const hush = () => {
+      quietUntil.current = Math.max(quietUntil.current, Date.now() + CATCH_UP_MS);
+    };
+    const visibility = () => {
+      if (document.visibilityState !== "visible") setParty([]);
+      hush();
+    };
+    // A page the browser froze (no timers run) shows as a gap in this beat,
+    // also where no visibility event comes (a TV that slept).
+    let beat = Date.now();
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      if (now - beat > 4 * BEAT_MS) hush();
+      beat = now;
+    }, BEAT_MS);
+    const events = ["pageshow", "online"] as const;
+    document.addEventListener("visibilitychange", visibility);
+    document.addEventListener("resume", hush);
+    events.forEach((e) => window.addEventListener(e, hush));
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", visibility);
+      document.removeEventListener("resume", hush);
+      events.forEach((e) => window.removeEventListener(e, hush));
+    };
+  }, []);
+  useEffect(() => {
+    const quiet = document.visibilityState !== "visible" || Date.now() < quietUntil.current;
     const decided: Celebration[] = [];
     for (const v of views) {
       if (v.own === null || v.opponent === null) continue;
@@ -169,7 +208,7 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
       for (const g of v.games) {
         if (!g.done || g.homeLegs === null || g.guestLegs === null || seen.has(g.no)) continue;
         seen.add(g.no);
-        if (first || !v.m.darthelfer?.live || v.m.broadcast?.neutral) continue;
+        if (first || quiet || !v.m.darthelfer?.live || v.m.broadcast?.neutral) continue;
         const homeWon = g.homeLegs > g.guestLegs;
         if (v.m.derby) {
           // Derby: whoever wins, it is ours - the winning team first.
@@ -242,6 +281,9 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
     const running = views.filter((v) => v.m.darthelfer?.live);
     const big = running.length > 0 ? running : views.length <= 2 ? views : [];
     const small = views.filter((v) => !big.includes(v));
+    // One large card: every game (beside the boards). Several side by side:
+    // the running games and the last ones decided, so that all of them fit.
+    const tvGames = big.length === 1 ? "all" : "recent";
     return (
       <TvView now={now} live={live} realtime={realtime} celebration={celebration} upcoming={upcoming} screen={screen}>
         {matchdays.length > 0 && (
@@ -249,7 +291,7 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
             {big.length > 0 && (
               <div className={big.length > 1 ? "tv-grid is-multi" : "tv-grid"}>
                 {big.map((v) => (
-                  <TickerCard key={v.m.id} v={v} showGames={big.length === 1 && small.length === 0} tv />
+                  <TickerCard key={v.m.id} v={v} showGames tv={tvGames} />
                 ))}
               </div>
             )}
@@ -426,9 +468,13 @@ function QuickOverview({ views }: { views: View[] }) {
   );
 }
 
-function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean; tv?: boolean }) {
+/** TV view: every game, or the running ones and the last ones decided. */
+type TvGames = "all" | "recent";
+
+function TickerCard({ v, showGames, tv: tvGames }: { v: View; showGames: boolean; tv?: TvGames }) {
   const t = useT();
-  const { m, own, opponent, played, total, boards, games } = v;
+  const tv = !!tvGames;
+  const { m, own, opponent, played, total, boards } = v;
   // One card can be opened or closed on its own; the switch on top resets it.
   const [open, setOpen] = useState(showGames);
   useEffect(() => setOpen(showGames), [showGames]);
@@ -442,6 +488,20 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
   const pair = (home: string, guest: string) => (m.homeIsOwn ? [home, guest] : [guest, home]);
   const legs = (a: number | null, b: number | null) => (m.homeIsOwn ? [a, b] : [b, a]);
   const onBoard = new Set(boards.filter((b) => !b.done && b.game !== null).map((b) => b.game));
+  const isRunning = (g: Game) => {
+    const [la, lb] = legs(g.homeLegs, g.guestLegs);
+    return !g.done && (onBoard.has(g.no) || (la !== null && lb !== null && la + lb > 0));
+  };
+  const games = tvGames === "recent" ? recentGames(v.games, isRunning) : v.games;
+  // The blocks of the evening as played (four singles, two doubles, ...),
+  // each with its own score; only where Darthelfer tells singles and doubles.
+  const blocks = gameBlocks(v.games, (g) => {
+    const [la, lb] = legs(g.homeLegs, g.guestLegs);
+    return g.done && la !== null && lb !== null ? (la > lb ? 1 : -1) : 0;
+  });
+  // TV, one card: the boards left, every game in one column right (a TV in
+  // landscape does not scroll).
+  const split = tvGames === "all" && boards.length > 0 && games.length > 0;
   // A broadcast's card has a negative id (never a matchday's).
   const statsBase = m.broadcast ? `/live/broadcasts/${-m.id}/` : `/live/${m.id}/`;
   const statsOf = (g: Game) => `${statsBase}game/${g.entityId}/`;
@@ -523,6 +583,7 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
         url={mdStats}
         swap={!m.homeIsOwn}
         names={[m.team, m.opponent]}
+        link={dh?.url}
         onClose={() => setMdStats(null)}
         onGame={(entityId, no) => setGameStats({ url: `${statsBase}game/${entityId}/`, no })}
       />
@@ -531,9 +592,12 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
         no={gameStats?.no ?? null}
         live={gameStats ? boards.find((r) => r.game === gameStats.no) ?? null : null}
         swap={!m.homeIsOwn}
+        link={dh?.url}
         onClose={() => setGameStats(null)}
       />
 
+      <div className={split ? "ticker-body is-split" : "ticker-body"}>
+      <div className="ticker-main">
       {/* Scoreboard: our team - score - opponent */}
       <Box px="md" py="md" className="scoreboard">
         <Group gap={10} justify="flex-end" wrap="nowrap" className="scoreboard-side is-left">
@@ -571,7 +635,7 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
       {boards.length > 0 && (
         <Box px="md" pb="md">
           <SectionTitle>{t("On the boards now")}</SectionTitle>
-          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+          <SimpleGrid cols={split ? 1 : { base: 1, sm: 2 }} spacing="xs">
             {boards.map((r) => {
               const [a, b] = m.homeIsOwn ? [r.home, r.guest] : [r.guest, r.home];
               return (
@@ -605,6 +669,7 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
           </Group>
         </Box>
       )}
+      </div>
 
       {games.length > 0 && !tv && (
         <Box px="md" pb="md">
@@ -621,7 +686,7 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
       )}
 
       {games.length > 0 && open && (
-        <Box px="md" pb="md" mt={tv ? 0 : -8}>
+        <Box px="md" pb="md" mt={tv ? 0 : -8} className="ticker-games">
           <Stack gap={0} className="games-list">
             {/* Whose column is whose: our team left (with the club mark), the opponent right. */}
             <Box className="game-row game-head">
@@ -636,17 +701,32 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
                 {m.derby ? <ClubMark /> : <TeamLogo logo={m.opponentLogo} className="head-logo" />}
               </Group>
             </Box>
-            {games.map((g) => {
+            {games.map((g, i) => {
+              const block = blocks.get(g.no);
+              const opens = !!block && (i === 0 || blocks.get(games[i - 1].no) !== block);
               const [a, b] = pair(g.home, g.guest);
               const [la, lb] = legs(g.homeLegs, g.guestLegs);
               const win = g.done && la !== null && lb !== null ? la > lb : null;
-              const running = !g.done && (onBoard.has(g.no) || (la !== null && lb !== null && la + lb > 0));
+              const running = isRunning(g);
               // Derby: every game won is ours (green), whoever wins it.
               const cls = win === null ? (running ? "game-score is-running" : "game-score") : neutral ? "game-score is-done" : win || m.derby ? "game-score is-win" : "game-score is-loss";
               const statsUrl = stats && g.entityId && (g.done || running) ? statsOf(g) : null;
               return (
+                <Fragment key={g.no}>
+                {opens && block && (
+                  <Box className="game-block">
+                    <Text className="game-block-label">{block.kind === "DP" ? t("Doubles") : t("Singles")}</Text>
+                    {block.played > 0 && (
+                      <Text
+                        className="game-block-score num"
+                        c={neutral || m.derby || block.won === block.lost ? "dimmed" : block.won > block.lost ? "teal" : "red"}
+                      >
+                        {block.won} : {block.lost}
+                      </Text>
+                    )}
+                  </Box>
+                )}
                 <Box
-                  key={g.no}
                   className={statsUrl ? "game-row is-link" : "game-row"}
                   style={{ opacity: g.done || running ? 1 : 0.5 }}
                   onClick={statsUrl ? () => setGameStats({ url: statsUrl, no: g.no }) : undefined}
@@ -658,6 +738,7 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
                   <Flash value={`${la}:${lb}:${g.done}`} className={cls}>{la !== null && lb !== null ? `${la} : ${lb}` : "– : –"}</Flash>
                   <Text size="sm" fw={win === false ? 800 : 500} c={win === true && !m.derby ? "dimmed" : undefined} ta="right" truncate style={{ flex: 1, minWidth: 0 }}>{b}</Text>
                 </Box>
+                </Fragment>
               );
             })}
           </Stack>
@@ -666,12 +747,60 @@ function TickerCard({ v, showGames, tv = false }: { v: View; showGames: boolean;
           </Button>}
         </Box>
       )}
+      </div>
 
       {!dh && (
         <Text size="xs" c="dimmed" px="md" pb="md">{t("Not linked with Darthelfer.")}</Text>
       )}
     </Paper>
   );
+}
+
+interface GameBlock {
+  /** "EZ" singles, "DP" doubles (Darthelfer's game types). */
+  kind: "EZ" | "DP";
+  /** Games decided in the block, won and lost from our side. */
+  played: number;
+  won: number;
+  lost: number;
+}
+
+/** Singles or doubles: Darthelfer's type, else a pair's "A / B" name. */
+function gameKind(g: Game): "EZ" | "DP" | "" {
+  if (g.type === "DP" || g.type === "EZ") return g.type;
+  if (g.home.includes(" / ") || g.guest.includes(" / ")) return "DP";
+  return g.home || g.guest ? "EZ" : "";
+}
+
+/**
+ * The games in blocks of one kind in a row (4 singles, 2 doubles, ...), by
+ * game number. Empty where Darthelfer does not say (no doubles at all, or
+ * nothing known): then the list stays as it is.
+ */
+function gameBlocks(games: Game[], result: (g: Game) => number): Map<number, GameBlock> {
+  const out = new Map<number, GameBlock>();
+  const kinds = games.map(gameKind);
+  if (!kinds.includes("DP") || !kinds.includes("EZ")) return out;
+  let block: GameBlock | null = null;
+  for (let i = 0; i < games.length; i++) {
+    const kind: GameBlock["kind"] | "" = kinds[i] || (block ? (block as GameBlock).kind : "");
+    if (!kind) continue;
+    if (!block || block.kind !== kind) block = { kind, played: 0, won: 0, lost: 0 };
+    const r = result(games[i]);
+    if (r) {
+      block.played += 1;
+      if (r > 0) block.won += 1;
+      else block.lost += 1;
+    }
+    out.set(games[i].no, block);
+  }
+  return out;
+}
+
+/** The running games and the last ones decided (in their order). */
+function recentGames(games: Game[], isRunning: (g: Game) => boolean, last = RECENT_GAMES): Game[] {
+  const done = games.filter((g) => g.done).slice(-last);
+  return games.filter((g) => isRunning(g) || done.includes(g));
 }
 
 /** TV view: a matchday that does not run (finished, later today) in one large line. */
@@ -798,19 +927,24 @@ function TvView({ now, live, realtime, celebration, upcoming, screen = false, ch
   const scheme = useComputedColorScheme("dark");
   const logo = scheme === "dark" ? site.logo?.dark || site.logo?.light : site.logo?.light || site.logo?.dark;
 
-  // Scale: laid out for TV_WIDTH, a full HD (or larger) screen scales it up;
-  // more than fits the height (a TV does not scroll) is scaled down to fit.
-  // The layout width stays fixed, so the height does not follow the scale.
+  // Scale: laid out for TV_WIDTH, a screen in landscape scales it to its
+  // width (up for full HD and more, down where a TV browser reports a smaller
+  // viewport); more than fits the height (a TV does not scroll) is scaled
+  // down to fit. The layout width stays fixed, so the height does not follow
+  // the scale. Portrait (a tablet): the width as it is, never scaled down.
   const inner = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ zoom: 1, width: TV_WIDTH });
   useEffect(() => {
     const el = inner.current;
     if (!el) return;
     const measure = () => {
-      const wide = Math.min(2.5, Math.max(1, window.innerWidth / TV_WIDTH));
-      const width = window.innerWidth / wide;
+      const landscape = window.innerWidth >= window.innerHeight;
+      const wide = Math.min(2.5, Math.max(landscape ? 0.4 : 1, window.innerWidth / TV_WIDTH));
       const tall = el.offsetHeight ? (window.innerHeight - 2) / el.offsetHeight : wide;
-      const zoom = Math.max(0.55, Math.min(wide, tall));
+      const zoom = Math.max(0.3, Math.min(wide, tall));
+      // Scaled down for the height: the layout gets wider instead, so that it
+      // still fills the width of the screen (more room for the names).
+      const width = landscape ? Math.min(window.innerWidth / zoom, (1.6 * window.innerWidth) / wide) : window.innerWidth / wide;
       setFit((f) => (Math.abs(f.zoom - zoom) > 0.005 || Math.abs(f.width - width) > 1 ? { zoom, width } : f));
     };
     measure();
