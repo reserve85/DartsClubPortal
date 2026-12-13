@@ -540,7 +540,6 @@ function TickerCard({ v, showGames, tv: tvGames }: { v: View; showGames: boolean
         {m.broadcast && (
           <Button
             size="compact-xs"
-            variant="subtle"
             color="red"
             leftSection={<IconPlayerStop size={13} />}
             onClick={() => {
@@ -555,7 +554,7 @@ function TickerCard({ v, showGames, tv: tvGames }: { v: View; showGames: boolean
         {stats && dh && (dh.live || dh.finished) && (
           <Button
             size="compact-xs"
-            variant="subtle"
+            variant="light"
             color="gray"
             leftSection={<IconChartBar size={13} />}
             onClick={() => setMdStats(`${statsBase}stats/`)}
@@ -570,7 +569,7 @@ function TickerCard({ v, showGames, tv: tvGames }: { v: View; showGames: boolean
             target="_blank"
             rel="noopener noreferrer"
             size="compact-xs"
-            variant="subtle"
+            variant="light"
             color="gray"
             rightSection={<IconExternalLink size={12} />}
           >
@@ -678,7 +677,7 @@ function TickerCard({ v, showGames, tv: tvGames }: { v: View; showGames: boolean
             <Switch size="xs" checked={open} onChange={(e) => setOpen(e.currentTarget.checked)} label={t("Game overview")} />
           </Group>
           {!open && (
-            <Button variant="subtle" color="gray" size="compact-sm" fullWidth onClick={() => setOpen(true)} rightSection={<IconChevronDown size={14} />}>
+            <Button variant="light" color="gray" size="compact-sm" fullWidth onClick={() => setOpen(true)} rightSection={<IconChevronDown size={14} />}>
               {t("Show games (%(n)s)", { n: games.length })}
             </Button>
           )}
@@ -742,7 +741,7 @@ function TickerCard({ v, showGames, tv: tvGames }: { v: View; showGames: boolean
               );
             })}
           </Stack>
-          {!tv && <Button variant="subtle" color="gray" size="compact-sm" fullWidth mt={6} onClick={() => setOpen(false)} rightSection={<IconChevronUp size={14} />}>
+          {!tv && <Button variant="light" color="gray" size="compact-sm" fullWidth mt={6} onClick={() => setOpen(false)} rightSection={<IconChevronUp size={14} />}>
             {t("Hide games")}
           </Button>}
         </Box>

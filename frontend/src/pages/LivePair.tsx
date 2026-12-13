@@ -86,6 +86,37 @@ export default function LivePair({ code, qr, approveUrl, expiresAt, statusUrl, l
     };
   }, [statusUrl, expiresAt, busy]);
 
+  // A phone that opens the live link without being signed in: scanning its
+  // own screen is impossible, so it gets the sign-in instead of the TV page.
+  const [phone] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches);
+  if (phone)
+    return (
+      <>
+        <Head title={`${t("Live ticker")} · ${site.name}`} />
+        <Box className="live-pair-phone" p="lg">
+          <Group gap="sm" wrap="nowrap" mb="xl">
+            {logo ? <img src={logo} alt="" style={{ width: 44, height: 44, objectFit: "contain" }} /> : <IconBroadcast size={36} stroke={1.5} />}
+            <Box style={{ minWidth: 0 }}>
+              <Text fw={900} fz={22} lh={1.15}>{site.name}</Text>
+              <Text c="dimmed" fw={700} size="sm">{t("Live ticker")}</Text>
+            </Box>
+          </Group>
+          <Paper withBorder radius="lg" p="lg">
+            <Text fw={800} fz={20} lh={1.3}>{t("Sign in to see the live ticker.")}</Text>
+            <Button component="a" href={loginUrl} size="md" fullWidth mt="lg" leftSection={<IconLogin size={18} />}>
+              {t("Sign in")}
+            </Button>
+            <Text c="dimmed" size="sm" mt="lg">
+              {t("For a TV in the club house: open this page there and scan the code it shows with your phone.")}
+            </Text>
+          </Paper>
+          <Group justify="center" mt="lg">
+            <TvSchemeButton />
+          </Group>
+        </Box>
+      </>
+    );
+
   return (
     <>
       <Head title={`${t("Live ticker")} · ${site.name}`} />
@@ -102,7 +133,7 @@ export default function LivePair({ code, qr, approveUrl, expiresAt, statusUrl, l
             </Group>
             <Group gap="xs" wrap="nowrap">
             <TvSchemeButton />
-            <Button component="a" href={loginUrl} variant="default" leftSection={<IconLogin size={16} />}>
+            <Button component="a" href={loginUrl} leftSection={<IconLogin size={16} />}>
               {t("Sign in on this device")}
             </Button>
             </Group>

@@ -249,7 +249,6 @@ export function OtherClubLogos({
                   style={{ flex: "1 1 260px" }}
                 />
                 <Button
-                  variant="default"
                   leftSection={<IconPlus size={16} />}
                   disabled={!newClub.trim()}
                   onClick={() => addClub(newClub.trim(), open.name)}
@@ -287,7 +286,6 @@ export function OtherClubLogos({
           {t("Add")}
         </Button>
         <Button
-          variant="default"
           leftSection={<IconCloudDownload size={16} />}
           onClick={() => post({ action: "sync" })}
         >

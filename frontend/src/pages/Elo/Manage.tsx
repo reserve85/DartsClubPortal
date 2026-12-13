@@ -68,7 +68,7 @@ export default function Manage({ players, matchTotal }: { players: P[]; matchTot
         <Paper withBorder p="md">
           <Text size="xs" fw={800} tt="uppercase" c="dimmed" mb="sm">{t("Exports")}</Text>
           <Text size="sm" c="dimmed" mb="sm">{t("CSV exports and backups are under Import & Export.")}</Text>
-          <Button size="xs" variant="default" component={Link} href="/data/" leftSection={<IconDownload size={14} />}>{t("Import & Export")}</Button>
+          <Button size="xs" component={Link} href="/data/" leftSection={<IconDownload size={14} />}>{t("Import & Export")}</Button>
         </Paper>
         <Paper withBorder p="md">
           <Text size="xs" fw={800} tt="uppercase" c="dimmed" mb="sm">{t("Recalculate")}</Text>

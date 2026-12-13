@@ -6040,3 +6040,9 @@ msgstr "ohne Punkt: %(a)s / %(b)s"
 
 msgid "without a point: %(n)s"
 msgstr "ohne Punkt: %(n)s"
+
+msgid "Sign in to see the live ticker."
+msgstr "Melde dich an, um den Live-Ticker zu sehen."
+
+msgid "For a TV in the club house: open this page there and scan the code it shows with your phone."
+msgstr "Für einen Fernseher im Vereinsheim: diese Seite dort öffnen und den angezeigten Code mit dem Handy scannen."

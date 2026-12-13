@@ -50,7 +50,7 @@ export default function DataTransfer({ can, links }: Props) {
             title={t("Database")}
             text={t("Only the database (.sqlite3), a consistent copy taken while the portal keeps running.")}
           >
-            <Button variant="default" component="a" href={links.database} leftSection={<IconDownload size={16} />}>{t("Download database")}</Button>
+            <Button component="a" href={links.database} leftSection={<IconDownload size={16} />}>{t("Download database")}</Button>
           </Card>
         )}
         {can.backup && <RestoreCard url={links.restore} />}
@@ -61,7 +61,7 @@ export default function DataTransfer({ can, links }: Props) {
             text={t("For Excel: ranking of the current month, all matches, all players.")}
           >
             {links.csv.map((c) => (
-              <Button key={c.href} variant="default" size="sm" component="a" href={c.href} leftSection={<IconDownload size={14} />}>{csvLabel[c.label]}</Button>
+              <Button key={c.href} size="sm" component="a" href={c.href} leftSection={<IconDownload size={14} />}>{csvLabel[c.label]}</Button>
             ))}
           </Card>
         )}

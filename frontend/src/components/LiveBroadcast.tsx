@@ -226,7 +226,7 @@ function StartBroadcast({ urls, onDone }: { urls: BroadcastUrls; onDone: () => v
                     ))}
                   </Stack>
                   {items.length < g.items.length && (
-                    <Button variant="subtle" color="gray" size="xs" mt={4} onClick={() => setAll(true)}>
+                    <Button variant="light" color="gray" size="xs" mt={4} onClick={() => setAll(true)}>
                       {t("Show all (%(n)s)", { n: g.items.length })}
                     </Button>
                   )}

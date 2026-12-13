@@ -18,7 +18,7 @@ export default function Branding({ logo }: { logo: { light: string; dark: string
           {(props) => <Button {...props} leftSection={<IconPhotoUp size={16} />}>{t("Upload")}</Button>}
         </FileButton>
         {logo[kind] && (
-          <Button variant="default" component="a" href={logo[kind]} download={`club-logo-${kind}.png`} leftSection={<IconDownload size={16} />}>{t("Download")}</Button>
+          <Button component="a" href={logo[kind]} download={`club-logo-${kind}.png`} leftSection={<IconDownload size={16} />}>{t("Download")}</Button>
         )}
         {logo[kind] && (
           <Button

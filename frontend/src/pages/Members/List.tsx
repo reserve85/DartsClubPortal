@@ -152,7 +152,7 @@ function QuickAdd({ can, teams, defaultTeam, links }: Props) {
           {can.elo && <Checkbox size="sm" label={t("Elo ranking")} checked={elo} onChange={(e) => setElo(e.currentTarget.checked)} />}
           <Group gap="xs" ml="auto">
             <Button size="sm" leftSection={<IconUserPlus size={16} />} onClick={submit} loading={busy} disabled={!names.trim()}>{t("Add")}</Button>
-            <Button size="sm" variant="default" component={Link} href={links.create} leftSection={<IconSettings size={16} />}>{t("More options")}</Button>
+            <Button size="sm" component={Link} href={links.create} leftSection={<IconSettings size={16} />}>{t("More options")}</Button>
           </Group>
         </Group>
       </Stack>

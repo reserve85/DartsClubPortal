@@ -40,10 +40,10 @@ export function AvatarUpload({ playerId, name, avatar }: { playerId: number; nam
           {(props) => <Button {...props} loading={busy} leftSection={<IconPhotoUp size={16} />}>{avatar ? t("New picture") : t("Upload")}</Button>}
         </FileButton>
         {avatar && (
-          <Button variant="default" leftSection={<IconCrop size={16} />} onClick={recrop}>{t("Change section")}</Button>
+          <Button leftSection={<IconCrop size={16} />} onClick={recrop}>{t("Change section")}</Button>
         )}
         {avatar && (
-          <Button variant="default" component="a" href={avatar} download={`${name}.jpg`} leftSection={<IconDownload size={16} />}>{t("Download")}</Button>
+          <Button component="a" href={avatar} download={`${name}.jpg`} leftSection={<IconDownload size={16} />}>{t("Download")}</Button>
         )}
         {avatar && (
           <Button

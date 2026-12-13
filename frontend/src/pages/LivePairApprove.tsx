@@ -34,7 +34,7 @@ export default function LivePairApprove({ code, valid, postUrl, screensUrl, days
             {t("The code has expired or was used already. Scan the new code on the screen.")}
           </Alert>
           <Group>
-            <Button component={Link} href={screensUrl} variant="default">{t("Live screens")}</Button>
+            <Button component={Link} href={screensUrl} color="gray">{t("Live screens")}</Button>
           </Group>
         </Stack>
       ) : (
@@ -67,7 +67,7 @@ export default function LivePairApprove({ code, valid, postUrl, screensUrl, days
               >
                 {t("Approve")}
               </Button>
-              <Button component={Link} href={screensUrl} variant="default">{t("Cancel")}</Button>
+              <Button component={Link} href={screensUrl} color="gray">{t("Cancel")}</Button>
             </Group>
           </Stack>
         </Paper>

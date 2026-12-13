@@ -26,8 +26,10 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 }
 
 /* Darthelfer: a matchday that is played right now. */
+/* Pulses with a glow, the text stays readable (fading it made "LIVE 6:3"
+   vanish on the red rows of the schedule). */
 .live-badge { animation: live-pulse 1.6s ease-in-out infinite; }
-@keyframes live-pulse { 50% { opacity: 0.55; } }
+@keyframes live-pulse { 50% { box-shadow: 0 0 0 4px rgba(250, 82, 82, 0.35); } }
 @media (prefers-reduced-motion: reduce) { .live-badge { animation: none; } }
 
 .live-banner {
@@ -457,3 +459,6 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 @media (max-width: 36em) {
   .ticker-actions { justify-content: flex-start !important; }
 }
+
+/* /live/ without an account, on a phone: sign in instead of the TV page. */
+.live-pair-phone { min-height: 100vh; max-width: 480px; margin: 0 auto; }

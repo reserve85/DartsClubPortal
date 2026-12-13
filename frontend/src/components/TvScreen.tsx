@@ -28,7 +28,7 @@ export function TvSchemeButton() {
   const next = dark ? "light" : "dark";
   return (
     <Button
-      variant="default"
+      color="gray"
       leftSection={dark ? <IconSun size={16} /> : <IconMoon size={16} />}
       onClick={() => {
         setColorScheme(next);

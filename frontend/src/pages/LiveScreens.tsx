@@ -34,7 +34,7 @@ export default function LiveScreens({ screens, liveUrl, days }: Props) {
         subtitle={t("Screens that show the live view without an account.")}
         left={<IconDeviceTv size={40} stroke={1.5} />}
         actions={
-          <Button component={Link} href="/live/" variant="default" leftSection={<IconBroadcast size={16} />}>
+          <Button component={Link} href="/live/" color="gray" leftSection={<IconBroadcast size={16} />}>
             {t("Live ticker")}
           </Button>
         }
