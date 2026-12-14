@@ -67,7 +67,8 @@ export function ScoreChips({
   scoreA: number | null;
   scoreB: number | null;
   onChange: (a: number, b: number) => void;
-  names?: [string, string];
+  /** Above each column; null: none (the player is named right above it). */
+  names?: [string, string] | null;
 }) {
   const need = (bestOf + 1) / 2;
   const value = scoreA !== null && scoreB !== null ? `${scoreA}:${scoreB}` : "";
@@ -79,7 +80,7 @@ export function ScoreChips({
   return (
     <Chip.Group value={value} onChange={(v) => { const [a, b] = String(v).split(":").map(Number); onChange(a, b); }}>
       <SimpleGrid cols={2} spacing={8} verticalSpacing={8} maw={360} mx="auto">
-        {names.map((name, i) => (
+        {names?.map((name, i) => (
           <Text key={i} size="sm" fw={700} ta="center" truncate>🏆 {name}</Text>
         ))}
         {Array.from({ length: need }, (_, loser) => [chip(need, loser), chip(loser, need)])}

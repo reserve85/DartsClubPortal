@@ -104,7 +104,8 @@ export default function MatchCreate({ players, defaults, bestOfChoices, defaultB
 
         <Text ta="center" fw={700} size="sm" c="dimmed" mt="md" mb={8}>{t("Result")}</Text>
         <ScoreChips
-          names={[pa?.name ?? t("Player A"), pb?.name ?? t("Player B")]}
+          // Each column sits right below its player's choice: no names again.
+          names={null}
           bestOf={d.best_of_legs}
           scoreA={d.score_a}
           scoreB={d.score_b}

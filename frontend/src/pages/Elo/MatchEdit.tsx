@@ -81,7 +81,6 @@ export default function MatchEdit({ match, bestOfChoices, today, minDate, duplic
             />
           </Grid.Col>
         </Grid>
-        <Group justify="space-between" mb={6}><Text fw={700} size="sm">{match.a}</Text><Text fw={700} size="sm">{match.b}</Text></Group>
         <ScoreChips names={[match.a, match.b]} bestOf={d.best_of_legs} scoreA={d.score_a} scoreB={d.score_b} onChange={(a, b) => form.setData((p) => ({ ...p, score_a: a, score_b: b }))} />
       </Paper>
       <Paper withBorder p="md" mt="md">
