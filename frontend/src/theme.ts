@@ -62,7 +62,8 @@ export const theme = createTheme({
     // Help text below the input everywhere: fields side by side stay aligned.
     InputWrapper: InputWrapper.extend({ defaultProps: { inputWrapperOrder: ["label", "input", "description", "error"] } }),
     TextInput: TextInput.extend({ defaultProps: { size: "md" } }),
-    NumberInput: NumberInput.extend({ defaultProps: { size: "md" } }),
+    // Phone / tablet: no tiny +/- arrows (hard to hit), the number pad does it.
+    NumberInput: NumberInput.extend({ defaultProps: { size: "md", ...(TOUCH ? { hideControls: true } : {}) } }),
     // Phone / tablet: tapping a dropdown opens the list, never the keyboard
     // (a searchable one would pop it up and cover half the list).
     Select: Select.extend({

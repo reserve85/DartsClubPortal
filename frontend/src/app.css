@@ -462,3 +462,13 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 
 /* /live/ without an account, on a phone: sign in instead of the TV page. */
 .live-pair-phone { min-height: 100vh; max-width: 480px; margin: 0 auto; }
+
+/* Phone: small buttons (Live-Ticker, Darthelfer, Statistik, Finanzen ...)
+   get a finger-sized height. */
+@media (max-width: 36em) and (pointer: coarse) {
+  .mantine-Button-root[data-size^="compact"], .mantine-Button-root[data-size="xs"] {
+    --button-height: 34px !important;
+    --button-padding-x: 12px !important;
+    --button-fz: var(--mantine-font-size-sm) !important;
+  }
+}
