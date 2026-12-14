@@ -38,6 +38,9 @@ function TeamCard({ team, candidates }: { team: Team; candidates: Props["candida
       onStart: () => setBusy(true),
       onFinish: () => setBusy(false),
     });
+  const captain = team.cashier?.isCaptain && (
+    <Badge component="span" size="sm" color="yellow" variant="light" leftSection={<IconCrown size={12} />}>{t("Captain")}</Badge>
+  );
   return (
     <Paper withBorder p="md" radius="md">
       <Group justify="space-between" wrap="nowrap" mb="sm">
@@ -48,25 +51,26 @@ function TeamCard({ team, candidates }: { team: Team; candidates: Props["candida
         {!team.canEdit && <ReadOnlyBadge label={t("read only")} />}
       </Group>
 
-      <Group gap={8} mb="sm">
-        <IconCash size={18} color="var(--mantine-color-teal-filled)" />
-        {team.cashier ? (
-          <>
-            <Text fw={700}>{team.cashier.name}</Text>
-            {team.cashier.isCaptain && (
-              <Badge size="sm" color="yellow" variant="light" leftSection={<IconCrown size={12} />}>{t("Captain")}</Badge>
-            )}
-          </>
-        ) : (
-          <Text c="dimmed">{t("No cashier yet — nobody can record payments.")}</Text>
-        )}
-      </Group>
+      {/* With the choice below, the current cashier is named there: not twice. */}
+      {(!team.canEdit || !team.cashier) && (
+        <Group gap={8} mb="sm">
+          <IconCash size={18} color="var(--mantine-color-teal-filled)" />
+          {team.cashier ? (
+            <>
+              <Text fw={700}>{team.cashier.name}</Text>
+              {captain}
+            </>
+          ) : (
+            <Text c="dimmed">{t("No cashier yet — nobody can record payments.")}</Text>
+          )}
+        </Group>
+      )}
 
       {team.canEdit && (
         <Group gap="xs" align="flex-end" wrap="nowrap">
           <Select
             style={{ flex: 1 }}
-            label={t("Cashier")}
+            label={<Group component="span" display="inline-flex" gap={8}>{t("Cashier")}{pick === current && captain}</Group>}
             data={[{ value: "", label: t("— no cashier —") }, ...candidates]}
             value={pick}
             onChange={(v) => setPick(v ?? "")}
