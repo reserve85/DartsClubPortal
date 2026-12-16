@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="dark light">
     <title>{{ site_name }}</title>
+    {% if app_icons %}
+    {# The uploaded club logo as icon (tab, iPhone home screen, web app). #}
+    <meta name="apple-mobile-web-app-title" content="{{ site_name }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ app_icons.s32 }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ app_icons.s192 }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ app_icons.s180 }}">
+    <link rel="manifest" href="{% url 'web_manifest' %}">
+    {% endif %}
     {# Colour scheme before the first paint: account choice, else the device setting. #}
     <script>
         (function () {

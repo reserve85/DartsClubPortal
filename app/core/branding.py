@@ -6,6 +6,7 @@ backup ZIP (``uploads/club_logo_*.png``).
 """
 
 import io
+import json
 import os
 
 from django.conf import settings
@@ -99,6 +100,77 @@ def mail_logo_url() -> str:
     return f"{reverse('club_logo', args=['mail'])}?v={int(os.path.getmtime(path))}"
 
 
+# ------------------------------------------------------------------ app icon
+# The club logo as the icon of the site: browser tab, iPhone home screen
+# ("Add to Home Screen"), Android / desktop web app. Without an uploaded logo
+# the page carries no icon tags at all - the browser default stays.
+ICON_SIZES = (32, 180, 192, 512)  # favicon, apple-touch-icon, manifest
+ICON_DARK_BACKGROUND = (20, 22, 31, 255)  # the app's dark background
+
+
+def _icon_source() -> tuple[str, bool] | None:
+    """(path, light) of the logo the icon is made from, light one first."""
+    for kind in KINDS:
+        if os.path.isfile(_path(kind)):
+            return _path(kind), kind == "light"
+    return None
+
+
+def _icon_path(size: int, light: bool) -> str:
+    return os.path.join(_dir(), f"icon-{size}-{'light' if light else 'dark'}.png")
+
+
+def _render_icon(src: str, dst: str, size: int, light: bool) -> None:
+    """A square, opaque icon: iOS fills transparency black and rounds the
+    corners itself. The light logo (dark lines) sits on white, a logo made
+    for dark backgrounds on the app's dark colour. The artwork keeps a margin
+    so round crests survive the rounded corners."""
+    from PIL import Image
+
+    scale = 4 if size < 256 else 2
+    big = size * scale
+    background = (255, 255, 255, 255) if light else ICON_DARK_BACKGROUND
+    canvas = Image.new("RGBA", (big, big), background)
+    logo = Image.open(src).convert("RGBA")
+    bbox = logo.getbbox()
+    if bbox:
+        logo = logo.crop(bbox)
+    box = int(big * 0.8)
+    ratio = min(box / logo.width, box / logo.height)
+    logo = logo.resize(
+        (max(1, round(logo.width * ratio)), max(1, round(logo.height * ratio))), Image.LANCZOS
+    )
+    canvas.alpha_composite(logo, ((big - logo.width) // 2, (big - logo.height) // 2))
+    canvas.resize((size, size), Image.LANCZOS).convert("RGB").save(dst, "PNG", optimize=True)
+
+
+def icon_path(size: int) -> str | None:
+    """The icon in ``size`` px, made (again) from the uploaded logo when needed."""
+    source = _icon_source()
+    if size not in ICON_SIZES or source is None:
+        return None
+    src, light = source
+    dst = _icon_path(size, light)
+    if not os.path.isfile(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
+        _render_icon(src, dst, size, light)
+    return dst
+
+
+def _remove_icons() -> None:
+    for name in os.listdir(_dir()):
+        if name.startswith("icon-") and name.endswith(".png"):
+            os.remove(os.path.join(_dir(), name))
+
+
+def icon_urls() -> dict:
+    """{size: url} of the app icon; empty without an uploaded logo."""
+    source = _icon_source()
+    if source is None:
+        return {}
+    stamp = int(os.path.getmtime(source[0]))
+    return {size: f"{reverse('app_icon', args=[size])}?v={stamp}" for size in ICON_SIZES}
+
+
 def save_png(data: bytes, path: str, height: int = 512) -> None:
     """Store an uploaded picture as PNG (max ``height`` px high, aspect kept).
 
@@ -131,6 +203,7 @@ def remove_logo(kind: str) -> None:
         os.remove(_path(kind))
     if os.path.isfile(_mail_path()):
         os.remove(_mail_path())  # made again from the remaining logo
+    _remove_icons()  # likewise
 
 
 class LogoFileView(View):
@@ -143,6 +216,46 @@ class LogoFileView(View):
         with open(path, "rb") as fh:
             response = HttpResponse(fh.read(), content_type="image/png")
         response["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
+class AppIconView(View):
+    """Public: the browser and the phone fetch it without a session."""
+
+    def get(self, request, size):
+        path = icon_path(size)
+        if not path:
+            raise Http404
+        with open(path, "rb") as fh:
+            response = HttpResponse(fh.read(), content_type="image/png")
+        response["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
+class WebManifestView(View):
+    """Web app manifest (name, start page, icons) for "install" / home screen."""
+
+    def get(self, request):
+        icons = icon_urls()
+        source = _icon_source()
+        manifest = {
+            "name": settings.SITE_NAME,
+            "short_name": settings.SITE_NAME,
+            "start_url": "/",
+            "scope": "/",
+            "display": "standalone",
+            # Splash screen behind the icon: the icon's own background.
+            "background_color": "#14161f" if source and not source[1] else "#ffffff",
+            "icons": [
+                {"src": icons[size], "sizes": f"{size}x{size}", "type": "image/png"}
+                for size in (192, 512)
+                if size in icons
+            ],
+        }
+        response = HttpResponse(
+            json.dumps(manifest, ensure_ascii=False), content_type="application/manifest+json"
+        )
+        response["Cache-Control"] = "no-cache"
         return response
 
 

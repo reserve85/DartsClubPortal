@@ -31,7 +31,7 @@ from app.backup.views import (
 )
 from app.core import club_logos, live_views
 from app.core import views as core_views
-from app.core.branding import LogoAdminView, LogoFileView
+from app.core.branding import AppIconView, LogoAdminView, LogoFileView, WebManifestView
 from app.core.modules import ELO, PENALTY, enabled_modules
 from app.notifications.views import NotificationListView
 from app.players.avatars import AvatarFileView, AvatarUploadView
@@ -43,6 +43,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("health/", core_views.HealthView.as_view(), name="health"),
     path("branding/logo-<str:kind>.png", LogoFileView.as_view(), name="club_logo"),
+    path("branding/icon-<int:size>.png", AppIconView.as_view(), name="app_icon"),
+    path("manifest.webmanifest", WebManifestView.as_view(), name="web_manifest"),
     path(
         "club-logos/<int:pk>-<str:kind>.png",
         club_logos.ClubLogoFileView.as_view(),

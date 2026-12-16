@@ -134,6 +134,13 @@ def _theme_choice(request) -> str:
     return "auto"
 
 
+def _app_icons() -> dict:
+    """{size: url} of the club logo as app icon; empty without a logo."""
+    from app.core.branding import icon_urls
+
+    return {f"s{size}": url for size, url in icon_urls().items()}
+
+
 def site_context(request):
     theme = _theme_choice(request)
     seasons = []
@@ -153,6 +160,7 @@ def site_context(request):
     modules = user_modules(user) if user is not None and user.is_authenticated else {}
     return {
         "site_name": settings.SITE_NAME,
+        "app_icons": _app_icons(),
         # {"penalty": True, "elo": False} - drives menus and tiles.
         "modules": {name: bool(modules.get(name)) for name in KNOWN_MODULES},
         "modules_enabled": {name: name in enabled_modules() for name in KNOWN_MODULES},
