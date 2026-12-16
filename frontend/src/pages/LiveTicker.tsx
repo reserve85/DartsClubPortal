@@ -278,14 +278,19 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
   if (tv) {
     // Large cards for the running matchdays only; the finished (and later)
     // ones as one large line each, so everything stays readable from afar.
-    const running = views.filter((v) => v.m.darthelfer?.live);
+    // A matchday started at Darthelfer long before its first dart (lineup
+    // entered early) stays a line ("starts soon") while another one is
+    // played - large only from the first throw on.
+    const live = views.filter((v) => v.m.darthelfer?.live);
+    const thrown = live.filter(hasThrown);
+    const running = thrown.length > 0 ? thrown : live;
     const big = running.length > 0 ? running : views.length <= 2 ? views : [];
     const small = views.filter((v) => !big.includes(v));
     // One large card: every game (beside the boards). Several side by side:
     // the running games and the last ones decided, so that all of them fit.
     const tvGames = big.length === 1 ? "all" : "recent";
     return (
-      <TvView now={now} live={live} realtime={realtime} celebration={celebration} upcoming={upcoming} screen={screen}>
+      <TvView now={now} live={running.length} realtime={realtime} celebration={celebration} upcoming={upcoming} screen={screen}>
         {matchdays.length > 0 && (
           <Stack gap={16}>
             {big.length > 0 && (
@@ -298,7 +303,7 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
             {small.length > 0 && (
               <div className={small.length > 1 ? "tv-results is-multi" : "tv-results"}>
                 {small.map((v) => (
-                  <TvResult key={v.m.id} v={v} />
+                  <TvResult key={v.m.id} v={v} soon={!!v.m.darthelfer?.live && !hasThrown(v)} />
                 ))}
               </div>
             )}
@@ -634,7 +639,7 @@ function TickerCard({ v, showGames, tv: tvGames }: { v: View; showGames: boolean
       {boards.length > 0 && (
         <Box px="md" pb="md">
           <SectionTitle>{t("On the boards now")}</SectionTitle>
-          <SimpleGrid cols={split ? 1 : { base: 1, sm: 2 }} spacing="xs">
+          <SimpleGrid cols={split ? 1 : { base: 1, sm: 2 }} spacing="xs" className="board-grid">
             {boards.map((r) => {
               const [a, b] = m.homeIsOwn ? [r.home, r.guest] : [r.guest, r.home];
               return (
@@ -803,7 +808,15 @@ function recentGames(games: Game[], isRunning: (g: Game) => boolean, last = RECE
 }
 
 /** TV view: a matchday that does not run (finished, later today) in one large line. */
-function TvResult({ v }: { v: View }) {
+/** A dart thrown already: a game with a leg, or a board with a visit. */
+function hasThrown(v: View): boolean {
+  if (v.played > 0 || v.games.some((g) => (g.homeLegs ?? 0) + (g.guestLegs ?? 0) > 0)) return true;
+  return v.boards.some((b) => [b.home, b.guest].some((s) => (s.legs ?? 0) > 0 || (s.visits?.length ?? 0) > 0 || (s.leg?.length ?? 0) > 0));
+}
+
+/** TV: a matchday that does not run as one large line. ``soon``: started at
+ * Darthelfer, no dart thrown yet. */
+function TvResult({ v, soon = false }: { v: View; soon?: boolean }) {
   const t = useT();
   const { m, own, opponent } = v;
   const dh = m.darthelfer;
@@ -813,6 +826,8 @@ function TvResult({ v }: { v: View }) {
       <Group gap={8} className="tv-result-status" wrap="nowrap">
         {dh?.finished ? (
           <Badge color="gray" variant="filled">{t("Final score")}</Badge>
+        ) : soon ? (
+          <Badge color="red" variant="light" leftSection={<span className="live-dot-sm is-red" />}>{t("starts soon")}</Badge>
         ) : (
           <Badge color="gray" variant="light">{m.time ? t("from %(time)s", { time: m.time }) : t("not started")}</Badge>
         )}
@@ -829,7 +844,7 @@ function TvResult({ v }: { v: View }) {
           <Text fw={800} ta="right" lineClamp={2} className="tv-result-name">{m.team}</Text>
           <TeamLogo logo={m.teamLogo} className="tv-result-logo" />
         </Group>
-        {own === null ? (
+        {own === null || soon ? (
           <span className="tv-result-score is-time num">{m.time || "–"}</span>
         ) : (
           <span className="tv-result-score num">
@@ -914,6 +929,8 @@ function ClubMark() {
 
 /** Width the TV view is laid out for; larger screens scale it up. */
 const TV_WIDTH = 1280;
+/** From this layout width on, the boards of a single card stand two in a row. */
+const WIDE_LAYOUT = 1700;
 
 /**
  * The ticker on a TV (club house): no menu, scaled to the screen, a clock,
@@ -929,10 +946,16 @@ function TvView({ now, live, realtime, celebration, upcoming, screen = false, ch
   // Scale: laid out for TV_WIDTH, a screen in landscape scales it to its
   // width (up for full HD and more, down where a TV browser reports a smaller
   // viewport); more than fits the height (a TV does not scroll) is scaled
-  // down to fit. The layout width stays fixed, so the height does not follow
-  // the scale. Portrait (a tablet): the width as it is, never scaled down.
+  // down to fit, and the layout gets wider by as much, so that it always
+  // fills the width of the screen. Portrait (a tablet): the width as it is,
+  // never scaled down.
   const inner = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ zoom: 1, width: TV_WIDTH });
+  // A layout much wider than TV_WIDTH (scaled down for the height): the
+  // boards side by side, two in a row, so that the text can grow again. Kept
+  // until the window changes size - switching back and forth with every
+  // measure would flicker.
+  const [wideLayout, setWideLayout] = useState(false);
   useEffect(() => {
     const el = inner.current;
     if (!el) return;
@@ -941,18 +964,21 @@ function TvView({ now, live, realtime, celebration, upcoming, screen = false, ch
       const wide = Math.min(2.5, Math.max(landscape ? 0.4 : 1, window.innerWidth / TV_WIDTH));
       const tall = el.offsetHeight ? (window.innerHeight - 2) / el.offsetHeight : wide;
       const zoom = Math.max(0.3, Math.min(wide, tall));
-      // Scaled down for the height: the layout gets wider instead, so that it
-      // still fills the width of the screen (more room for the names).
-      const width = landscape ? Math.min(window.innerWidth / zoom, (1.6 * window.innerWidth) / wide) : window.innerWidth / wide;
+      const width = landscape ? window.innerWidth / zoom : window.innerWidth / wide;
+      if (landscape && width >= WIDE_LAYOUT) setWideLayout(true);
       setFit((f) => (Math.abs(f.zoom - zoom) > 0.005 || Math.abs(f.width - width) > 1 ? { zoom, width } : f));
+    };
+    const resize = () => {
+      setWideLayout(false);
+      measure();
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
-    window.addEventListener("resize", measure);
+    window.addEventListener("resize", resize);
     return () => {
       observer.disconnect();
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", resize);
     };
   }, []);
 
@@ -1017,7 +1043,7 @@ function TvView({ now, live, realtime, celebration, upcoming, screen = false, ch
       {celebration}
       <div className={idle ? "tv is-idle" : "tv"}>
         <KeepAwakeVideo />
-        <div className="tv-zoom" ref={inner} style={{ zoom: fit.zoom, width: fit.width }}>
+        <div className={wideLayout ? "tv-zoom is-wide" : "tv-zoom"} ref={inner} style={{ zoom: fit.zoom, width: fit.width }}>
           <header className="tv-head">
             <Group gap="md" wrap="nowrap" style={{ minWidth: 0 }}>
               {logo ? <img src={logo} alt="" className="tv-logo" /> : <IconBroadcast size={44} stroke={1.5} />}

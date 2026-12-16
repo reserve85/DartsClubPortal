@@ -393,6 +393,8 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .ticker-body.is-split .scoreboard-name { text-align: center !important; font-size: 1.7rem; }
 .tv .ticker-body.is-split .scoreboard-score { font-size: 68px; min-width: 170px; padding: 10px 22px; }
 .tv .ticker-body.is-split .scoreboard-logo { width: 72px; height: 72px; }
+/* A wide layout (scaled down for the height): the boards two in a row. */
+.tv-zoom.is-wide .ticker-body.is-split .board-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 .tv-idle { max-width: 1240px; margin: 28px auto 0; }
 .tv-next { padding: 14px 18px; border-radius: 12px; background: var(--mantine-color-default-hover); }
 .tv-next .mantine-Text-root { font-size: 26px; }
