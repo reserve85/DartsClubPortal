@@ -947,38 +947,98 @@ function TvView({ now, live, realtime, celebration, upcoming, screen = false, ch
   // width (up for full HD and more, down where a TV browser reports a smaller
   // viewport); more than fits the height (a TV does not scroll) is scaled
   // down to fit, and the layout gets wider by as much, so that it always
-  // fills the width of the screen. Portrait (a tablet): the width as it is,
-  // never scaled down.
+  // fills the width of the screen. Portrait (a tablet, a phone): the width
+  // as it is, never scaled down; the page scrolls.
+  //
+  // The height of the layout depends on its width and the width on the
+  // zoom, so a zoom taken from the height as rendered changes the height
+  // again: the picture would zoom in and out a little all the time. The
+  // zoom is therefore searched in one go instead, with the layout measured
+  // at trial widths (synchronously, nothing is painted in between): the
+  // largest zoom at which it fits the height. The same window and content
+  // always give the same result, so it stays put.
   const inner = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ zoom: 1, width: TV_WIDTH });
   // A layout much wider than TV_WIDTH (scaled down for the height): the
-  // boards side by side, two in a row, so that the text can grow again. Kept
-  // until the window changes size - switching back and forth with every
-  // measure would flicker.
+  // boards side by side, two in a row, so that the text can grow again.
   const [wideLayout, setWideLayout] = useState(false);
   useEffect(() => {
     const el = inner.current;
     if (!el) return;
+    // Height of the layout at a width, unscaled.
+    const heightAt = (width: number, wideBoards: boolean) => {
+      el.style.zoom = "1";
+      el.style.width = `${width}px`;
+      el.classList.toggle("is-wide", wideBoards);
+      return el.offsetHeight;
+    };
+    // Largest zoom (at most `max`) at which the layout, as wide as the
+    // window, fits its height.
+    const search = (max: number, wideBoards: boolean) => {
+      const room = window.innerHeight - 2;
+      const fits = (zoom: number) => zoom * heightAt(window.innerWidth / zoom, wideBoards) <= room;
+      if (fits(max)) return max;
+      let lo = 0.3;
+      let hi = max;
+      while (hi - lo > 0.002) {
+        const mid = (lo + hi) / 2;
+        if (fits(mid)) lo = mid;
+        else hi = mid;
+      }
+      return lo;
+    };
     const measure = () => {
       const landscape = window.innerWidth >= window.innerHeight;
       const wide = Math.min(2.5, Math.max(landscape ? 0.4 : 1, window.innerWidth / TV_WIDTH));
-      const tall = el.offsetHeight ? (window.innerHeight - 2) / el.offsetHeight : wide;
-      const zoom = Math.max(0.3, Math.min(wide, tall));
-      const width = landscape ? window.innerWidth / zoom : window.innerWidth / wide;
-      if (landscape && width >= WIDE_LAYOUT) setWideLayout(true);
+      let zoom: number;
+      let width: number;
+      let wideBoards = false;
+      if (landscape) {
+        zoom = search(wide, false);
+        width = window.innerWidth / zoom;
+        if (width >= WIDE_LAYOUT) {
+          wideBoards = true;
+          zoom = search(wide, true);
+          width = window.innerWidth / zoom;
+        }
+      } else {
+        zoom = wide;
+        width = window.innerWidth / wide;
+      }
+      // Back to the result, until React renders it.
+      const apply = () => {
+        el.style.zoom = String(zoom);
+        el.style.width = `${width}px`;
+      };
+      el.classList.toggle("is-wide", wideBoards);
+      apply();
+      // Scaled text does not always round to exactly the measured height: a
+      // pixel or two too much would bring scroll bars, so a little smaller.
+      const root = document.documentElement;
+      for (let i = 0; landscape && i < 20 && zoom > 0.3 && root.scrollHeight > root.clientHeight; i++) {
+        zoom = Math.max(0.3, zoom - 0.002);
+        width = window.innerWidth / zoom;
+        apply();
+      }
+      setWideLayout(wideBoards);
       setFit((f) => (Math.abs(f.zoom - zoom) > 0.005 || Math.abs(f.width - width) > 1 ? { zoom, width } : f));
     };
-    const resize = () => {
-      setWideLayout(false);
-      measure();
+    // Once per frame at most (resizing a window sends many events).
+    let frame = 0;
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        measure();
+      });
     };
     measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(schedule);
     observer.observe(el);
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", schedule);
     return () => {
+      window.cancelAnimationFrame(frame);
       observer.disconnect();
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", schedule);
     };
   }, []);
 
