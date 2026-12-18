@@ -367,6 +367,11 @@ html.tv-fit, html.tv-fit body { overflow: hidden; }
 /* Keeps a TV's screensaver away (see components/TvScreen.tsx): full screen,
    behind the page, no opacity/border/transform. */
 .tv-keepawake { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; object-fit: cover; background: #000; }
+/* ?tvdebug=1: state of the keep-awake video on the TV. */
+.tv-keepawake-debug {
+  position: fixed; left: 8px; bottom: 8px; z-index: 1000; max-width: 60vw; margin: 0; padding: 8px 12px;
+  font-size: 16px; line-height: 1.35; white-space: pre-wrap; color: #fff; background: rgba(0, 0, 0, .8); border-radius: 8px;
+}
 /* Matchdays that do not run: one large line each. */
 .tv-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .tv-results.is-multi { grid-template-columns: repeat(2, minmax(0, 1fr)); }

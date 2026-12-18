@@ -251,7 +251,11 @@ name on the right side and the same opponent. Nothing has to be set up.
   - **On the TV:** the TV view and the code page start dark; *Light* /
     *Dark* switches (the TV remembers it). TVs without a wake lock (e.g. the
     LG webOS browser) get a silent black video looping behind the page: webOS
-    does not start its screensaver while a video plays full screen.
+    does not start its screensaver while a video plays full screen, and a
+    video that starts ends it. The video starts over as a new one every
+    minute, so newer webOS versions drop their screensaver within a minute.
+    With `tvdebug=1` in the address (e.g. `/live/?tvdebug=1`) the TV shows
+    whether the video plays.
   - Changed values light up briefly. *My overview* shows a "Live now"
     banner that leads to the ticker.
 - Darthelfer has no official interface; the portal reads its public pages
