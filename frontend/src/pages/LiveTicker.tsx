@@ -289,8 +289,15 @@ export default function LiveTicker({ matchdays, now, socket = "", tv = false, up
     // One large card: every game (beside the boards). Several side by side:
     // the running games and the last ones decided, so that all of them fit.
     const tvGames = big.length === 1 ? "all" : "recent";
+    // What changes the layout itself (not a visit or a score): the zoom is
+    // searched anew only then.
+    const layoutKey = [
+      big.map((v) => `${v.m.id}:${v.boards.length}:${v.games.length}`).join(","),
+      small.map((v) => v.m.id).join(","),
+      upcoming.length,
+    ].join("|");
     return (
-      <TvView now={now} live={running.length} realtime={realtime} celebration={celebration} upcoming={upcoming} screen={screen}>
+      <TvView now={now} live={running.length} realtime={realtime} celebration={celebration} upcoming={upcoming} screen={screen} layoutKey={layoutKey}>
         {matchdays.length > 0 && (
           <Stack gap={16}>
             {big.length > 0 && (
@@ -937,7 +944,7 @@ const WIDE_LAYOUT = 1700;
  * the screen kept on (wake lock), full screen at a click. The buttons hide
  * (with the pointer) after a few seconds without input.
  */
-function TvView({ now, live, realtime, celebration, upcoming, screen = false, children }: { now: string; live: number; realtime: boolean; celebration: ReactNode; upcoming: MatchdayRowData[]; screen?: boolean; children: ReactNode }) {
+function TvView({ now, live, realtime, celebration, upcoming, screen = false, layoutKey = "", children }: { now: string; live: number; realtime: boolean; celebration: ReactNode; upcoming: MatchdayRowData[]; screen?: boolean; layoutKey?: string; children: ReactNode }) {
   const t = useT();
   const { site } = usePage<SharedProps>().props;
   const scheme = useComputedColorScheme("dark");
@@ -951,20 +958,23 @@ function TvView({ now, live, realtime, celebration, upcoming, screen = false, ch
   // as it is, never scaled down; the page scrolls.
   //
   // The height of the layout depends on its width and the width on the
-  // zoom, so a zoom taken from the height as rendered changes the height
-  // again: the picture would zoom in and out a little all the time. The
-  // zoom is therefore searched in one go instead, with the layout measured
-  // at trial widths (synchronously, nothing is painted in between): the
-  // largest zoom at which it fits the height. The same window and content
-  // always give the same result, so it stays put.
+  // zoom, so the zoom is searched in one go, with the layout measured at
+  // trial widths (synchronously, nothing is painted in between): the largest
+  // zoom at which it fits the height. A full search runs only when the
+  // window or the layout (cards, boards, lines) changes. Live updates (a
+  // visit, a score) only ever make it smaller, where the page would no
+  // longer fit: the picture never zooms back and forth with the game. In
+  // landscape the page cannot scroll at all, so no scroll bar ever shows.
   const inner = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ zoom: 1, width: TV_WIDTH });
   // A layout much wider than TV_WIDTH (scaled down for the height): the
   // boards side by side, two in a row, so that the text can grow again.
   const [wideLayout, setWideLayout] = useState(false);
+  const refit = useRef<() => void>(() => undefined);
   useEffect(() => {
     const el = inner.current;
     if (!el) return;
+    const root = document.documentElement;
     // Height of the layout at a width, unscaled.
     const heightAt = (width: number, wideBoards: boolean) => {
       el.style.zoom = "1";
@@ -987,25 +997,33 @@ function TvView({ now, live, realtime, celebration, upcoming, screen = false, ch
       }
       return lo;
     };
-    const measure = () => {
+    // The window the last full search was made for.
+    let fitted = { width: 0, height: 0 };
+    let current = { zoom: 1, width: TV_WIDTH, wideBoards: false };
+    const overflows = () => el.getBoundingClientRect().bottom > window.innerHeight;
+    const measure = (full: boolean) => {
       const landscape = window.innerWidth >= window.innerHeight;
+      root.classList.toggle("tv-fit", landscape);
+      if (fitted.width !== window.innerWidth || fitted.height !== window.innerHeight) full = true;
+      // Content changed only: nothing to do while it fits.
+      if (!full && (!landscape || !overflows())) return;
       const wide = Math.min(2.5, Math.max(landscape ? 0.4 : 1, window.innerWidth / TV_WIDTH));
+      const max = full ? wide : current.zoom;
       let zoom: number;
       let width: number;
       let wideBoards = false;
       if (landscape) {
-        zoom = search(wide, false);
+        zoom = search(max, false);
         width = window.innerWidth / zoom;
         if (width >= WIDE_LAYOUT) {
           wideBoards = true;
-          zoom = search(wide, true);
+          zoom = search(max, true);
           width = window.innerWidth / zoom;
         }
       } else {
         zoom = wide;
         width = window.innerWidth / wide;
       }
-      // Back to the result, until React renders it.
       const apply = () => {
         el.style.zoom = String(zoom);
         el.style.width = `${width}px`;
@@ -1013,34 +1031,51 @@ function TvView({ now, live, realtime, celebration, upcoming, screen = false, ch
       el.classList.toggle("is-wide", wideBoards);
       apply();
       // Scaled text does not always round to exactly the measured height: a
-      // pixel or two too much would bring scroll bars, so a little smaller.
-      const root = document.documentElement;
-      for (let i = 0; landscape && i < 20 && zoom > 0.3 && root.scrollHeight > root.clientHeight; i++) {
+      // pixel or two too much would be cut off, so a little smaller.
+      for (let i = 0; landscape && i < 20 && zoom > 0.3 && overflows(); i++) {
         zoom = Math.max(0.3, zoom - 0.002);
         width = window.innerWidth / zoom;
         apply();
       }
+      fitted = { width: window.innerWidth, height: window.innerHeight };
+      current = { zoom, width, wideBoards };
       setWideLayout(wideBoards);
-      setFit((f) => (Math.abs(f.zoom - zoom) > 0.005 || Math.abs(f.width - width) > 1 ? { zoom, width } : f));
+      setFit((f) => (f.zoom === zoom && f.width === width ? f : { zoom, width }));
     };
-    // Once per frame at most (resizing a window sends many events).
+    // Once per frame at most (resizing a window sends many events); a full
+    // search wins over a check of the content.
     let frame = 0;
-    const schedule = () => {
+    let pendingFull = false;
+    const schedule = (full: boolean) => {
+      pendingFull ||= full;
       if (!frame) frame = window.requestAnimationFrame(() => {
         frame = 0;
-        measure();
+        const f = pendingFull;
+        pendingFull = false;
+        measure(f);
       });
     };
-    measure();
-    const observer = new ResizeObserver(schedule);
+    refit.current = () => schedule(true);
+    measure(true);
+    // Web fonts arrive after the first measure and change every height.
+    document.fonts?.ready.then(() => schedule(true)).catch(() => undefined);
+    const observer = new ResizeObserver(() => schedule(false));
     observer.observe(el);
-    window.addEventListener("resize", schedule);
+    const resize = () => schedule(true);
+    window.addEventListener("resize", resize);
     return () => {
       window.cancelAnimationFrame(frame);
       observer.disconnect();
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", resize);
+      root.classList.remove("tv-fit");
+      refit.current = () => undefined;
     };
   }, []);
+  // The layout itself changed (a card, a board, a line more or less): a full
+  // search again, so that it can also grow back.
+  useEffect(() => {
+    refit.current();
+  }, [layoutKey]);
 
   // Clock.
   const [clock, setClock] = useState(() => dayjs());

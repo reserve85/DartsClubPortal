@@ -325,6 +325,8 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 /* TV view of the live ticker (club house screen): no app shell, laid out
    for 1280 px and scaled up (zoom) on larger screens. */
 .tv { min-height: 100vh; background: var(--mantine-color-body); overflow-x: clip; }
+/* Landscape: the TV view is scaled to fit and never scrolls (no scroll bars). */
+html.tv-fit, html.tv-fit body { overflow: hidden; }
 .tv-zoom { padding: 20px 24px 24px; margin: 0 auto; }
 .tv .board-legend { display: none; }
 .tv-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
