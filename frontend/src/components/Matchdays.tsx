@@ -178,7 +178,17 @@ export function MatchdayRow({ row, own }: { row: MatchdayRowData; own: boolean }
             onClose={() => setStats(null)}
             onGame={(entityId, no) => setGame({ url: `${dh.stats!.replace(/stats\/$/, "game/")}${entityId}/`, no })}
           />
-          <GameStatsModal url={game?.url ?? null} no={game?.no ?? null} swap={dh.homeIsOwn === false} link={dh.url} onClose={() => setGame(null)} />
+          <GameStatsModal
+            url={game?.url ?? null}
+            no={game?.no ?? null}
+            swap={dh.homeIsOwn === false}
+            teams={[
+              { name: row.team, logo: row.teamLogo, own: true, tagged: !!row.derby },
+              { name: row.opponent, logo: row.opponentLogo, own: !!row.derby, tagged: !!row.derby },
+            ]}
+            link={dh.url}
+            onClose={() => setGame(null)}
+          />
         </>
       )}
     </Paper>

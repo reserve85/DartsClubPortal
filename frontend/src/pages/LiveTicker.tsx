@@ -12,7 +12,7 @@ import { parseBoards, useDarthelferSocket, type Board, type BoardSide } from "..
 import { EmptyState, PageHeader } from "../components/ui";
 import { KeepAwakeVideo, TvSchemeButton } from "../components/TvScreen";
 import { StartBroadcastButton, type BroadcastUrls } from "../components/LiveBroadcast";
-import { TeamLogo, type Logo } from "../components/TeamLogo";
+import { TeamLogo, TeamMark, type Logo, type TeamSide } from "../components/TeamLogo";
 import { useT } from "../i18n";
 import type { SharedProps } from "../types";
 
@@ -527,6 +527,12 @@ function TickerCard({ v, showGames, tv: tvGames }: { v: View; showGames: boolean
   const statsOf = (g: Game) => `${statsBase}game/${g.entityId}/`;
   const stats = !tv;
   const neutral = !!m.broadcast?.neutral;
+  // Whose team a player plays for (before the names on the boards, under
+  // them in a game's statistics). A derby: both logos alike, plus the tag.
+  const sides: [TeamSide, TeamSide] = [
+    { name: m.team, logo: m.teamLogo, own: !neutral, tagged: !!m.derby },
+    { name: m.opponent, logo: m.opponentLogo, own: !!m.derby, tagged: !!m.derby },
+  ];
   // A board of a league game opens that game live.
   const openBoard = (no: number | null) => {
     const g = stats && no !== null ? games.find((x) => x.no === no && x.entityId) : undefined;
@@ -611,6 +617,7 @@ function TickerCard({ v, showGames, tv: tvGames }: { v: View; showGames: boolean
         no={gameStats?.no ?? null}
         live={gameStats ? boards.find((r) => r.game === gameStats.no) ?? null : null}
         swap={!m.homeIsOwn}
+        teams={sides}
         link={dh?.url}
         onClose={() => setGameStats(null)}
       />
@@ -675,8 +682,8 @@ function TickerCard({ v, showGames, tv: tvGames }: { v: View; showGames: boolean
                       {r.done ? t("finished") : r.soon ? t("starts soon") : r.bestOf ? t("Best of %(n)s", { n: r.bestOf }) : null}
                     </Text>
                   </Group>
-                  <BoardLine side={a} ours={!neutral && r.game !== null} done={!!r.done} soon={!!r.soon} won={!!r.done && (a.legs ?? 0) > (b.legs ?? 0)} />
-                  <BoardLine side={b} ours={!!m.derby && r.game !== null} done={!!r.done} soon={!!r.soon} won={!!r.done && (b.legs ?? 0) > (a.legs ?? 0)} />
+                  <BoardLine side={a} team={r.game !== null ? sides[0] : undefined} ours={!neutral && r.game !== null} done={!!r.done} soon={!!r.soon} won={!!r.done && (a.legs ?? 0) > (b.legs ?? 0)} />
+                  <BoardLine side={b} team={r.game !== null ? sides[1] : undefined} ours={!!m.derby && r.game !== null} done={!!r.done} soon={!!r.soon} won={!!r.done && (b.legs ?? 0) > (a.legs ?? 0)} />
                 </Paper>
               );
             })}
@@ -885,8 +892,8 @@ function SectionTitle({ children, mb = 8 }: { children: ReactNode; mb?: number }
   );
 }
 
-/** One side of a board: throwing marker, name, leg starter, last visits, legs, rest. */
-function BoardLine({ side, ours = false, done = false, soon = false, won = false }: { side: BoardSide; ours?: boolean; done?: boolean; soon?: boolean; won?: boolean }) {
+/** One side of a board: throwing marker, team, name, leg starter, last visits, legs, rest. */
+function BoardLine({ side, team, ours = false, done = false, soon = false, won = false }: { side: BoardSide; team?: TeamSide; ours?: boolean; done?: boolean; soon?: boolean; won?: boolean }) {
   const t = useT();
   const active = !done && !soon && !!side.active;
   const visits = (side.visits ?? []).filter((x): x is number => x !== null);
@@ -898,7 +905,7 @@ function BoardLine({ side, ours = false, done = false, soon = false, won = false
       <Group justify="space-between" wrap="nowrap" gap="xs">
         <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
           <span className={active ? "throw-marker is-on" : "throw-marker"} title={active ? t("Throwing") : undefined} />
-          {ours && <ClubMark />}
+          {team && <TeamMark team={team} />}
           <Text size="sm" fw={won ? 900 : ours || active ? 700 : 500} c={done && !won ? "dimmed" : undefined} truncate title={side.name}>{side.name}</Text>
           {side.starter && !done && <span className="starter-mark" title={t("throws first in this leg")}>A</span>}
         </Group>

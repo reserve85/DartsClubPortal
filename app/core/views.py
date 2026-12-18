@@ -94,6 +94,10 @@ class ScheduleView(LoginRequiredMixin, View):
 
         rows = list(rows.order_by("date", "start_time", "team__name"))
         _shown, partner = derby.fold(rows, derby.team_names(season))
+        # The logos show whose team a player plays for (a game's statistics).
+        from app.core.club_logos import Logos
+
+        logos = Logos()
         props = {
             "season": season.name if season else "",
             "showPast": show_past,
@@ -118,6 +122,8 @@ class ScheduleView(LoginRequiredMixin, View):
                     "derby": m.pk in partner,
                     "partnerTeamId": partner[m.pk].team_id if m.pk in partner else None,
                     "derbySecondary": m.pk in partner and derby.secondary(m, partner[m.pk]),
+                    "teamLogo": logos.find(m.team.label),
+                    "opponentLogo": logos.find(m.opponent),
                     "url": reverse("matchdays:matchday_detail", args=[m.pk])
                     if manage.get(m.team_id)
                     else None,

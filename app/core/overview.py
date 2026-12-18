@@ -119,6 +119,11 @@ def _next_matchdays(user) -> list:
     penalty = has_module(user, PENALTY)
     manage = {t.pk: penalty and user_can_manage_team(user, t) for t in teams}
 
+    # The logos show whose team a player plays for (a game's statistics).
+    from app.core.club_logos import Logos
+
+    logos = Logos()
+
     def url(m):
         # A derby opens the matchday of the team the account manages.
         for md in (m, partner.get(m.pk)):
@@ -145,6 +150,8 @@ def _next_matchdays(user) -> list:
             "isPast": False,
             "darthelfer": darthelfer_row(m),
             "url": url(m),
+            "teamLogo": logos.find(m.team.label),
+            "opponentLogo": logos.find(partner[m.pk].team.label if m.pk in partner else m.opponent),
         }
         for m in shown
     ]

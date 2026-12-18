@@ -4,6 +4,7 @@ import { IconArrowLeft, IconChevronDown, IconChevronRight, IconChevronUp, IconEx
 import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "../i18n";
 import type { Board, BoardSide } from "./darthelferLive";
+import { TeamMark, type TeamSide } from "./TeamLogo";
 
 /** The numbers Darthelfer shows for a player, a pair or a team. */
 export interface Numbers {
@@ -233,14 +234,28 @@ function CompareTable({ a, b }: { a: Numbers; b: Numbers }) {
 }
 
 /** Two names over the comparison, ours left (as in the ticker). */
-function Heads({ left, right, leftWon, rightWon, mid }: { left: ReactNode; right: ReactNode; leftWon?: boolean; rightWon?: boolean; mid?: ReactNode }) {
+function Heads({ left, right, leftWon, rightWon, mid, teams }: { left: ReactNode; right: ReactNode; leftWon?: boolean; rightWon?: boolean; mid?: ReactNode; teams?: [TeamSide, TeamSide] }) {
   return (
     <Box className="cmp-head">
-      <Text fw={leftWon ? 900 : 700} ta="right" className="cmp-name">{left}</Text>
+      <Box>
+        <Text fw={leftWon ? 900 : 700} ta="right" className="cmp-name">{left}</Text>
+        {teams && <PlayerTeam team={teams[0]} left />}
+      </Box>
       <Box ta="center">{mid}</Box>
-      <Text fw={rightWon ? 900 : 700} className="cmp-name">{right}</Text>
+      <Box>
+        <Text fw={rightWon ? 900 : 700} className="cmp-name">{right}</Text>
+        {teams && <PlayerTeam team={teams[1]} />}
+      </Box>
     </Box>
   );
+}
+
+/** Under a player's name: the team they play for (logo and name). */
+function PlayerTeam({ team, left = false }: { team: TeamSide; left?: boolean }) {
+  if (!team.name) return null;
+  const mark = <TeamMark team={{ ...team, tagged: false }} />;
+  const name = <span className="cmp-team-name">{team.name}</span>;
+  return <Box className={left ? "cmp-team is-left" : "cmp-team"}>{left ? <>{name}{mark}</> : <>{mark}{name}</>}</Box>;
 }
 
 const BUCKETS = ["0–9", "10–19", "20–29", "30–39", "40–49", "50–59", "60–69", "70–79", "80–89", "90–99", "100–109", "110–119", "120–129", "130–139", "140–149", "150–159", "160–169", "170–180"];
@@ -314,7 +329,7 @@ function liveNumbers(side: BoardSide): Numbers {
  * visit): the game so far and every visit of the current leg. Darthelfer
  * shows the visits of earlier legs only once the game is over.
  */
-function LiveGame({ board, swap }: { board: Board; swap: boolean }) {
+function LiveGame({ board, swap, teams }: { board: Board; swap: boolean; teams?: [TeamSide, TeamSide] }) {
   const t = useT();
   const [a, b] = swap ? [board.guest, board.home] : [board.home, board.guest];
   const la = a.leg ?? [];
@@ -344,6 +359,7 @@ function LiveGame({ board, swap }: { board: Board; swap: boolean }) {
       <Heads
         left={name(a)}
         right={name(b)}
+        teams={teams}
         mid={
           <Stack gap={4} align="center">
             <Text fw={900} fz={28} lh={1} className="num">{num(a.legs)}:{num(b.legs)}</Text>
@@ -480,7 +496,7 @@ type GameTab = "compare" | "legs" | "scoring";
  * visits by points. A running game (``live``: its board) shows the game so
  * far instead, live.
  */
-export function GameStatsModal({ url, swap, onClose, live = null, no = null, link }: { url: string | null; swap: boolean; onClose: () => void; live?: Board | null; no?: number | null; link?: string }) {
+export function GameStatsModal({ url, swap, onClose, live = null, no = null, link, teams }: { url: string | null; swap: boolean; onClose: () => void; live?: Board | null; no?: number | null; link?: string; /** Our side first, as the ticker shows them. */ teams?: [TeamSide, TeamSide] }) {
   const t = useT();
   const running = !!live && !live.done;
   const { data, error } = useJson<GameStats>(running ? null : url);
@@ -495,7 +511,7 @@ export function GameStatsModal({ url, swap, onClose, live = null, no = null, lin
   return (
     <Shell opened={!!url} onClose={onClose} link={link} title={<>{title}{data?.type === "DP" ? <Badge ml={8} variant="light" color="gray" size="sm">{t("Doubles")}</Badge> : null}</>}>
       {board ? (
-        <LiveGame board={board} swap={swap} />
+        <LiveGame board={board} swap={swap} teams={teams} />
       ) : !data || !a || !b ? (
         <Loading error={error} />
       ) : (
@@ -503,6 +519,7 @@ export function GameStatsModal({ url, swap, onClose, live = null, no = null, lin
           <Heads
             left={a.name}
             right={b.name}
+            teams={teams}
             leftWon={a.won}
             rightWon={b.won}
             mid={

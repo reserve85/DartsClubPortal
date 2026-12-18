@@ -321,3 +321,20 @@ def test_logos_in_the_live_ticker(player_client, team, season, settings):
         [card] = inertia_props(player_client.get("/live/"))["matchdays"]
     assert card["opponentLogo"]["light"].startswith(f"/club-logos/{club.pk}-")
     assert card["teamLogo"] == branding.logo_urls()
+
+
+@pytest.mark.django_db
+def test_logos_in_schedule_and_overview(player_client, team, season):
+    """A game's statistics show each player's team: the rows carry the logos."""
+    Matchday.objects.create(
+        team=team, season=season, opponent="SV Dertingen Ducks II", date=timezone.localdate()
+    )
+    club = Club.objects.create(name="SV 1954 Dertingen e.V.", nuliga_id=4541, light=True)
+    ClubTeam.objects.create(club=club, name="SV Dertingen Ducks II", nuliga_id=1)
+    branding.save_logo("dark", _png())
+    [row] = inertia_props(player_client.get("/schedule/"))["rows"]
+    assert row["opponentLogo"]["light"].startswith(f"/club-logos/{club.pk}-")
+    assert row["teamLogo"] == branding.logo_urls()
+    props = inertia_props(player_client.get("/overview/"))
+    [nxt] = props["nextMatchdays"]
+    assert nxt["opponentLogo"]["light"].startswith(f"/club-logos/{club.pk}-")
