@@ -100,6 +100,21 @@ class TestLineup:
         with _serve({}):
             assert cheat_sheet.lineup(today_md) is None
 
+    def test_rounds_from_darthelfer(self, today_md):
+        # Darthelfer's "bereich": two singles rounds in a row stay apart.
+        data = _answer()
+        for game, kind, part in zip(
+            data["turnierMain"]["tournamentLeagueGameEntities"],
+            ["EZ", "EZ", "EZ", "EZ"],
+            [1, 1, 2, 2],
+            strict=True,
+        ):
+            game.update(type=kind, bereich=part)
+        with _serve({"/api/public/tournament/gameshortinfos/": SHORT, "/api/public/": data}):
+            sheet = cheat_sheet.lineup(today_md)
+        assert [[g["no"] for g in r["games"]] for r in sheet["rounds"]] == [[1, 2], [3, 4]]
+        assert [r["kind"] for r in sheet["rounds"]] == ["EZ", "EZ"]
+
     def test_rounds_without_any_type(self):
         games = [
             {"no": n, "type": "", "our": "", "their": "", "done": False, "result": 0}

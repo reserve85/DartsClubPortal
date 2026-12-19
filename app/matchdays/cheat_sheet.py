@@ -39,15 +39,20 @@ def _kind(game: dict) -> str:
 
 
 def rounds(games: list[dict]) -> list[dict]:
-    """The games in rounds: games of one kind in a row (4 singles, 2
-    doubles, ...). Without any kind known, every game is one round."""
+    """The games in rounds: Darthelfer's round of each game (``bereich``),
+    else games of one kind in a row (4 singles, 2 doubles, ...). Without
+    either, every game is one round."""
     out: list[dict] = []
     for game in games:
         kind = _kind(game) or (out[-1]["kind"] if out else "")
-        if not out or out[-1]["kind"] != kind:
-            out.append({"no": len(out) + 1, "kind": kind, "games": []})
+        key = game.get("round") or kind
+        if not out or out[-1]["key"] != key:
+            out.append({"no": len(out) + 1, "key": key, "kind": kind, "games": []})
         out[-1]["games"].append(game)
     for item in out:
+        item.pop("key")
+        kinds = {_kind(g) for g in item["games"]} - {""}
+        item["kind"] = kinds.pop() if len(kinds) == 1 else ""
         item["done"] = all(g["done"] for g in item["games"])
         item["won"] = sum(1 for g in item["games"] if g["result"] > 0)
         item["lost"] = sum(1 for g in item["games"] if g["result"] < 0)
@@ -119,6 +124,8 @@ def lineup(matchday: Matchday, names: dict | None = None) -> dict | None:
                 "done": game["done"],
                 "result": result,
                 "board": boards.get(game["no"], ""),
+                # Darthelfer's round of the game (1, 2, ...), when it says.
+                "round": source.get("bereich"),
             }
         )
     for game in games:
