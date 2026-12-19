@@ -456,12 +456,13 @@ html.tv-fit, html.tv-fit body { overflow: hidden; }
 
 /* Club logos next to team names (optional). Without a variant for the
    colour scheme the logo sits on a plate, so it never disappears. */
-.team-logo { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box; overflow: hidden; }
+/* The logo is never cut: shown whole (contain), whatever its shape. */
+.team-logo { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 24px; height: 24px; box-sizing: border-box; }
 .team-logo img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
-.team-logo.is-plate-light { background: #f5f7fb; }
-.team-logo.is-plate-dark { background: #14161f; }
-/* On the round plate the logo keeps clear of the edge. */
-.team-logo.is-plate-light img, .team-logo.is-plate-dark img { max-width: 70%; max-height: 70%; }
+.team-logo.is-plate-light { background: #f5f7fb; border-radius: 22%; }
+.team-logo.is-plate-dark { background: #14161f; border-radius: 22%; }
+/* On the plate the logo keeps clear of the rounded corners. */
+.team-logo.is-plate-light img, .team-logo.is-plate-dark img { max-width: 82%; max-height: 82%; }
 .scoreboard-side { min-width: 0; }
 .scoreboard-logo { width: 44px; height: 44px; }
 .head-logo { width: 18px; height: 18px; }

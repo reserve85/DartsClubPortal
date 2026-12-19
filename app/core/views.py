@@ -275,9 +275,7 @@ class LiveTickerView(View):
                 "own": m.team_id in own or (partner is not None and partner.team_id in own),
                 "derby": partner is not None,
                 "darthelfer": info,
-                "games": [
-                    {k: v for k, v in g.items() if k != "ids"} for g in data.get("games") or []
-                ],
+                "games": [darthelfer.public_game(g) for g in data.get("games") or []],
                 "running": data.get("running") or [],
                 "homeIsOwn": home_is_own,
                 "legsToWin": data.get("legsToWin"),
@@ -337,9 +335,7 @@ class LiveTickerView(View):
                 "own": False,
                 "derby": False,
                 "darthelfer": info,
-                "games": [
-                    {k: v for k, v in g.items() if k != "ids"} for g in data.get("games") or []
-                ],
+                "games": [darthelfer.public_game(g) for g in data.get("games") or []],
                 "running": data.get("running") or [],
                 "homeIsOwn": home_is_own,
                 "legsToWin": data.get("legsToWin"),

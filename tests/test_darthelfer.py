@@ -186,6 +186,25 @@ class TestScore:
         assert home["games"][0]["home"] == "Anna" and home["games"][0]["done"]
         assert not home["games"][3]["done"]  # 1:1 is still running
 
+    def test_players_hidden_until_both_teams_entered_them(self):
+        # Our lineup for games 2 and 3 is in, the opponent has not answered
+        # yet (game 3: only the guest is in): nobody sees those players.
+        games = [("h1", "g1", None, None), ("h2", None, None, None), (None, "g2", None, None)]
+        parsed = darthelfer.parse_tournament(_tournament(games=games), True)["games"]
+        assert (parsed[0]["home"], parsed[0]["guest"]) == ("Anna", "Carl")
+        for game in parsed[1:]:
+            assert (game["home"], game["guest"], game["homeId"]) == ("", "", "")
+            assert game["ids"] == [None, None]
+
+    def test_stored_one_sided_lineup_is_not_shown(self):
+        # Data stored before the rule still carries a one-sided lineup.
+        stored = {"no": 2, "home": "Ben", "guest": "", "homeId": "h2", "ids": ["h2", None]}
+        shown = darthelfer.public_game(stored)
+        assert (shown["home"], shown["guest"], shown["homeId"]) == ("", "", "")
+        assert "ids" not in shown
+        paired = darthelfer.public_game({"home": "Anna", "guest": "Carl", "ids": ["h1", "g1"]})
+        assert (paired["home"], paired["guest"]) == ("Anna", "Carl")
+
     def test_running_boards_who_is_throwing(self):
         games = darthelfer.parse_tournament(_tournament(), True)["games"]
         board = darthelfer.parse_running(SHORT, games)[0]
@@ -420,6 +439,20 @@ class TestPages:
         # The browser follows the running matchday on Darthelfer's websocket.
         assert entry["eventId"] == "e1" and entry["legsToWin"] == 3
         assert props["socket"] == ""  # sync switched off: no socket either
+
+    def test_live_ticker_hides_a_lineup_the_opponent_has_not_answered(
+        self, player_client, home_md, settings
+    ):
+        settings.DARTHELFER_SYNC = False
+        data = darthelfer.parse_tournament(_tournament(), True)
+        data["games"][4].update(guest="", ids=["h1", None])  # stored by an older version
+        Matchday.objects.filter(pk=home_md.pk).update(
+            date=timezone.localdate(), darthelfer_id="e1", darthelfer_data=data
+        )
+        props = inertia_props(player_client.get(reverse("live_ticker")))
+        games = props["matchdays"][0]["games"]
+        assert games[0]["home"] == "Anna"
+        assert (games[4]["home"], games[4]["guest"]) == ("", "")
 
     def test_number_of_games_for_placeholders_only_when_clear(self, season, team, home_md):
         def old(day, total):

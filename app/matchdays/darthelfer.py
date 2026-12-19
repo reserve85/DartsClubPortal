@@ -298,6 +298,21 @@ def _num(value) -> int | None:
         return None
 
 
+def is_paired(game: dict) -> bool:
+    """Both teams have entered their player (or pair) for this league game."""
+    return bool(game.get("player1Id")) and bool(game.get("player2Id"))
+
+
+def public_game(game: dict) -> dict:
+    """A stored game as the live ticker may show it: without the raw ids,
+    and without players until both sides have entered theirs (also for data
+    stored before that rule)."""
+    shown = {k: v for k, v in game.items() if k != "ids"}
+    if not (shown.get("home") and shown.get("guest")):
+        shown.update(home="", guest="", homeId="")
+    return shown
+
+
 def parse_tournament(data: dict, home_is_own: bool, derby: bool = False) -> dict:
     """State, score and games of one matchday (``/api/public/tournament/<id>``).
 
@@ -326,12 +341,16 @@ def parse_tournament(data: dict, home_is_own: bool, derby: bool = False) -> dict
                 home_wins += 1
             else:
                 guest_wins += 1
+        # Darthelfer's public data names a team's players as soon as that team
+        # has entered them; the opponent must not see them before it has
+        # entered its own. A game shows its players once both sides are in.
+        one, two = (g.get("player1Id"), g.get("player2Id")) if is_paired(g) else (None, None)
         games.append(
             {
                 "no": g.get("counter"),
                 "type": g.get("type") or "",
-                "home": names.get(g.get("player1Id"), ""),
-                "guest": names.get(g.get("player2Id"), ""),
+                "home": names.get(one, "") if one else "",
+                "guest": names.get(two, "") if two else "",
                 "homeLegs": home_legs,
                 "guestLegs": guest_legs,
                 "done": done,
@@ -339,8 +358,8 @@ def parse_tournament(data: dict, home_is_own: bool, derby: bool = False) -> dict
                 "gameId": g.get("gameId") or "",
                 # The game's statistics at Darthelfer (gameausarchiv) use this id.
                 "entityId": g.get("id") or "",
-                "homeId": g.get("player1Id") or "",
-                "ids": [g.get("player1Id"), g.get("player2Id")],
+                "homeId": one or "",
+                "ids": [one, two],
             }
         )
     own, opponent = (home_wins, guest_wins) if home_is_own else (guest_wins, home_wins)
@@ -1003,8 +1022,11 @@ def matchday_stats(matchday: Matchday) -> dict | None:
     )
     main = data.get("turnierMain") or {}
     league = main.get("tournamentLeagueGameEntities") or []
-    home_ids = {g.get("player1Id") for g in league} - {None}
-    guest_ids = {g.get("player2Id") for g in league} - {None}
+    # Only games both teams have entered: a lineup the opponent has not
+    # answered yet stays hidden (see ``parse_tournament``).
+    paired = [g for g in league if is_paired(g)]
+    home_ids = {g.get("player1Id") for g in paired}
+    guest_ids = {g.get("player2Id") for g in paired}
     names = {
         p.get("id"): " ".join(str(p.get("name") or "").split())
         for p in (main.get("tournamentPlayerEntities") or [])
