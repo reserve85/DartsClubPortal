@@ -1,5 +1,7 @@
+import { usePage } from "@inertiajs/react";
 import { useComputedColorScheme } from "@mantine/core";
 import { IconTarget } from "@tabler/icons-react";
+import type { SharedProps } from "../types";
 
 /** A club logo: for light mode, and (optional) a variant for dark mode. */
 export interface Logo {
@@ -71,6 +73,18 @@ export function TeamMark({ team, className = "" }: { team: TeamSide; className?:
         <span className="club-mark team-mark-own" aria-hidden><IconTarget size={11} stroke={2.2} /></span>
       ) : null}
       {(!hasLogo && !team.own) || team.tagged ? <span className="team-mark-tag">{tag || "?"}</span> : null}
+    </span>
+  );
+}
+
+/** Our club's small logo before our player on a board (else a club badge). */
+export function ClubMark() {
+  const { site } = usePage<SharedProps>().props;
+  const scheme = useComputedColorScheme("dark");
+  const logo = scheme === "dark" ? site.logo?.dark || site.logo?.light : site.logo?.light || site.logo?.dark;
+  return (
+    <span className="club-mark" title={site.name}>
+      {logo ? <img src={logo} alt={site.name} /> : <IconTarget size={11} stroke={2.2} />}
     </span>
   );
 }

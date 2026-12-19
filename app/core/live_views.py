@@ -209,3 +209,70 @@ class LiveBroadcastStatsView(LoginRequiredMixin, View):
         from app.core.views import stats_answer
 
         return stats_answer(get_object_or_404(LiveBroadcast, pk=pk), entity)
+
+
+class CheatSheetView(LoginRequiredMixin, View):
+    """Cheat sheet (captains, admins, the system account): who is assigned
+    to the boards in today's matchdays, also when only one team has
+    assigned its players (see ``app.matchdays.cheat_sheet``). Captains see
+    their team, admins (any area) and the system account every team."""
+
+    def get(self, request):
+        from django.core.exceptions import PermissionDenied
+
+        from app.core.club_logos import Logos
+        from app.core.permissions import user_is_admin, user_is_captain
+        from app.matchdays import cheat_sheet, darthelfer, derby
+        from app.matchdays.models import Matchday, Season
+
+        user = request.user
+        admin = user_is_admin(user)
+        if not (admin or user_is_captain(user)):
+            raise PermissionDenied
+        today = timezone.localdate()
+        rows = Matchday.objects.filter(date__gte=today, nuliga_removed=False).select_related("team")
+        if not admin:
+            rows = rows.filter(team_id=user.team_id) if user.team_id else rows.none()
+        rows = list(rows.order_by("date", "start_time", "team__name"))
+        season = Season.default() or Season.objects.order_by("-name").first()
+        names = derby.team_names(season)
+        todays = [m for m in rows if m.date == today]
+        if admin:
+            # A derby once (the home half), as on the live ticker.
+            todays, _partner = derby.fold(todays, names)
+        logos = Logos()
+        linked = darthelfer.enabled()
+
+        def item(m):
+            return {
+                "id": m.pk,
+                "team": m.team.label,
+                "opponent": m.opponent,
+                "time": m.start_time.strftime("%H:%M") if m.start_time else "",
+                "home": m.venue == "home",
+                "linked": bool(m.darthelfer_id),
+                "url": darthelfer.PUBLIC_URL.format(id=m.darthelfer_id) if m.darthelfer_id else "",
+                "teamLogo": logos.find(m.team.label),
+                "opponentLogo": logos.find(m.opponent),
+                "sheet": cheat_sheet.lineup(m, names) if linked else None,
+            }
+
+        later = [m for m in rows if m.date > today]
+        upcoming = None
+        if not todays and later:
+            m = later[0]
+            upcoming = {
+                "date": m.date.isoformat(),
+                "time": m.start_time.strftime("%H:%M") if m.start_time else "",
+                "team": m.team.label,
+                "opponent": m.opponent,
+            }
+        return inertia_render(
+            request,
+            "CheatSheet",
+            props={
+                "matchdays": [item(m) for m in todays],
+                "upcoming": upcoming,
+                "now": timezone.localtime().isoformat(),
+            },
+        )

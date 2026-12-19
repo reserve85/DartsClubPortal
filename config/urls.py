@@ -108,6 +108,8 @@ urlpatterns += i18n_patterns(
             path("schedule/", core_views.ScheduleView.as_view(), name="schedule"),
             # Every matchday of the club played today, live from Darthelfer.
             path("live/", core_views.LiveTickerView.as_view(), name="live_ticker"),
+            # Captains and admins: the players assigned to the boards so far.
+            path("live/cheat-sheet/", live_views.CheatSheetView.as_view(), name="cheat_sheet"),
             # Live screens: the live view on a screen without an account.
             path(
                 "live/pair/status/",

@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import { Badge, Box, Button, CopyButton, Group, Paper, Progress, SimpleGrid, Stack, Switch, Text, UnstyledButton, useComputedColorScheme } from "@mantine/core";
-import { IconBroadcast, IconChartBar, IconChevronDown, IconCheck, IconChevronUp, IconCopy, IconDeviceTv, IconExternalLink, IconMaximize, IconPlayerStop, IconQrcode, IconTarget, IconX } from "@tabler/icons-react";
+import { IconBroadcast, IconChartBar, IconChevronDown, IconCheck, IconChevronUp, IconCopy, IconDeviceTv, IconExternalLink, IconMaximize, IconPlayerStop, IconQrcode, IconX } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { Fragment, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Flash } from "../components/Flash";
@@ -12,7 +12,7 @@ import { parseBoards, useDarthelferSocket, type Board, type BoardSide } from "..
 import { EmptyState, PageHeader } from "../components/ui";
 import { KeepAwakeVideo, TvSchemeButton } from "../components/TvScreen";
 import { StartBroadcastButton, type BroadcastUrls } from "../components/LiveBroadcast";
-import { TeamLogo, TeamMark, type Logo, type TeamSide } from "../components/TeamLogo";
+import { ClubMark, TeamLogo, TeamMark, type Logo, type TeamSide } from "../components/TeamLogo";
 import { useT } from "../i18n";
 import type { SharedProps } from "../types";
 
@@ -937,17 +937,6 @@ function BoardLine({ side, team, ours = false, done = false, soon = false, won =
   );
 }
 
-/** Our club's small logo before our player on a board (else a club badge). */
-function ClubMark() {
-  const { site } = usePage<SharedProps>().props;
-  const scheme = useComputedColorScheme("dark");
-  const logo = scheme === "dark" ? site.logo?.dark || site.logo?.light : site.logo?.light || site.logo?.dark;
-  return (
-    <span className="club-mark" title={site.name}>
-      {logo ? <img src={logo} alt={site.name} /> : <IconTarget size={11} stroke={2.2} />}
-    </span>
-  );
-}
 
 /** Width the TV view is laid out for; larger screens scale it up. */
 const TV_WIDTH = 1280;

@@ -6046,3 +6046,48 @@ msgstr "Melde dich an, um den Live-Ticker zu sehen."
 
 msgid "For a TV in the club house: open this page there and scan the code it shows with your phone."
 msgstr "Für einen Fernseher im Vereinsheim: diese Seite dort öffnen und den angezeigten Code mit dem Handy scannen."
+
+msgid "Cheat sheet"
+msgstr "Spicker"
+
+msgid "Players assigned to the boards, as soon as one team has assigned them."
+msgstr "Die den Boards zugewiesenen Spieler, sobald eine Mannschaft sie eingetragen hat."
+
+msgid "No matchday today."
+msgstr "Heute kein Spieltag."
+
+msgid "Next matchday: %(date)s %(time)s, %(team)s against %(opponent)s"
+msgstr "Nächster Spieltag: %(date)s %(time)s, %(team)s gegen %(opponent)s"
+
+msgid "Finished"
+msgstr "Beendet"
+
+msgid "Not linked to Darthelfer yet."
+msgstr "Noch nicht mit Darthelfer verknüpft."
+
+msgid "Darthelfer is not answering right now - trying again shortly."
+msgstr "Darthelfer antwortet gerade nicht - gleich nochmal."
+
+msgid "No games at Darthelfer yet."
+msgstr "Bei Darthelfer sind noch keine Spiele angelegt."
+
+msgid "Every round is played."
+msgstr "Alle Runden sind gespielt."
+
+msgid "Hide played rounds"
+msgstr "Gespielte Runden ausblenden"
+
+msgid "Show played rounds (%(n)s)"
+msgstr "Gespielte Runden anzeigen (%(n)s)"
+
+msgid "Round %(n)s"
+msgstr "Runde %(n)s"
+
+msgid "Next"
+msgstr "Als Nächstes"
+
+msgid "%(team)s: %(n)s of %(total)s"
+msgstr "%(team)s: %(n)s von %(total)s"
+
+msgid "not assigned yet"
+msgstr "noch offen"

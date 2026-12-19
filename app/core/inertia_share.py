@@ -79,6 +79,10 @@ def navigation(user) -> list[dict]:
             _item(_("League table"), "league_table", "list-numbers"),
             _item(_("Financial overview"), "dashboard:financial_overview", "coins"),
         ]
+        if scopes or user_is_captain(user):
+            # Captains, admins and the system account: who is assigned to
+            # the boards (Darthelfer).
+            items.insert(2, _item(_("Cheat sheet"), "cheat_sheet", "clipboard-list"))
         if manages:
             items += [
                 _item(_("Teams & Players"), "teams:team_list", "users"),

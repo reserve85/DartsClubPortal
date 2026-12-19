@@ -509,3 +509,14 @@ html.tv-fit, html.tv-fit body { overflow: hidden; }
     --button-fz: var(--mantine-font-size-sm) !important;
   }
 }
+
+/* Cheat sheet (captains): the players assigned to the boards per round. */
+.cheat-round { border: 1px solid var(--mantine-color-default-border); border-radius: 12px; padding: 10px 12px; }
+.cheat-round.is-next { border-color: var(--mantine-primary-color-filled); box-shadow: 0 0 0 1px var(--mantine-primary-color-filled) inset; }
+.cheat-round.is-done { opacity: 0.8; }
+.cheat-game { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--mantine-color-default-border); }
+.cheat-game:last-child { border-bottom: 0; padding-bottom: 2px; }
+.cheat-round:not(.is-done) .cheat-game.is-done { opacity: 0.6; }
+.cheat-name { overflow-wrap: anywhere; line-height: 1.25; }
+.cheat-mid { min-width: 34px; display: flex; justify-content: center; }
+.cheat-count { text-transform: none; max-width: 100%; }
