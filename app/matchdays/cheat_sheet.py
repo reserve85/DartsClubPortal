@@ -59,6 +59,12 @@ def rounds(games: list[dict]) -> list[dict]:
     return out
 
 
+def _pair(game: dict, side: int, players: dict) -> str:
+    """The doubles pair of one side (1 home, 2 guest) from its two players."""
+    ids = [game.get(f"doppelpartner{side}Player{n}Id") for n in (1, 2)]
+    return " / ".join(players[i] for i in ids if i and players.get(i))
+
+
 def lineup(matchday: Matchday, names: dict | None = None) -> dict | None:
     """Every game of a linked matchday with the players assigned so far, our
     side first. None without a link or when Darthelfer does not answer."""
@@ -104,6 +110,10 @@ def lineup(matchday: Matchday, names: dict | None = None) -> dict | None:
         source = raw.get(game["entityId"]) or by_counter.get(game["no"]) or {}
         home = players.get(source.get("player1Id"), "") if source.get("player1Id") else ""
         guest = players.get(source.get("player2Id"), "") if source.get("player2Id") else ""
+        # A doubles pair a team has chosen before Darthelfer creates the
+        # game: only its two players are known (``doppelpartner<side>...``).
+        home = home or _pair(source, 1, players)
+        guest = guest or _pair(source, 2, players)
         our, their = (home, guest) if home_is_own else (guest, home)
         our_legs, their_legs = (
             (game["homeLegs"], game["guestLegs"])

@@ -65,6 +65,17 @@ class TestLineup:
         assert games[0]["done"] and games[0]["result"] == 1
         assert sheet["live"] and (sheet["own"], sheet["opponent"]) == (1, 0)
 
+    def test_doubles_pair_chosen_before_the_game_exists(self, today_md):
+        # Darthelfer names a pair's two players before it creates the game;
+        # here only the guest team has chosen its pair.
+        data = _answer()
+        game = data["turnierMain"]["tournamentLeagueGameEntities"][3]
+        game.update(doppelpartner2Player1Id="g1", doppelpartner2Player2Id="g2")
+        with _serve({"/api/public/tournament/gameshortinfos/": SHORT, "/api/public/": data}):
+            sheet = cheat_sheet.lineup(today_md)
+        fourth = sheet["rounds"][1]["games"][1]
+        assert (fourth["our"], fourth["their"]) == ("", "Carl / Dora")
+
     def test_rounds_by_game_type(self, today_md):
         with _serve({"/api/public/tournament/gameshortinfos/": SHORT, "/api/public/": _answer()}):
             sheet = cheat_sheet.lineup(today_md)
